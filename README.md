@@ -9,7 +9,7 @@ and pnpm. The Node version is pinned in `.nvmrc`.
 
 ```sh
 nvm install     # install and use the Node version from .nvmrc
-npm install -g pnpm
+npm install -g pnpm@12
 cd web
 pnpm install
 pnpm dev        # start the app locally

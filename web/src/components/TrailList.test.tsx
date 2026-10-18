@@ -11,9 +11,8 @@ const fixtureTrails: readonly Trail[] = [
 
 function renderBodyRows(trails: readonly Trail[]) {
   const { container } = render(<TrailList trails={trails} />)
-  return within(container)
-    .getAllByRole('row')
-    .slice(1) as HTMLTableRowElement[]
+  const [, body] = within(container).getAllByRole('rowgroup')
+  return within(body).getAllByRole('row') as HTMLTableRowElement[]
 }
 
 test('renders one row per trail', () => {

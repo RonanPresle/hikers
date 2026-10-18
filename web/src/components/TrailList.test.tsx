@@ -54,3 +54,11 @@ test('shows the elevation gain in m', () => {
 
   expect(row.cells[2]).toHaveTextContent('340 m')
 })
+
+test('leaves the elevation gain cell empty when unknown', () => {
+  const [row] = renderBodyRows([
+    { name: 'Le Malard', lengthKm: 17.6, elevationGainM: null },
+  ])
+
+  expect(row.cells[2]).toBeEmptyDOMElement()
+})

@@ -23,7 +23,9 @@ function TrailList({ trails }: TrailListProps) {
           <tr key={trail.name}>
             <td>{trail.name}</td>
             <td>{`${trail.lengthKm} km`}</td>
-            <td>{`${trail.elevationGainM} m`}</td>
+            <td>
+              {trail.elevationGainM === null ? '' : `${trail.elevationGainM} m`}
+            </td>
           </tr>
         ))}
       </tbody>

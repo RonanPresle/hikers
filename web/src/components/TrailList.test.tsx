@@ -46,3 +46,11 @@ test('shows the length in km', () => {
 
   expect(row.cells[1]).toHaveTextContent('0.72 km')
 })
+
+test('shows the elevation gain in m', () => {
+  const [row] = renderBodyRows([
+    { name: 'La Roche', lengthKm: 5.4, elevationGainM: 340 },
+  ])
+
+  expect(row.cells[2]).toHaveTextContent('340 m')
+})

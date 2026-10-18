@@ -38,3 +38,11 @@ test('sorts trails alphabetically by name, accent and apostrophe aware', () => {
     'Le Malard',
   ])
 })
+
+test('shows the length in km', () => {
+  const [row] = renderBodyRows([
+    { name: 'Belvédère des Chutes-Croche', lengthKm: 0.72, elevationGainM: 25 },
+  ])
+
+  expect(row.cells[1]).toHaveTextContent('0.72 km')
+})

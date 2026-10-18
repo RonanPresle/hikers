@@ -22,6 +22,7 @@ function TrailList({ trails }: TrailListProps) {
         {sortedTrails.map((trail) => (
           <tr key={trail.name}>
             <td>{trail.name}</td>
+            <td>{`${trail.lengthKm} km`}</td>
           </tr>
         ))}
       </tbody>

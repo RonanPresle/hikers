@@ -15,6 +15,14 @@ function renderBodyRows(trails: readonly Trail[]) {
   return within(body).getAllByRole('row') as HTMLTableRowElement[]
 }
 
+test('names the table "Trails"', () => {
+  const { container } = render(<TrailList trails={fixtureTrails} />)
+
+  expect(
+    within(container).getByRole('table', { name: 'Trails' }),
+  ).toBeInTheDocument()
+})
+
 test('renders one row per trail', () => {
   expect(renderBodyRows(fixtureTrails)).toHaveLength(fixtureTrails.length)
 })

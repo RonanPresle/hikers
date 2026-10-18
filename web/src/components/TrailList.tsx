@@ -11,6 +11,7 @@ function TrailList({ trails }: TrailListProps) {
 
   return (
     <table>
+      <caption>Trails</caption>
       <thead>
         <tr>
           <th scope="col">Name</th>

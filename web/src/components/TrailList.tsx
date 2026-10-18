@@ -5,6 +5,10 @@ type TrailListProps = {
 }
 
 function TrailList({ trails }: TrailListProps) {
+  const sortedTrails = [...trails].sort((a, b) =>
+    a.name.localeCompare(b.name, 'fr-CA'),
+  )
+
   return (
     <table>
       <thead>
@@ -15,7 +19,7 @@ function TrailList({ trails }: TrailListProps) {
         </tr>
       </thead>
       <tbody>
-        {trails.map((trail) => (
+        {sortedTrails.map((trail) => (
           <tr key={trail.name}>
             <td>{trail.name}</td>
           </tr>

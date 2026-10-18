@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import type { Trail } from '../types/trail.ts'
 import TrailList from './TrailList.tsx'
@@ -9,12 +9,32 @@ const fixtureTrails: readonly Trail[] = [
   { name: 'Belvédère des Chutes-Croche', lengthKm: 0.72, elevationGainM: 25 },
 ]
 
-function bodyRows() {
-  return screen.getAllByRole('row').slice(1)
+function renderBodyRows(trails: readonly Trail[]) {
+  const { container } = render(<TrailList trails={trails} />)
+  return within(container)
+    .getAllByRole('row')
+    .slice(1) as HTMLTableRowElement[]
 }
 
 test('renders one row per trail', () => {
-  render(<TrailList trails={fixtureTrails} />)
+  expect(renderBodyRows(fixtureTrails)).toHaveLength(fixtureTrails.length)
+})
 
-  expect(bodyRows()).toHaveLength(fixtureTrails.length)
+test('sorts trails alphabetically by name, accent and apostrophe aware', () => {
+  const unsorted: readonly Trail[] = [
+    { name: 'Le Malard', lengthKm: 17.6, elevationGainM: null },
+    { name: "L'Ours", lengthKm: 17.1, elevationGainM: null },
+    { name: 'La Roche', lengthKm: 5.4, elevationGainM: 340 },
+    { name: 'Belvédère des Chutes-Croche', lengthKm: 0.72, elevationGainM: 25 },
+    { name: 'Bois', lengthKm: 1, elevationGainM: 1 },
+  ]
+
+  const names = renderBodyRows(unsorted).map((row) => row.cells[0].textContent)
+  expect(names).toEqual([
+    'Belvédère des Chutes-Croche',
+    'Bois',
+    "L'Ours",
+    'La Roche',
+    'Le Malard',
+  ])
 })

@@ -35,3 +35,68 @@ One-time setup, so a PR with a failing `ci` cannot be merged:
 4. Enable **Require status checks to pass**, then **Add checks** and select `ci`
    (the check appears once the workflow has run at least once).
 5. Click **Create**.
+
+## AWS setup
+
+All environments (dev, sandboxes, prod later) share a single AWS account in
+`ca-central-1`. This setup is manual and done once per account. Replace
+`<ACCOUNT_ID>` with your 12-digit account ID; it is not committed to the repo.
+
+Requires the [AWS CLI v2](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html).
+
+### 1. Secure the root user
+
+1. Sign in as root, open **IAM → Security credentials**.
+2. Assign an **MFA device** to root.
+3. Make sure root has **no access keys** (delete any).
+4. From now on, don't use root for daily work.
+
+### 2. Enable IAM Identity Center (SSO)
+
+1. Open **AWS Organizations** and click **Create an organization**. Don't
+   create any member account: Organizations is only needed for Identity Center.
+2. Switch the console region to **Canada (Central) ca-central-1**, open
+   **IAM Identity Center** and click **Enable**.
+3. **Users → Add user**: create your user and accept the email invitation
+   (set a password and MFA).
+4. **Permission sets → Create permission set → Predefined →
+   AdministratorAccess**, session duration **8 hours**.
+5. **AWS accounts**: select the account, **Assign users or groups**, pick your
+   user and the `AdministratorAccess` permission set.
+6. On the Identity Center **Dashboard**, copy the **AWS access portal URL**.
+
+### 3. Configure the AWS CLI
+
+```sh
+aws configure sso --profile hikers
+# SSO session name: hikers
+# SSO start URL: <AWS access portal URL>
+# SSO region: ca-central-1
+# Registration scopes: sso:account:access (default)
+# Then pick the account and AdministratorAccess role,
+# default region: ca-central-1, output: json
+aws sso login --profile hikers
+aws sts get-caller-identity --profile hikers   # must show your SSO role
+```
+
+Run `aws sso login --profile hikers` again when the session expires.
+
+### 4. Budget alert
+
+1. Open **Billing and Cost Management → Budgets → Create budget**.
+2. Choose **Customize (advanced) → Cost budget**, period **Monthly**,
+   recurring, fixed amount **$10**.
+3. Add two alert thresholds, each sending an email to you:
+   - **80%** of budgeted amount, trigger **Actual**.
+   - **100%** of budgeted amount, trigger **Forecasted**.
+4. Create the budget.
+
+### 5. Bootstrap CDK
+
+Once per account and region, shared by all stages:
+
+```sh
+npx aws-cdk@latest bootstrap aws://<ACCOUNT_ID>/ca-central-1 --profile hikers
+```
+
+It creates the `CDKToolkit` CloudFormation stack.

@@ -22,4 +22,13 @@ describe('loadConfig', () => {
     })
     expect(loadConfig('dev', dir).region).toBe('us-east-1')
   })
+
+  it('merges nested objects recursively', () => {
+    const dir = configDir({
+      'config.json5': "{ app: 'hikers', account: '111', region: 'ca-central-1', tags: { a: '1', b: '2' } }",
+      'config.dev.json5': "{ tags: { b: '3' } }",
+    })
+    const config = loadConfig('dev', dir) as unknown as Record<string, unknown>
+    expect(config.tags).toEqual({ a: '1', b: '3' })
+  })
 })

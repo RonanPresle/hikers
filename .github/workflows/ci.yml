@@ -11,9 +11,6 @@ permissions:
 jobs:
   ci:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: web
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -25,10 +22,35 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: pnpm
-          cache-dependency-path: web/pnpm-lock.yaml
+          cache-dependency-path: |
+            web/pnpm-lock.yaml
+            api/pnpm-lock.yaml
 
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm lint
-      - run: pnpm typecheck
-      - run: pnpm test
-      - run: pnpm build
+      - name: web install
+        working-directory: web
+        run: pnpm install --frozen-lockfile
+      - name: web lint
+        working-directory: web
+        run: pnpm lint
+      - name: web typecheck
+        working-directory: web
+        run: pnpm typecheck
+      - name: web test
+        working-directory: web
+        run: pnpm test
+      - name: web build
+        working-directory: web
+        run: pnpm build
+
+      - name: api install
+        working-directory: api
+        run: pnpm install --frozen-lockfile
+      - name: api lint
+        working-directory: api
+        run: pnpm lint
+      - name: api typecheck
+        working-directory: api
+        run: pnpm typecheck
+      - name: api test
+        working-directory: api
+        run: pnpm test

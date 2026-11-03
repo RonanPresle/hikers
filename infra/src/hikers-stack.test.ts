@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { App } from 'aws-cdk-lib'
 import { describe, expect, it } from 'vitest'
 import type { HikersConfig } from './config.ts'
@@ -10,14 +11,15 @@ const config: HikersConfig = {
   region: 'ca-central-1',
 }
 
+// Same feature flags as `cdk synth`, so tests see the real behavior.
+const { context } = JSON.parse(readFileSync(new URL('../cdk.json', import.meta.url), 'utf8'))
+
 function createStack(): HikersStack {
-  return new HikersStack(new App(), 'Test', { config })
+  return new HikersStack(new App({ context }), 'Test', { config })
 }
 
-function synthesizedTags(): Record<string, string> {
-  const stack = createStack()
-  const artifact = (stack.node.root as App).synth().getStackByName(stack.stackName)
-  return artifact.tags
+function stackTags(): Record<string, string> {
+  return createStack().tags.tagValues()
 }
 
 describe('HikersStack', () => {
@@ -34,10 +36,10 @@ describe('HikersStack', () => {
   })
 
   it('tags the stack with the env', () => {
-    expect(synthesizedTags().env).toBe('dev')
+    expect(stackTags().env).toBe('dev')
   })
 
   it('tags the stack with the app', () => {
-    expect(synthesizedTags().app).toBe('hikers')
+    expect(stackTags().app).toBe('hikers')
   })
 })

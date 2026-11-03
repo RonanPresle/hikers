@@ -9,12 +9,16 @@ export interface HikersStackProps extends StackProps {
 
 export class HikersStack extends Stack {
   constructor(scope: Construct, id: string, props: HikersStackProps) {
+    const tags = { env: props.config.env, app: props.config.app }
     super(scope, id, {
       ...props,
       stackName: stackName(props.config),
       env: { account: props.config.account, region: props.config.region },
+      tags,
     })
-    Tags.of(this).add('env', props.config.env)
-    Tags.of(this).add('app', props.config.app)
+    // Stack tags (above) don't reach resources with core:explicitStackTags.
+    for (const [key, value] of Object.entries(tags)) {
+      Tags.of(this).add(key, value)
+    }
   }
 }

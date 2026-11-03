@@ -132,10 +132,12 @@ named `<env>-hikers-<purpose>` and tagged `env` and `app`.
 Commands, from the root:
 
 ```sh
-pnpm --filter infra synth                    # synth the dev env
-pnpm --filter infra diff -c env=rpesandbox   # diff your sandbox env
-pnpm --filter infra deploy -c env=rpesandbox # deploy your sandbox env
+pnpm --filter infra synth                        # synth the dev env
+pnpm --filter infra diff -c env=rpesandbox       # diff your sandbox env
+pnpm --filter infra run deploy -c env=rpesandbox # deploy your sandbox env
 ```
+
+`run` is required for `deploy`: `pnpm deploy` is a built-in pnpm command.
 
 `diff` and `deploy` require `AWS_PROFILE` exported and `aws sso login`, see
 [AWS setup](#aws-setup).

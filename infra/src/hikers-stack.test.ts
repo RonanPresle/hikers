@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { App } from 'aws-cdk-lib'
 import { describe, expect, it } from 'vitest'
-import type { HikersConfig } from './config.ts'
+import type { HikersConfig } from './types/config.ts'
 import { HikersStack } from './hikers-stack.ts'
 
 const config: HikersConfig = {

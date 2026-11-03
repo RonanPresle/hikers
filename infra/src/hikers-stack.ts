@@ -1,6 +1,6 @@
 import { Stack, Tags, type StackProps } from 'aws-cdk-lib'
 import type { Construct } from 'constructs'
-import type { HikersConfig } from './config.ts'
+import type { HikersConfig } from './types/config.ts'
 import { stackName } from './naming.ts'
 
 export interface HikersStackProps extends StackProps {

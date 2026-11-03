@@ -35,7 +35,7 @@ pnpm --filter web dev   # start the app locally
 
 ## CI
 
-`.github/workflows/ci.yml` runs lint, typecheck, test and build on every
+`.github/workflows/ci.yml` runs lint, typecheck, test, build and infra synth on every
 pull request and on push to `main`, in a single job named `ci`.
 
 One-time setup, so a PR with a failing `ci` cannot be merged:
@@ -51,7 +51,8 @@ One-time setup, so a PR with a failing `ci` cannot be merged:
 
 All environments (dev, sandboxes, prod later) share a single AWS account in
 `ca-central-1`. This setup is manual and done once per account. Replace
-`<ACCOUNT_ID>` with your 12-digit account ID; it is not committed to the repo.
+`<ACCOUNT_ID>` with the 12-digit account ID committed in
+`infra/config/config.json5`.
 
 Requires the [AWS CLI v2](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html).
 
@@ -108,7 +109,7 @@ exported. Run `aws sso login` again when the session expires.
 
 ### 5. Bootstrap CDK
 
-Once per account and region, shared by all stages:
+Once per account and region, shared by all environments:
 
 ```sh
 npx aws-cdk@latest bootstrap aws://<ACCOUNT_ID>/ca-central-1
@@ -120,3 +121,21 @@ It creates the `CDKToolkit` CloudFormation stack.
 
 The Lambda handlers (TypeScript) live in `api/`. Install and commands: see
 [Setup](#setup).
+
+## Infra
+
+The CDK app (TypeScript) lives in `infra/`. Config is in `infra/config/`:
+`config.json5` is shared (account ID, region), `config.<env>.json5` overrides
+it per environment. Adding an environment means adding a file. Resources are
+named `<env>-hikers-<purpose>` and tagged `env` and `app`.
+
+Commands, from the root:
+
+```sh
+pnpm --filter infra synth                    # synth the dev env
+pnpm --filter infra diff -c env=rpesandbox   # diff your sandbox env
+pnpm --filter infra deploy -c env=rpesandbox # deploy your sandbox env
+```
+
+`diff` and `deploy` require `AWS_PROFILE` exported and `aws sso login`, see
+[AWS setup](#aws-setup).

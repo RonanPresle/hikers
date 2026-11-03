@@ -31,4 +31,9 @@ describe('loadConfig', () => {
     const config = loadConfig('dev', dir) as unknown as Record<string, unknown>
     expect(config.tags).toEqual({ a: '1', b: '3' })
   })
+
+  it('adds the env to the config', () => {
+    const dir = configDir({ 'config.json5': base, 'config.dev.json5': '{}' })
+    expect(loadConfig('dev', dir).env).toBe('dev')
+  })
 })

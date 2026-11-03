@@ -32,5 +32,5 @@ function deepMerge(
 export function loadConfig(env: string | undefined, configDir: string): HikersConfig {
   const shared = readJson5(join(configDir, 'config.json5'))
   const overrides = readJson5(join(configDir, `config.${env}.json5`))
-  return deepMerge(shared, overrides) as unknown as HikersConfig
+  return { ...deepMerge(shared, overrides), env } as unknown as HikersConfig
 }

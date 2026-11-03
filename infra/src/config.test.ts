@@ -62,6 +62,11 @@ describe('loadConfig', () => {
     expect(() => loadConfig('dev', dir)).toThrow('Invalid config field "region"')
   })
 
+  it('throws when the app is not lowercase', () => {
+    const dir = configDir({ 'config.json5': base, 'config.dev.json5': "{ app: 'Hikers' }" })
+    expect(() => loadConfig('dev', dir)).toThrow('Invalid config field "app"')
+  })
+
   it('loads the real dev config', () => {
     const config = loadConfig('dev', fileURLToPath(new URL('../config', import.meta.url)))
     expect(config).toMatchObject({ app: 'hikers', region: 'ca-central-1' })

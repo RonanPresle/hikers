@@ -1,6 +1,7 @@
 import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { loadConfig } from './config.ts'
 
@@ -53,5 +54,10 @@ describe('loadConfig', () => {
       'config.dev.json5': '{}',
     })
     expect(() => loadConfig('dev', dir)).toThrow('Missing config field "account"')
+  })
+
+  it('loads the real dev config', () => {
+    const config = loadConfig('dev', fileURLToPath(new URL('../config', import.meta.url)))
+    expect(config).toMatchObject({ app: 'hikers', region: 'ca-central-1' })
   })
 })

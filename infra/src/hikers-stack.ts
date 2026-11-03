@@ -1,4 +1,4 @@
-import { Stack, type StackProps } from 'aws-cdk-lib'
+import { Stack, Tags, type StackProps } from 'aws-cdk-lib'
 import type { Construct } from 'constructs'
 import type { HikersConfig } from './config.ts'
 import { stackName } from './naming.ts'
@@ -14,5 +14,6 @@ export class HikersStack extends Stack {
       stackName: stackName(props.config),
       env: { account: props.config.account, region: props.config.region },
     })
+    Tags.of(this).add('env', props.config.env)
   }
 }

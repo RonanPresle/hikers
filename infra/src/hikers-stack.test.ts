@@ -14,6 +14,12 @@ function createStack(): HikersStack {
   return new HikersStack(new App(), 'Test', { config })
 }
 
+function synthesizedTags(): Record<string, string> {
+  const stack = createStack()
+  const artifact = (stack.node.root as App).synth().getStackByName(stack.stackName)
+  return artifact.tags
+}
+
 describe('HikersStack', () => {
   it('is named <env>-<app>', () => {
     expect(createStack().stackName).toBe('dev-hikers')
@@ -25,5 +31,9 @@ describe('HikersStack', () => {
 
   it('uses the region from the config', () => {
     expect(createStack().region).toBe('ca-central-1')
+  })
+
+  it('tags the stack with the env', () => {
+    expect(synthesizedTags().env).toBe('dev')
   })
 })

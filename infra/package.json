@@ -7,9 +7,9 @@
     "lint": "oxlint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --passWithNoTests",
-    "synth": "cdk synth -c env=dev",
-    "diff": "cdk diff",
-    "deploy": "cdk deploy"
+    "cdk:synth": "cdk synth -c env=dev",
+    "cdk:diff": "cdk diff",
+    "cdk:deploy": "cdk deploy"
   },
   "dependencies": {
     "aws-cdk-lib": "^2.275.0",

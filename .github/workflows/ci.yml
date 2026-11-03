@@ -29,4 +29,4 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
-      - run: pnpm --filter infra synth
+      - run: pnpm --filter infra cdk:synth

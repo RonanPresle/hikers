@@ -57,6 +57,11 @@ describe('loadConfig', () => {
     expect(() => loadConfig('dev', dir)).toThrow('Invalid config field "account"')
   })
 
+  it('throws when the region is not an aws region code', () => {
+    const dir = configDir({ 'config.json5': base, 'config.dev.json5': "{ region: 'Canada' }" })
+    expect(() => loadConfig('dev', dir)).toThrow('Invalid config field "region"')
+  })
+
   it('loads the real dev config', () => {
     const config = loadConfig('dev', fileURLToPath(new URL('../config', import.meta.url)))
     expect(config).toMatchObject({ app: 'hikers', region: 'ca-central-1' })

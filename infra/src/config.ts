@@ -9,6 +9,8 @@ export interface HikersConfig {
   region: string
 }
 
+const REQUIRED_FIELDS = ['app', 'account', 'region'] as const
+
 function readJson5(path: string): Record<string, unknown> {
   return JSON5.parse(readFileSync(path, 'utf8'))
 }
@@ -39,5 +41,12 @@ export function loadConfig(env: string | undefined, configDir: string): HikersCo
     throw new Error(`Unknown environment "${env}": ${envFile} not found`)
   }
   const overrides = readJson5(envFile)
-  return { ...deepMerge(shared, overrides), env } as unknown as HikersConfig
+  const merged = deepMerge(shared, overrides)
+  for (const field of REQUIRED_FIELDS) {
+    const value = merged[field]
+    if (typeof value !== 'string' || value === '') {
+      throw new Error(`Missing config field "${field}" for environment "${env}"`)
+    }
+  }
+  return { ...merged, env } as unknown as HikersConfig
 }

@@ -46,4 +46,12 @@ describe('loadConfig', () => {
     const dir = configDir({ 'config.json5': base })
     expect(() => loadConfig('prod', dir)).toThrow('Unknown environment "prod"')
   })
+
+  it('throws when a required field is missing', () => {
+    const dir = configDir({
+      'config.json5': "{ app: 'hikers', region: 'ca-central-1' }",
+      'config.dev.json5': '{}',
+    })
+    expect(() => loadConfig('dev', dir)).toThrow('Missing config field "account"')
+  })
 })

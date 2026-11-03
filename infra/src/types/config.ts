@@ -6,7 +6,7 @@ export const ENVIRONMENTS = ['dev', 'rpesandbox'] as const
 export const hikersConfigSchema = z.object({
   env: z.enum(ENVIRONMENTS),
   app: z.string().min(1),
-  account: z.string(),
+  account: z.string().regex(/^\d{12}$/, 'must be a 12-digit AWS account ID'),
   region: z.string(),
 })
 

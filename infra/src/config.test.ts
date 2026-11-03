@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { loadConfig } from './config.ts'
 
-const base = "{ app: 'hikers', account: '111', region: 'ca-central-1' }"
+const base = "{ app: 'hikers', account: '111111111111', region: 'ca-central-1' }"
 
 function configDir(files: Record<string, string>): string {
   const dir = mkdtempSync(join(tmpdir(), 'hikers-config-'))
@@ -49,6 +49,11 @@ describe('loadConfig', () => {
       'config.json5': "{ app: 'hikers', region: 'ca-central-1' }",
       'config.dev.json5': '{}',
     })
+    expect(() => loadConfig('dev', dir)).toThrow('Invalid config field "account"')
+  })
+
+  it('throws when the account is not a 12-digit id', () => {
+    const dir = configDir({ 'config.json5': base, 'config.dev.json5': "{ account: '123' }" })
     expect(() => loadConfig('dev', dir)).toThrow('Invalid config field "account"')
   })
 

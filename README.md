@@ -68,18 +68,22 @@ Requires the [AWS CLI v2](https://docs.aws.amazon.com/cli/latest/userguide/getti
 ### 3. Configure the AWS CLI
 
 ```sh
-aws configure sso --profile hikers
-# SSO session name: hikers
+aws configure sso --profile rpe-admin
+# SSO session name: rpe
 # SSO start URL: <AWS access portal URL>
 # SSO region: ca-central-1
 # Registration scopes: sso:account:access (default)
 # Then pick the account and AdministratorAccess role,
 # default region: ca-central-1, output: json
-aws sso login --profile hikers
-aws sts get-caller-identity --profile hikers   # must show your SSO role
+export AWS_PROFILE=rpe-admin
+aws sso login
+aws sts get-caller-identity   # must show your SSO role
 ```
 
-Run `aws sso login --profile hikers` again when the session expires.
+The profile and session are named after the account, not the project: other
+projects in the same account reuse them. All AWS commands in this README
+assume `AWS_PROFILE=rpe-admin` is exported. Run `aws sso login` again when the
+session expires.
 
 ### 4. Budget alert
 
@@ -96,7 +100,7 @@ Run `aws sso login --profile hikers` again when the session expires.
 Once per account and region, shared by all stages:
 
 ```sh
-npx aws-cdk@latest bootstrap aws://<ACCOUNT_ID>/ca-central-1 --profile hikers
+npx aws-cdk@latest bootstrap aws://<ACCOUNT_ID>/ca-central-1
 ```
 
 It creates the `CDKToolkit` CloudFormation stack.

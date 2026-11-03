@@ -18,4 +18,8 @@ describe('HikersStack', () => {
   it('is named <env>-<app>', () => {
     expect(createStack().stackName).toBe('dev-hikers')
   })
+
+  it('uses the account from the config', () => {
+    expect(createStack().account).toBe('111111111111')
+  })
 })

@@ -9,6 +9,10 @@ export interface HikersStackProps extends StackProps {
 
 export class HikersStack extends Stack {
   constructor(scope: Construct, id: string, props: HikersStackProps) {
-    super(scope, id, { ...props, stackName: stackName(props.config) })
+    super(scope, id, {
+      ...props,
+      stackName: stackName(props.config),
+      env: { account: props.config.account },
+    })
   }
 }

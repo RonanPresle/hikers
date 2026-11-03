@@ -126,7 +126,8 @@ The Lambda handlers (TypeScript) live in `api/`. Install and commands: see
 
 The CDK app (TypeScript) lives in `infra/`. Config is in `infra/config/`:
 `config.json5` is shared (account ID, region), `config.<env>.json5` overrides
-it per environment. Adding an environment means adding a file. Resources are
+it per environment. Adding an environment means adding a `config.<env>.json5`
+file and its name to `ENVIRONMENTS` in `infra/src/config.ts`. Resources are
 named `<env>-hikers-<purpose>` and tagged `env` and `app`.
 
 Commands, from the root:

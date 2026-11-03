@@ -9,6 +9,8 @@ export interface HikersConfig {
   region: string
 }
 
+const ENVIRONMENTS: readonly string[] = ['dev', 'rpesandbox']
+
 const REQUIRED_FIELDS = ['app', 'account', 'region'] as const
 
 function readJson5(path: string): Record<string, unknown> {
@@ -34,6 +36,9 @@ function deepMerge(
 export function loadConfig(env: string | undefined, configDir: string): HikersConfig {
   if (!env) {
     throw new Error('Missing environment: pass it with -c env=<env>')
+  }
+  if (!ENVIRONMENTS.includes(env)) {
+    throw new Error(`Invalid environment "${env}": expected one of ${ENVIRONMENTS.join(', ')}`)
   }
   const shared = readJson5(join(configDir, 'config.json5'))
   const envFile = join(configDir, `config.${env}.json5`)

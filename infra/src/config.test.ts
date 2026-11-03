@@ -43,9 +43,14 @@ describe('loadConfig', () => {
     expect(() => loadConfig(undefined, dir)).toThrow('-c env=<env>')
   })
 
+  it('throws when the env is not an allowed value', () => {
+    const dir = configDir({ 'config.json5': base, 'config.prod.json5': '{}' })
+    expect(() => loadConfig('prod', dir)).toThrow('Invalid environment "prod"')
+  })
+
   it('throws when the env has no config file', () => {
     const dir = configDir({ 'config.json5': base })
-    expect(() => loadConfig('prod', dir)).toThrow('Unknown environment "prod"')
+    expect(() => loadConfig('rpesandbox', dir)).toThrow('Unknown environment "rpesandbox"')
   })
 
   it('throws when a required field is missing', () => {

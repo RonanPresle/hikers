@@ -36,4 +36,9 @@ describe('loadConfig', () => {
     const dir = configDir({ 'config.json5': base, 'config.dev.json5': '{}' })
     expect(loadConfig('dev', dir).env).toBe('dev')
   })
+
+  it('throws when the env is missing', () => {
+    const dir = configDir({ 'config.json5': base })
+    expect(() => loadConfig(undefined, dir)).toThrow('-c env=<env>')
+  })
 })

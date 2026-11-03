@@ -15,5 +15,6 @@ export class HikersStack extends Stack {
       env: { account: props.config.account, region: props.config.region },
     })
     Tags.of(this).add('env', props.config.env)
+    Tags.of(this).add('app', props.config.app)
   }
 }

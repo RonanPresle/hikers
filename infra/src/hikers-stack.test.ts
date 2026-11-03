@@ -36,4 +36,8 @@ describe('HikersStack', () => {
   it('tags the stack with the env', () => {
     expect(synthesizedTags().env).toBe('dev')
   })
+
+  it('tags the stack with the app', () => {
+    expect(synthesizedTags().app).toBe('hikers')
+  })
 })

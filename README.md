@@ -2,25 +2,36 @@
 
 Catalogue of hikes in Quebec.
 
-## Frontend
+## Setup
 
-The React + TypeScript app lives in `web/`. Requires [nvm](https://github.com/nvm-sh/nvm)
-and pnpm. The Node version is pinned in `.nvmrc`.
+pnpm workspace with two packages: `web/` (frontend) and `api/` (Lambda
+handlers). Requires [nvm](https://github.com/nvm-sh/nvm) and pnpm. The Node
+version is pinned in `.nvmrc`, the pnpm version in the root `package.json`.
 
 ```sh
 nvm install     # install and use the Node version from .nvmrc
 npm install -g pnpm@12
-cd web
-pnpm install
-pnpm dev        # start the app locally
+pnpm install    # from the root, installs all packages
 ```
 
-Other commands, from `web/`:
+Commands, from the root (run in every package):
 
 - `pnpm test`: run the tests.
 - `pnpm typecheck`: check TypeScript types.
 - `pnpm build`: build for production.
 - `pnpm lint`: lint the code.
+
+Run a command in one package with `--filter`, e.g. `pnpm --filter api test`.
+New packages are added to `pnpm-workspace.yaml`; they must not have their
+own lockfile.
+
+## Frontend
+
+The React + TypeScript app lives in `web/`.
+
+```sh
+pnpm --filter web dev   # start the app locally
+```
 
 ## CI
 
@@ -107,15 +118,5 @@ It creates the `CDKToolkit` CloudFormation stack.
 
 ## API
 
-The Lambda handlers (TypeScript) live in `api/`. Same prerequisites as the frontend.
-
-```sh
-cd api
-pnpm install
-```
-
-Other commands, from `api/`:
-
-- `pnpm test`: run the tests.
-- `pnpm typecheck`: check TypeScript types.
-- `pnpm lint`: lint the code.
+The Lambda handlers (TypeScript) live in `api/`. Install and commands: see
+[Setup](#setup).

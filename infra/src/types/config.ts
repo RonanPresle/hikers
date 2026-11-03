@@ -3,7 +3,7 @@ import { z } from 'zod'
 export const ENVIRONMENTS = ['dev', 'rpesandbox'] as const
 
 // Single source of truth: the type is inferred, validation happens at runtime.
-export const hikersConfigSchema = z.object({
+export const hikersConfigSchema = z.strictObject({
   env: z.enum(ENVIRONMENTS),
   // Used in every resource name, so S3-safe: lowercase, digits, dashes.
   app: z.string().regex(/^[a-z][a-z0-9-]*$/, 'must be lowercase letters, digits or dashes'),

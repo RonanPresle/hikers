@@ -1,4 +1,4 @@
-import type { HikersConfig } from './config.ts'
+import type { HikersConfig } from './types/config.ts'
 
 type NamingConfig = Pick<HikersConfig, 'env' | 'app'>
 

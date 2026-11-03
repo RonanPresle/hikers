@@ -1,43 +1,18 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import JSON5 from 'json5'
-
-export interface HikersConfig {
-  env: string
-  app: string
-  account: string
-  region: string
-}
-
-const ENVIRONMENTS: readonly string[] = ['dev', 'rpesandbox']
-
-const REQUIRED_FIELDS = ['app', 'account', 'region'] as const
+import { deepMerge } from './deep-merge.ts'
+import { ENVIRONMENTS, hikersConfigSchema, type HikersConfig } from './types/config.ts'
 
 function readJson5(path: string): Record<string, unknown> {
   return JSON5.parse(readFileSync(path, 'utf8'))
-}
-
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
-function deepMerge(
-  base: Record<string, unknown>,
-  override: Record<string, unknown>,
-): Record<string, unknown> {
-  const result: Record<string, unknown> = { ...base }
-  for (const [key, value] of Object.entries(override)) {
-    const current = result[key]
-    result[key] = isPlainObject(current) && isPlainObject(value) ? deepMerge(current, value) : value
-  }
-  return result
 }
 
 export function loadConfig(env: string | undefined, configDir: string): HikersConfig {
   if (!env) {
     throw new Error('Missing environment: pass it with -c env=<env>')
   }
-  if (!ENVIRONMENTS.includes(env)) {
+  if (!(ENVIRONMENTS as readonly string[]).includes(env)) {
     throw new Error(`Invalid environment "${env}": expected one of ${ENVIRONMENTS.join(', ')}`)
   }
   const shared = readJson5(join(configDir, 'config.json5'))
@@ -47,11 +22,10 @@ export function loadConfig(env: string | undefined, configDir: string): HikersCo
   }
   const overrides = readJson5(envFile)
   const merged = deepMerge(shared, overrides)
-  for (const field of REQUIRED_FIELDS) {
-    const value = merged[field]
-    if (typeof value !== 'string' || value === '') {
-      throw new Error(`Missing config field "${field}" for environment "${env}"`)
-    }
+  const result = hikersConfigSchema.safeParse({ ...merged, env })
+  if (!result.success) {
+    const issues = result.error.issues.map((issue) => `"${issue.path.join('.')}": ${issue.message}`)
+    throw new Error(`Invalid config field ${issues.join('; ')} for environment "${env}"`)
   }
-  return { ...merged, env } as unknown as HikersConfig
+  return result.data
 }

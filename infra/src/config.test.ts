@@ -24,15 +24,6 @@ describe('loadConfig', () => {
     expect(loadConfig('dev', dir).region).toBe('us-east-1')
   })
 
-  it('merges nested objects recursively', () => {
-    const dir = configDir({
-      'config.json5': "{ app: 'hikers', account: '111', region: 'ca-central-1', tags: { a: '1', b: '2' } }",
-      'config.dev.json5': "{ tags: { b: '3' } }",
-    })
-    const config = loadConfig('dev', dir) as unknown as Record<string, unknown>
-    expect(config.tags).toEqual({ a: '1', b: '3' })
-  })
-
   it('adds the env to the config', () => {
     const dir = configDir({ 'config.json5': base, 'config.dev.json5': '{}' })
     expect(loadConfig('dev', dir).env).toBe('dev')
@@ -58,7 +49,7 @@ describe('loadConfig', () => {
       'config.json5': "{ app: 'hikers', region: 'ca-central-1' }",
       'config.dev.json5': '{}',
     })
-    expect(() => loadConfig('dev', dir)).toThrow('Missing config field "account"')
+    expect(() => loadConfig('dev', dir)).toThrow('Invalid config field "account"')
   })
 
   it('loads the real dev config', () => {

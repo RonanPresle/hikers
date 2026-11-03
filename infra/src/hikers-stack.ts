@@ -12,7 +12,7 @@ export class HikersStack extends Stack {
     super(scope, id, {
       ...props,
       stackName: stackName(props.config),
-      env: { account: props.config.account },
+      env: { account: props.config.account, region: props.config.region },
     })
   }
 }

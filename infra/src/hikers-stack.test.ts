@@ -22,4 +22,8 @@ describe('HikersStack', () => {
   it('uses the account from the config', () => {
     expect(createStack().account).toBe('111111111111')
   })
+
+  it('uses the region from the config', () => {
+    expect(createStack().region).toBe('ca-central-1')
+  })
 })

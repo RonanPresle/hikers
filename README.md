@@ -104,3 +104,18 @@ npx aws-cdk@latest bootstrap aws://<ACCOUNT_ID>/ca-central-1
 ```
 
 It creates the `CDKToolkit` CloudFormation stack.
+
+## API
+
+The Lambda handlers (TypeScript) live in `api/`. Same prerequisites as the frontend.
+
+```sh
+cd api
+pnpm install
+```
+
+Other commands, from `api/`:
+
+- `pnpm test`: run the tests.
+- `pnpm typecheck`: check TypeScript types.
+- `pnpm lint`: lint the code.

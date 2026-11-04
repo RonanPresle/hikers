@@ -5,6 +5,7 @@ import * as s3 from 'aws-cdk-lib/aws-s3'
 import type { Construct } from 'constructs'
 import type { HikersConfig } from './types/config.ts'
 import { resourceName, stackName } from './naming.ts'
+import { spaRewriteFunctionCode } from './spa-rewrite.ts'
 
 export interface HikersStackProps extends StackProps {
   config: HikersConfig
@@ -34,10 +35,21 @@ export class HikersStack extends Stack {
       enforceSSL: true,
     })
 
+    const spaRewrite = new cloudfront.Function(this, 'WebSpaRewrite', {
+      functionName: resourceName(props.config, 'web-spa-rewrite'),
+      runtime: cloudfront.FunctionRuntime.JS_2_0,
+      code: cloudfront.FunctionCode.fromInline(spaRewriteFunctionCode),
+    })
+
     new cloudfront.Distribution(this, 'WebDistribution', {
       comment: resourceName(props.config, 'web'),
       defaultRootObject: 'index.html',
-      defaultBehavior: { origin: origins.S3BucketOrigin.withOriginAccessControl(bucket) },
+      defaultBehavior: {
+        origin: origins.S3BucketOrigin.withOriginAccessControl(bucket),
+        functionAssociations: [
+          { function: spaRewrite, eventType: cloudfront.FunctionEventType.VIEWER_REQUEST },
+        ],
+      },
     })
   }
 }

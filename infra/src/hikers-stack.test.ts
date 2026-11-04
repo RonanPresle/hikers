@@ -119,4 +119,14 @@ describe('HikersStack', () => {
       DistributionConfig: Match.objectLike({ DefaultRootObject: 'index.html' }),
     })
   })
+
+  it('rewrites spa routes on viewer request', () => {
+    template().hasResourceProperties('AWS::CloudFront::Distribution', {
+      DistributionConfig: Match.objectLike({
+        DefaultCacheBehavior: Match.objectLike({
+          FunctionAssociations: [Match.objectLike({ EventType: 'viewer-request' })],
+        }),
+      }),
+    })
+  })
 })

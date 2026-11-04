@@ -9,4 +9,12 @@ describe('rewriteUri', () => {
   it('keeps a file uri unchanged', () => {
     expect(rewriteUri('/assets/app.js')).toBe('/assets/app.js')
   })
+
+  it('keeps the root uri unchanged', () => {
+    expect(rewriteUri('/')).toBe('/')
+  })
+
+  it('rewrites a route under a dotted directory', () => {
+    expect(rewriteUri('/a.b/c')).toBe('/index.html')
+  })
 })

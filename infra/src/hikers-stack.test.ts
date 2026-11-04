@@ -99,4 +99,18 @@ describe('HikersStack', () => {
       DistributionConfig: Match.objectLike({ Comment: 'dev-hikers-web' }),
     })
   })
+
+  it('lets only cloudfront read the web bucket', () => {
+    template().hasResourceProperties('AWS::S3::BucketPolicy', {
+      PolicyDocument: {
+        Statement: Match.arrayWith([
+          Match.objectLike({
+            Effect: 'Allow',
+            Action: 's3:GetObject',
+            Principal: { Service: 'cloudfront.amazonaws.com' },
+          }),
+        ]),
+      },
+    })
+  })
 })

@@ -113,4 +113,10 @@ describe('HikersStack', () => {
       },
     })
   })
+
+  it('serves index.html at the distribution root', () => {
+    template().hasResourceProperties('AWS::CloudFront::Distribution', {
+      DistributionConfig: Match.objectLike({ DefaultRootObject: 'index.html' }),
+    })
+  })
 })

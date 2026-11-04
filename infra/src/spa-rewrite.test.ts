@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { rewriteUri } from './spa-rewrite.ts'
+import { rewriteUri, spaRewriteFunctionCode } from './spa-rewrite.ts'
 
 describe('rewriteUri', () => {
   it('rewrites a route without extension to /index.html', () => {
@@ -16,5 +16,12 @@ describe('rewriteUri', () => {
 
   it('rewrites a route under a dotted directory', () => {
     expect(rewriteUri('/a.b/c')).toBe('/index.html')
+  })
+})
+
+describe('spaRewriteFunctionCode', () => {
+  it('defines a handler that rewrites the request uri', () => {
+    const handler = new Function(`${spaRewriteFunctionCode}; return handler`)()
+    expect(handler({ request: { uri: '/hikes/42' } })).toEqual({ uri: '/index.html' })
   })
 })

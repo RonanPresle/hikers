@@ -138,5 +138,8 @@ pnpm --filter infra cdk:diff -c env=rpesandbox      # diff your sandbox env
 pnpm --filter infra cdk:deploy -c env=rpesandbox    # deploy your sandbox env
 ```
 
+The stack deploys `web/dist`: run `pnpm --filter web build` before any `cdk:*`
+command. The CloudFront URL is printed as the `WebUrl` output after a deploy.
+
 `cdk:diff` and `cdk:deploy` require `AWS_PROFILE` exported and `aws sso login`, see
 [AWS setup](#aws-setup).

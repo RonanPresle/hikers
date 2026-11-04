@@ -93,4 +93,10 @@ describe('HikersStack', () => {
       },
     })
   })
+
+  it('comments the distribution with its name', () => {
+    template().hasResourceProperties('AWS::CloudFront::Distribution', {
+      DistributionConfig: Match.objectLike({ Comment: 'dev-hikers-web' }),
+    })
+  })
 })

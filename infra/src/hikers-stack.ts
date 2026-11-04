@@ -1,4 +1,6 @@
 import { Stack, Tags, type StackProps } from 'aws-cdk-lib'
+import * as cloudfront from 'aws-cdk-lib/aws-cloudfront'
+import * as origins from 'aws-cdk-lib/aws-cloudfront-origins'
 import * as s3 from 'aws-cdk-lib/aws-s3'
 import type { Construct } from 'constructs'
 import type { HikersConfig } from './types/config.ts'
@@ -24,12 +26,17 @@ export class HikersStack extends Stack {
       Tags.of(this).add(key, value)
     }
 
-    new s3.Bucket(this, 'WebBucket', {
+    const bucket = new s3.Bucket(this, 'WebBucket', {
       bucketNamePrefix: resourceName(props.config, 'web'),
       bucketNamespace: s3.BucketNamespace.ACCOUNT_REGIONAL,
       blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
       encryption: s3.BucketEncryption.S3_MANAGED,
       enforceSSL: true,
+    })
+
+    new cloudfront.Distribution(this, 'WebDistribution', {
+      comment: resourceName(props.config, 'web'),
+      defaultBehavior: { origin: origins.S3BucketOrigin.withOriginAccessControl(bucket) },
     })
   }
 }

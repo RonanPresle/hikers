@@ -129,4 +129,12 @@ describe('HikersStack', () => {
       }),
     })
   })
+
+  it('redirects http viewers to https', () => {
+    template().hasResourceProperties('AWS::CloudFront::Distribution', {
+      DistributionConfig: Match.objectLike({
+        DefaultCacheBehavior: Match.objectLike({ ViewerProtocolPolicy: 'redirect-to-https' }),
+      }),
+    })
+  })
 })

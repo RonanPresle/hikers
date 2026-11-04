@@ -149,4 +149,12 @@ describe('HikersStack', () => {
       DistributionPaths: ['/*'],
     })
   })
+
+  it('outputs the cloudfront url', () => {
+    template().hasOutput('WebUrl', {
+      Value: {
+        'Fn::Join': ['', ['https://', { 'Fn::GetAtt': [Match.anyValue(), 'DomainName'] }]],
+      },
+    })
+  })
 })

@@ -1,4 +1,4 @@
-import { Stack, Tags, type StackProps } from 'aws-cdk-lib'
+import { CfnOutput, Stack, Tags, type StackProps } from 'aws-cdk-lib'
 import * as cloudfront from 'aws-cdk-lib/aws-cloudfront'
 import * as origins from 'aws-cdk-lib/aws-cloudfront-origins'
 import * as s3 from 'aws-cdk-lib/aws-s3'
@@ -61,5 +61,7 @@ export class HikersStack extends Stack {
       distribution,
       distributionPaths: ['/*'],
     })
+
+    new CfnOutput(this, 'WebUrl', { value: `https://${distribution.distributionDomainName}` })
   }
 }

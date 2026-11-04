@@ -1,5 +1,8 @@
-import { readFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { App } from 'aws-cdk-lib'
+import { Template } from 'aws-cdk-lib/assertions'
 import { describe, expect, it } from 'vitest'
 import type { HikersConfig } from './types/config.ts'
 import { HikersStack } from './hikers-stack.ts'
@@ -14,8 +17,15 @@ const config: HikersConfig = {
 // Same feature flags as `cdk synth`, so tests see the real behavior.
 const { context } = JSON.parse(readFileSync(new URL('../cdk.json', import.meta.url), 'utf8'))
 
+const webAssetPath = mkdtempSync(join(tmpdir(), 'hikers-web-'))
+writeFileSync(join(webAssetPath, 'index.html'), '<html></html>')
+
 function createStack(): HikersStack {
-  return new HikersStack(new App({ context }), 'Test', { config })
+  return new HikersStack(new App({ context }), 'Test', { config, webAssetPath })
+}
+
+function template(): Template {
+  return Template.fromStack(createStack())
 }
 
 function stackTags(): Record<string, string> {
@@ -41,5 +51,12 @@ describe('HikersStack', () => {
 
   it('tags the stack with the app', () => {
     expect(stackTags().app).toBe('hikers')
+  })
+
+  it('names the web bucket in the account regional namespace', () => {
+    template().hasResourceProperties('AWS::S3::Bucket', {
+      BucketNamePrefix: 'dev-hikers-web',
+      BucketNamespace: 'account-regional',
+    })
   })
 })

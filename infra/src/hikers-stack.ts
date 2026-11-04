@@ -1,10 +1,13 @@
 import { Stack, Tags, type StackProps } from 'aws-cdk-lib'
+import * as s3 from 'aws-cdk-lib/aws-s3'
 import type { Construct } from 'constructs'
 import type { HikersConfig } from './types/config.ts'
-import { stackName } from './naming.ts'
+import { resourceName, stackName } from './naming.ts'
 
 export interface HikersStackProps extends StackProps {
   config: HikersConfig
+  /** Directory of the built web app (web/dist). */
+  webAssetPath: string
 }
 
 export class HikersStack extends Stack {
@@ -20,5 +23,10 @@ export class HikersStack extends Stack {
     for (const [key, value] of Object.entries(tags)) {
       Tags.of(this).add(key, value)
     }
+
+    new s3.Bucket(this, 'WebBucket', {
+      bucketNamePrefix: resourceName(props.config, 'web'),
+      bucketNamespace: s3.BucketNamespace.ACCOUNT_REGIONAL,
+    })
   }
 }

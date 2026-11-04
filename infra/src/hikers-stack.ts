@@ -29,6 +29,7 @@ export class HikersStack extends Stack {
       bucketNamespace: s3.BucketNamespace.ACCOUNT_REGIONAL,
       blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
       encryption: s3.BucketEncryption.S3_MANAGED,
+      enforceSSL: true,
     })
   }
 }

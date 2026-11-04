@@ -1,9 +1,9 @@
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { App } from 'aws-cdk-lib'
 import { Match, Template } from 'aws-cdk-lib/assertions'
-import { describe, expect, it } from 'vitest'
+import { afterAll, describe, expect, it } from 'vitest'
 import type { HikersConfig } from './types/config.ts'
 import { HikersStack } from './hikers-stack.ts'
 
@@ -19,6 +19,7 @@ const { context } = JSON.parse(readFileSync(new URL('../cdk.json', import.meta.u
 
 const webAssetPath = mkdtempSync(join(tmpdir(), 'hikers-web-'))
 writeFileSync(join(webAssetPath, 'index.html'), '<html></html>')
+afterAll(() => rmSync(webAssetPath, { recursive: true, force: true }))
 
 function createStack(): HikersStack {
   return new HikersStack(new App({ context }), 'Test', { config, webAssetPath })
@@ -108,6 +109,7 @@ describe('HikersStack', () => {
             Effect: 'Allow',
             Action: 's3:GetObject',
             Principal: { Service: 'cloudfront.amazonaws.com' },
+            Condition: { StringEquals: { 'AWS:SourceArn': Match.anyValue() } },
           }),
         ]),
       },
@@ -146,6 +148,8 @@ describe('HikersStack', () => {
 
   it('deploys the web app and invalidates the distribution', () => {
     template().hasResourceProperties('Custom::CDKBucketDeployment', {
+      DestinationBucketName: { Ref: Match.stringLikeRegexp('^WebBucket') },
+      DistributionId: { Ref: Match.stringLikeRegexp('^WebDistribution') },
       DistributionPaths: ['/*'],
     })
   })

@@ -143,4 +143,10 @@ describe('HikersStack', () => {
       DistributionConfig: Match.objectLike({ PriceClass: 'PriceClass_100' }),
     })
   })
+
+  it('deploys the web app and invalidates the distribution', () => {
+    template().hasResourceProperties('Custom::CDKBucketDeployment', {
+      DistributionPaths: ['/*'],
+    })
+  })
 })

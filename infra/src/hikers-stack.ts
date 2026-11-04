@@ -2,6 +2,7 @@ import { Stack, Tags, type StackProps } from 'aws-cdk-lib'
 import * as cloudfront from 'aws-cdk-lib/aws-cloudfront'
 import * as origins from 'aws-cdk-lib/aws-cloudfront-origins'
 import * as s3 from 'aws-cdk-lib/aws-s3'
+import * as s3deploy from 'aws-cdk-lib/aws-s3-deployment'
 import type { Construct } from 'constructs'
 import type { HikersConfig } from './types/config.ts'
 import { resourceName, stackName } from './naming.ts'
@@ -41,7 +42,7 @@ export class HikersStack extends Stack {
       code: cloudfront.FunctionCode.fromInline(spaRewriteFunctionCode),
     })
 
-    new cloudfront.Distribution(this, 'WebDistribution', {
+    const distribution = new cloudfront.Distribution(this, 'WebDistribution', {
       comment: resourceName(props.config, 'web'),
       defaultRootObject: 'index.html',
       priceClass: cloudfront.PriceClass.PRICE_CLASS_100,
@@ -51,6 +52,13 @@ export class HikersStack extends Stack {
           { function: spaRewrite, eventType: cloudfront.FunctionEventType.VIEWER_REQUEST },
         ],
       },
+    })
+
+    new s3deploy.BucketDeployment(this, 'WebDeployment', {
+      sources: [s3deploy.Source.asset(props.webAssetPath)],
+      destinationBucket: bucket,
+      distribution,
+      distributionPaths: ['/*'],
     })
   }
 }

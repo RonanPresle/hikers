@@ -59,4 +59,15 @@ describe('HikersStack', () => {
       BucketNamespace: 'account-regional',
     })
   })
+
+  it('blocks all public access to the web bucket', () => {
+    template().hasResourceProperties('AWS::S3::Bucket', {
+      PublicAccessBlockConfiguration: {
+        BlockPublicAcls: true,
+        BlockPublicPolicy: true,
+        IgnorePublicAcls: true,
+        RestrictPublicBuckets: true,
+      },
+    })
+  })
 })

@@ -27,6 +27,7 @@ export class HikersStack extends Stack {
     new s3.Bucket(this, 'WebBucket', {
       bucketNamePrefix: resourceName(props.config, 'web'),
       bucketNamespace: s3.BucketNamespace.ACCOUNT_REGIONAL,
+      blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
     })
   }
 }

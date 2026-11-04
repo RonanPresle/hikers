@@ -70,4 +70,14 @@ describe('HikersStack', () => {
       },
     })
   })
+
+  it('encrypts the web bucket with s3 managed keys', () => {
+    template().hasResourceProperties('AWS::S3::Bucket', {
+      BucketEncryption: {
+        ServerSideEncryptionConfiguration: [
+          { ServerSideEncryptionByDefault: { SSEAlgorithm: 'AES256' } },
+        ],
+      },
+    })
+  })
 })

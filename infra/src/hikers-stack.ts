@@ -44,6 +44,7 @@ export class HikersStack extends Stack {
     new cloudfront.Distribution(this, 'WebDistribution', {
       comment: resourceName(props.config, 'web'),
       defaultRootObject: 'index.html',
+      priceClass: cloudfront.PriceClass.PRICE_CLASS_100,
       defaultBehavior: {
         origin: origins.S3BucketOrigin.withOriginAccessControl(bucket),
         functionAssociations: [

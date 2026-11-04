@@ -137,4 +137,10 @@ describe('HikersStack', () => {
       }),
     })
   })
+
+  it('uses the cheapest price class', () => {
+    template().hasResourceProperties('AWS::CloudFront::Distribution', {
+      DistributionConfig: Match.objectLike({ PriceClass: 'PriceClass_100' }),
+    })
+  })
 })

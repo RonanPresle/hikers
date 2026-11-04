@@ -157,4 +157,16 @@ describe('HikersStack', () => {
       },
     })
   })
+
+  it('tags the web bucket and distribution with env and app', () => {
+    const tags = Match.arrayWith([
+      { Key: 'app', Value: 'hikers' },
+      { Key: 'env', Value: 'dev' },
+    ])
+    template().hasResourceProperties('AWS::S3::Bucket', { Tags: tags })
+    template().hasResourceProperties('AWS::CloudFront::Distribution', {
+      DistributionConfig: Match.anyValue(),
+      Tags: tags,
+    })
+  })
 })

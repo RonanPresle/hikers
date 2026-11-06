@@ -47,6 +47,33 @@ One-time setup, so a PR with a failing `ci` cannot be merged:
    (the check appears once the workflow has run at least once).
 5. Click **Create**.
 
+### GitHub OIDC access to AWS
+
+CI assumes the role `dev-hikers-github-deploy` (output of the
+`shared-github-deploy-roles` stack in `platform-infra`) via OIDC, without
+long-lived keys. The role trusts only jobs in Environment `dev` on `main`.
+
+One-time setup of the Environment:
+
+1. On GitHub, open **Settings → Environments → New environment**, name it `dev`.
+2. Under **Deployment branches and tags**, choose **Selected branches and
+   tags** and add the branch `main`.
+3. Under **Environment variables**, add (no secrets):
+   - `AWS_DEPLOY_ROLE_ARN`: `arn:aws:iam::<ACCOUNT_ID>:role/dev-hikers-github-deploy`
+   - `AWS_REGION`: `ca-central-1`
+
+To check the access, run `.github/workflows/aws-oidc-check.yml` on `main`
+(**Actions → AWS OIDC check → Run workflow**, or):
+
+```sh
+gh workflow run aws-oidc-check.yml --ref main
+```
+
+It runs `aws sts get-caller-identity` with the assumed role. On another
+branch, GitHub rejects the job before it starts (Environment branch rule).
+If the role cannot be assumed, the job logs its OIDC `sub` claim to compare
+with the role's trust policy.
+
 ## AWS setup
 
 All environments (dev, sandboxes, prod later) share a single AWS account in

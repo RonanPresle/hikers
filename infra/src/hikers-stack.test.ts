@@ -1,6 +1,9 @@
-import { readFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { App } from 'aws-cdk-lib'
-import { describe, expect, it } from 'vitest'
+import { Template } from 'aws-cdk-lib/assertions'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { HikersConfig } from './types/config.ts'
 import { HikersStack } from './hikers-stack.ts'
 
@@ -14,8 +17,25 @@ const config: HikersConfig = {
 // Same feature flags as `cdk synth`, so tests see the real behavior.
 const { context } = JSON.parse(readFileSync(new URL('../cdk.json', import.meta.url), 'utf8'))
 
+let webAssetPath: string
+
+beforeAll(() => {
+  webAssetPath = mkdtempSync(join(tmpdir(), 'hikers-web-'))
+  writeFileSync(join(webAssetPath, 'index.html'), '<html></html>')
+})
+
+afterAll(() => {
+  rmSync(webAssetPath, { recursive: true, force: true })
+})
+
 function createStack(): HikersStack {
-  return new HikersStack(new App({ context }), 'Test', { config })
+  // Skip asset bundling: unit tests check the template, not the bundle.
+  const app = new App({ context: { ...context, 'aws:cdk:bundling-stacks': [] } })
+  return new HikersStack(app, 'Test', { config, webAssetPath })
+}
+
+function template(): Template {
+  return Template.fromStack(createStack())
 }
 
 function stackTags(): Record<string, string> {
@@ -41,5 +61,12 @@ describe('HikersStack', () => {
 
   it('tags the stack with the app', () => {
     expect(stackTags().app).toBe('hikers')
+  })
+
+  it('creates an HTTP API named <env>-hikers-api', () => {
+    template().hasResourceProperties('AWS::ApiGatewayV2::Api', {
+      Name: 'dev-hikers-api',
+      ProtocolType: 'HTTP',
+    })
   })
 })

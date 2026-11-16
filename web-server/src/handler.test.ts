@@ -58,4 +58,8 @@ describe('handler', () => {
       body: 'Not Found',
     })
   })
+  it('returns 404 for a path escaping the web root', async () => {
+    const response = await request('/../../../package.json')
+    expect(response.statusCode).toBe(404)
+  })
 })

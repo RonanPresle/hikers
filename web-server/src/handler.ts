@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises'
-import { extname, join } from 'node:path'
+import { extname, resolve, sep } from 'node:path'
 import type { APIGatewayProxyEventV2, APIGatewayProxyStructuredResultV2 } from 'aws-lambda'
 import { contentType } from 'mime-types'
 
@@ -24,7 +24,8 @@ export const createHandler =
   (webRoot: string) =>
   async (event: APIGatewayProxyEventV2): Promise<APIGatewayProxyStructuredResultV2> => {
     const relativePath = extname(event.rawPath) ? event.rawPath : 'index.html'
-    const filePath = join(webRoot, relativePath)
+    const filePath = resolve(webRoot, `.${sep}${relativePath}`)
+    if (!filePath.startsWith(resolve(webRoot) + sep)) return notFound
     const type = contentType(extname(filePath)) || 'application/octet-stream'
     const content = await readFileOrNull(filePath)
     if (!content) return notFound

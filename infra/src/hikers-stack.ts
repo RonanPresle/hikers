@@ -8,7 +8,7 @@ import { NodejsFunction, OutputFormat } from 'aws-cdk-lib/aws-lambda-nodejs'
 import { HttpLambdaIntegration } from 'aws-cdk-lib/aws-apigatewayv2-integrations'
 import type { Construct } from 'constructs'
 import type { HikersConfig } from './types/config.ts'
-import { webCommandHooks } from './web-bundling.ts'
+import { REQUIRE_BANNER, webCommandHooks } from './web-bundling.ts'
 import { resourceName, stackName } from './naming.ts'
 
 export interface HikersStackProps extends StackProps {
@@ -47,6 +47,7 @@ export class HikersStack extends Stack {
       architecture: Architecture.ARM_64,
       bundling: {
         format: OutputFormat.ESM,
+        banner: REQUIRE_BANNER,
         commandHooks: webCommandHooks(props.webAssetPath),
       },
     })

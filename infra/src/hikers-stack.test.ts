@@ -172,4 +172,10 @@ describe('HikersStack', () => {
       ],
     })
   })
+
+  it('creates a get-trails function named <env>-hikers-get-trails', () => {
+    template().hasResourceProperties('AWS::Lambda::Function', {
+      FunctionName: 'dev-hikers-get-trails',
+    })
+  })
 })

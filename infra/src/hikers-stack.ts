@@ -37,6 +37,7 @@ export class HikersStack extends Stack {
       banner: REQUIRE_BANNER,
       commandHooks: webCommandHooks(props.webAssetPath),
     })
+    this.createFunction('GetTrails', 'get-trails', 'api/src/handlers/get-trails.ts')
     const api = new HttpApi(this, 'Api', {
       apiName: resourceName(props.config, 'api'),
       defaultIntegration: new HttpLambdaIntegration('WebIntegration', webFunction),

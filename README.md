@@ -4,9 +4,10 @@ Catalogue of hikes in Quebec.
 
 ## Setup
 
-pnpm workspace with two packages: `web/` (frontend) and `api/` (Lambda
-handlers). Requires [nvm](https://github.com/nvm-sh/nvm) and pnpm. The Node
-version is pinned in `.nvmrc`, the pnpm version in the root `package.json`.
+pnpm workspace with four packages: `web/` (frontend), `api/` (Lambda
+handlers), `web-server/` (Lambda serving the frontend) and `infra/` (CDK).
+Requires [nvm](https://github.com/nvm-sh/nvm) and pnpm. The Node version
+is pinned in `.nvmrc`, the pnpm version in the root `package.json`.
 
 ```sh
 nvm install     # install and use the Node version from .nvmrc
@@ -149,6 +150,11 @@ It creates the `CDKToolkit` CloudFormation stack.
 The Lambda handlers (TypeScript) live in `api/`. Install and commands: see
 [Setup](#setup).
 
+## Web server
+
+The Lambda that serves the built frontend (`web/dist`) through the HTTP API
+lives in `web-server/`. CloudFront is not available on our AWS accounts.
+
 ## Infra
 
 The CDK app (TypeScript) lives in `infra/`. Config is in `infra/config/`:
@@ -156,6 +162,9 @@ The CDK app (TypeScript) lives in `infra/`. Config is in `infra/config/`:
 it per environment. Adding an environment means adding a `config.<env>.json5`
 file and its name to `ENVIRONMENTS` in `infra/src/config.ts`. Resources are
 named `<env>-hikers-<purpose>` and tagged `env` and `app`.
+
+Build the frontend first (`pnpm --filter web build`): `cdk synth`, `diff`
+and `deploy` bundle `web/dist` into the web Lambda.
 
 Commands, from the root:
 

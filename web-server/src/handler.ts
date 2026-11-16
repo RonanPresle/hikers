@@ -1,0 +1,74 @@
+import { readFile } from 'node:fs/promises'
+import { fileURLToPath } from 'node:url'
+import { extname, resolve, sep } from 'node:path'
+import type { APIGatewayProxyEventV2, APIGatewayProxyStructuredResultV2 } from 'aws-lambda'
+import { contentType } from 'mime-types'
+
+const TEXT_TYPES = ['application/json', 'application/javascript', 'image/svg+xml']
+
+const isText = (type: string): boolean => {
+  const mediaType = type.split(';')[0]
+  return mediaType.startsWith('text/') || TEXT_TYPES.includes(mediaType)
+}
+
+const NOSNIFF = { 'x-content-type-options': 'nosniff' }
+
+const notFound: APIGatewayProxyStructuredResultV2 = {
+  statusCode: 404,
+  headers: { 'content-type': 'text/plain; charset=utf-8', ...NOSNIFF },
+  body: 'Not Found',
+  isBase64Encoded: false,
+}
+
+const NOT_FOUND_CODES = ['ENOENT', 'ENOTDIR', 'EISDIR']
+
+const readFileOrNull = (filePath: string): Promise<Buffer | null> =>
+  readFile(filePath).catch((error: NodeJS.ErrnoException) => {
+    if (error.code && NOT_FOUND_CODES.includes(error.code)) return null
+    throw error
+  })
+
+const methodNotAllowed: APIGatewayProxyStructuredResultV2 = {
+  statusCode: 405,
+  headers: { allow: 'GET, HEAD' },
+}
+
+const decodePath = (rawPath: string): string | null => {
+  try {
+    return decodeURIComponent(rawPath)
+  } catch {
+    return null
+  }
+}
+
+const serve = async (
+  webRoot: string,
+  rawPath: string,
+): Promise<APIGatewayProxyStructuredResultV2> => {
+  const requestPath = decodePath(rawPath)
+  if (requestPath === null) return notFound
+  const relativePath = extname(requestPath) ? requestPath : 'index.html'
+  const filePath = resolve(webRoot, `.${sep}${relativePath}`)
+  if (!filePath.startsWith(resolve(webRoot) + sep)) return notFound
+  const type = contentType(extname(filePath)) || 'application/octet-stream'
+  const content = await readFileOrNull(filePath)
+  if (!content) return notFound
+  const text = isText(type)
+  return {
+    statusCode: 200,
+    headers: { 'content-type': type, ...NOSNIFF },
+    body: content.toString(text ? 'utf8' : 'base64'),
+    isBase64Encoded: !text,
+  }
+}
+
+export const createHandler =
+  (webRoot: string) =>
+  async (event: APIGatewayProxyEventV2): Promise<APIGatewayProxyStructuredResultV2> => {
+    const method = event.requestContext.http.method
+    if (method !== 'GET' && method !== 'HEAD') return methodNotAllowed
+    const response = await serve(webRoot, event.rawPath)
+    return method === 'HEAD' ? { ...response, body: '', isBase64Encoded: false } : response
+  }
+
+export const handler = createHandler(fileURLToPath(new URL('./web', import.meta.url)))

@@ -7,4 +7,5 @@ import { stackName } from '../src/naming.ts'
 const app = new App()
 const configDir = fileURLToPath(new URL('../config', import.meta.url))
 const config = loadConfig(app.node.tryGetContext('env'), configDir)
-new HikersStack(app, stackName(config), { config })
+const webAssetPath = fileURLToPath(new URL('../../web/dist', import.meta.url))
+new HikersStack(app, stackName(config), { config, webAssetPath })

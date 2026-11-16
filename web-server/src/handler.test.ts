@@ -1,0 +1,118 @@
+import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import type { APIGatewayProxyEventV2 } from 'aws-lambda'
+import { describe, expect, it } from 'vitest'
+import { createHandler } from './handler.ts'
+
+const webRoot = fileURLToPath(new URL('./__fixtures__/web', import.meta.url))
+const handler = createHandler(webRoot)
+const indexHtml = readFileSync(`${webRoot}/index.html`, 'utf8')
+
+const request = (rawPath: string, method = 'GET') =>
+  handler({
+    rawPath,
+    requestContext: { http: { method } },
+  } as APIGatewayProxyEventV2)
+
+describe('handler', () => {
+  it('returns index.html for /', async () => {
+    const response = await request('/')
+    expect(response.body).toBe(indexHtml)
+  })
+
+  it('returns an html content type for /', async () => {
+    const response = await request('/')
+    expect(response.headers?.['content-type']).toBe('text/html; charset=utf-8')
+  })
+  it('sets x-content-type-options to nosniff', async () => {
+    const response = await request('/')
+    expect(response.headers?.['x-content-type-options']).toBe('nosniff')
+  })
+  it('sets x-content-type-options to nosniff on 404', async () => {
+    const response = await request('/assets/x.js')
+    expect(response.headers?.['x-content-type-options']).toBe('nosniff')
+  })
+  it('returns a js asset as text with a js content type', async () => {
+    const response = await request('/assets/app.js')
+    expect(response).toMatchObject({
+      statusCode: 200,
+      headers: { 'content-type': 'text/javascript; charset=utf-8' },
+      body: readFileSync(`${webRoot}/assets/app.js`, 'utf8'),
+      isBase64Encoded: false,
+    })
+  })
+  it('returns index.html for a path without extension', async () => {
+    const response = await request('/trails')
+    expect(response.body).toBe(indexHtml)
+  })
+  it('returns index.html when only a parent segment has a dot', async () => {
+    const response = await request('/a.b/c')
+    expect(response.body).toBe(indexHtml)
+  })
+  it('returns a png asset base64 encoded', async () => {
+    const response = await request('/assets/logo.png')
+    expect(response).toMatchObject({
+      statusCode: 200,
+      headers: { 'content-type': 'image/png' },
+      body: readFileSync(`${webRoot}/assets/logo.png`).toString('base64'),
+      isBase64Encoded: true,
+    })
+  })
+  it('returns 404 for a missing file with an extension', async () => {
+    const response = await request('/assets/x.js')
+    expect(response).toMatchObject({
+      statusCode: 404,
+      headers: { 'content-type': 'text/plain; charset=utf-8' },
+      body: 'Not Found',
+    })
+  })
+  it('returns 404 for a directory', async () => {
+    const response = await request('/assets.d')
+    expect(response.statusCode).toBe(404)
+  })
+  it.skipIf(process.getuid?.() === 0)('rethrows read errors other than not found', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'web-server-'))
+    try {
+      writeFileSync(join(root, 'locked.js'), '')
+      chmodSync(join(root, 'locked.js'), 0o000)
+      const locked = createHandler(root)({
+        rawPath: '/locked.js',
+        requestContext: { http: { method: 'GET' } },
+      } as APIGatewayProxyEventV2)
+      await expect(locked).rejects.toMatchObject({ code: 'EACCES' })
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  })
+  it('returns 404 for a path escaping the web root', async () => {
+    const response = await request('/../secret.txt')
+    expect(response.statusCode).toBe(404)
+  })
+  it('returns 404 for an encoded path escaping the web root', async () => {
+    const response = await request('/%2e%2e/secret.txt')
+    expect(response.statusCode).toBe(404)
+  })
+  it('decodes the request path', async () => {
+    const response = await request('/assets/%61pp.js')
+    expect(response.statusCode).toBe(200)
+  })
+  it('returns 404 for an invalid path encoding', async () => {
+    const response = await request('/%E0%A4%A')
+    expect(response.statusCode).toBe(404)
+  })
+  it('returns 405 with an allow header for other methods', async () => {
+    const response = await request('/', 'POST')
+    expect(response).toMatchObject({ statusCode: 405, headers: { allow: 'GET, HEAD' } })
+  })
+  it('returns an empty body for HEAD', async () => {
+    const response = await request('/', 'HEAD')
+    expect(response).toMatchObject({
+      statusCode: 200,
+      headers: { 'content-type': 'text/html; charset=utf-8' },
+      body: '',
+    })
+  })
+})

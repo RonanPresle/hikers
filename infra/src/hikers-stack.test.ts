@@ -1,6 +1,9 @@
-import { readFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { App } from 'aws-cdk-lib'
-import { describe, expect, it } from 'vitest'
+import { Template } from 'aws-cdk-lib/assertions'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { HikersConfig } from './types/config.ts'
 import { HikersStack } from './hikers-stack.ts'
 
@@ -14,8 +17,25 @@ const config: HikersConfig = {
 // Same feature flags as `cdk synth`, so tests see the real behavior.
 const { context } = JSON.parse(readFileSync(new URL('../cdk.json', import.meta.url), 'utf8'))
 
+let webAssetPath: string
+
+beforeAll(() => {
+  webAssetPath = mkdtempSync(join(tmpdir(), 'hikers-web-'))
+  writeFileSync(join(webAssetPath, 'index.html'), '<html></html>')
+})
+
+afterAll(() => {
+  rmSync(webAssetPath, { recursive: true, force: true })
+})
+
 function createStack(): HikersStack {
-  return new HikersStack(new App({ context }), 'Test', { config })
+  // Skip asset bundling: unit tests check the template, not the bundle.
+  const app = new App({ context: { ...context, 'aws:cdk:bundling-stacks': [] } })
+  return new HikersStack(app, 'Test', { config, webAssetPath })
+}
+
+function template(): Template {
+  return Template.fromStack(createStack())
 }
 
 function stackTags(): Record<string, string> {
@@ -41,5 +61,100 @@ describe('HikersStack', () => {
 
   it('tags the stack with the app', () => {
     expect(stackTags().app).toBe('hikers')
+  })
+
+  it('creates an HTTP API named <env>-hikers-api', () => {
+    template().hasResourceProperties('AWS::ApiGatewayV2::Api', {
+      Name: 'dev-hikers-api',
+      ProtocolType: 'HTTP',
+    })
+  })
+
+  it('creates a web function named <env>-hikers-web', () => {
+    template().hasResourceProperties('AWS::Lambda::Function', {
+      FunctionName: 'dev-hikers-web',
+    })
+  })
+
+  it('runs the web function on Node.js 24', () => {
+    template().hasResourceProperties('AWS::Lambda::Function', {
+      FunctionName: 'dev-hikers-web',
+      Runtime: 'nodejs24.x',
+    })
+  })
+
+  it('runs the web function on arm64', () => {
+    template().hasResourceProperties('AWS::Lambda::Function', {
+      FunctionName: 'dev-hikers-web',
+      Architectures: ['arm64'],
+    })
+  })
+
+  it('keeps the web function logs for one month', () => {
+    template().hasResourceProperties('AWS::Logs::LogGroup', {
+      LogGroupName: '/aws/lambda/dev-hikers-web',
+      RetentionInDays: 30,
+    })
+  })
+
+  it('integrates the web function as a lambda proxy', () => {
+    const t = template()
+    const [functionId] = Object.keys(t.findResources('AWS::Lambda::Function'))
+    t.hasResourceProperties('AWS::ApiGatewayV2::Integration', {
+      IntegrationType: 'AWS_PROXY',
+      PayloadFormatVersion: '2.0',
+      IntegrationUri: { 'Fn::GetAtt': [functionId, 'Arn'] },
+    })
+  })
+
+  it('sends the $default route to the web integration', () => {
+    const t = template()
+    const [integrationId] = Object.keys(t.findResources('AWS::ApiGatewayV2::Integration'))
+    t.hasResourceProperties('AWS::ApiGatewayV2::Route', {
+      RouteKey: '$default',
+      Target: { 'Fn::Join': ['', ['integrations/', { Ref: integrationId }]] },
+    })
+  })
+
+  it('lets API Gateway invoke the web function', () => {
+    const t = template()
+    const [functionId] = Object.keys(t.findResources('AWS::Lambda::Function'))
+    t.hasResourceProperties('AWS::Lambda::Permission', {
+      Action: 'lambda:InvokeFunction',
+      Principal: 'apigateway.amazonaws.com',
+      FunctionName: { 'Fn::GetAtt': [functionId, 'Arn'] },
+    })
+  })
+
+  it('outputs the app url', () => {
+    const t = template()
+    const [apiId] = Object.keys(t.findResources('AWS::ApiGatewayV2::Api'))
+    t.hasOutput('AppUrl', { Value: { 'Fn::GetAtt': [apiId, 'ApiEndpoint'] } })
+  })
+
+  it('throttles the default stage', () => {
+    template().hasResourceProperties('AWS::ApiGatewayV2::Stage', {
+      StageName: '$default',
+      DefaultRouteSettings: { ThrottlingRateLimit: 50, ThrottlingBurstLimit: 100 },
+    })
+  })
+
+  it('creates no S3 bucket', () => {
+    template().resourceCountIs('AWS::S3::Bucket', 0)
+  })
+
+  it('creates no CloudFront resource', () => {
+    const resources = Object.values(template().toJSON().Resources) as { Type: string }[]
+    expect(resources.filter(({ Type }) => Type.startsWith('AWS::CloudFront::'))).toEqual([])
+  })
+
+  it('tags the web function with the env and app', () => {
+    template().hasResourceProperties('AWS::Lambda::Function', {
+      FunctionName: 'dev-hikers-web',
+      Tags: [
+        { Key: 'app', Value: 'hikers' },
+        { Key: 'env', Value: 'dev' },
+      ],
+    })
   })
 })

@@ -73,7 +73,7 @@ describe('handler', () => {
     const response = await request('/assets.d')
     expect(response.statusCode).toBe(404)
   })
-  it('rethrows read errors other than not found', async () => {
+  it.skipIf(process.getuid?.() === 0)('rethrows read errors other than not found', async () => {
     const root = mkdtempSync(join(tmpdir(), 'web-server-'))
     try {
       writeFileSync(join(root, 'locked.js'), '')

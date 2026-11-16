@@ -74,4 +74,8 @@ describe('handler', () => {
     const response = await request('/%E0%A4%A')
     expect(response.statusCode).toBe(404)
   })
+  it('returns 405 with an allow header for other methods', async () => {
+    const response = await request('/', 'POST')
+    expect(response).toMatchObject({ statusCode: 405, headers: { allow: 'GET, HEAD' } })
+  })
 })

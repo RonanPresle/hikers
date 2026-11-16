@@ -20,6 +20,11 @@ const notFound: APIGatewayProxyStructuredResultV2 = {
 const readFileOrNull = (filePath: string): Promise<Buffer | null> =>
   readFile(filePath).catch(() => null)
 
+const methodNotAllowed: APIGatewayProxyStructuredResultV2 = {
+  statusCode: 405,
+  headers: { allow: 'GET, HEAD' },
+}
+
 const decodePath = (rawPath: string): string | null => {
   try {
     return decodeURIComponent(rawPath)
@@ -31,6 +36,8 @@ const decodePath = (rawPath: string): string | null => {
 export const createHandler =
   (webRoot: string) =>
   async (event: APIGatewayProxyEventV2): Promise<APIGatewayProxyStructuredResultV2> => {
+    const method = event.requestContext.http.method
+    if (method !== 'GET' && method !== 'HEAD') return methodNotAllowed
     const requestPath = decodePath(event.rawPath)
     if (requestPath === null) return notFound
     const relativePath = extname(requestPath) ? requestPath : 'index.html'

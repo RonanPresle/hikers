@@ -20,10 +20,19 @@ const notFound: APIGatewayProxyStructuredResultV2 = {
 const readFileOrNull = (filePath: string): Promise<Buffer | null> =>
   readFile(filePath).catch(() => null)
 
+const decodePath = (rawPath: string): string | null => {
+  try {
+    return decodeURIComponent(rawPath)
+  } catch {
+    return null
+  }
+}
+
 export const createHandler =
   (webRoot: string) =>
   async (event: APIGatewayProxyEventV2): Promise<APIGatewayProxyStructuredResultV2> => {
-    const requestPath = decodeURIComponent(event.rawPath)
+    const requestPath = decodePath(event.rawPath)
+    if (requestPath === null) return notFound
     const relativePath = extname(requestPath) ? requestPath : 'index.html'
     const filePath = resolve(webRoot, `.${sep}${relativePath}`)
     if (!filePath.startsWith(resolve(webRoot) + sep)) return notFound

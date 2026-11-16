@@ -70,4 +70,8 @@ describe('handler', () => {
     const response = await request('/assets/%61pp.js')
     expect(response.statusCode).toBe(200)
   })
+  it('returns 404 for an invalid path encoding', async () => {
+    const response = await request('/%E0%A4%A')
+    expect(response.statusCode).toBe(404)
+  })
 })

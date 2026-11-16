@@ -13,6 +13,7 @@ const isText = (type: string): boolean => {
 
 const NOSNIFF = { 'x-content-type-options': 'nosniff' }
 const NO_CACHE = { 'cache-control': 'no-cache' }
+const IMMUTABLE = { 'cache-control': 'public, max-age=31536000, immutable' }
 
 const notFound: APIGatewayProxyStructuredResultV2 = {
   statusCode: 404,
@@ -61,7 +62,7 @@ const serve = async (
     headers: {
       'content-type': type,
       ...NOSNIFF,
-      ...(isAsset ? { 'cache-control': 'public, max-age=31536000, immutable' } : NO_CACHE),
+      ...(isAsset ? IMMUTABLE : NO_CACHE),
     },
     body: content.toString(text ? 'utf8' : 'base64'),
     isBase64Encoded: !text,

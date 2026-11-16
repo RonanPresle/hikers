@@ -6,7 +6,8 @@ import { contentType } from 'mime-types'
 export const createHandler =
   (webRoot: string) =>
   async (event: APIGatewayProxyEventV2): Promise<APIGatewayProxyStructuredResultV2> => {
-    const filePath = join(webRoot, event.rawPath === '/' ? 'index.html' : event.rawPath)
+    const relativePath = extname(event.rawPath) ? event.rawPath : 'index.html'
+    const filePath = join(webRoot, relativePath)
     return {
       statusCode: 200,
       headers: { 'content-type': contentType(extname(filePath)) || 'application/octet-stream' },

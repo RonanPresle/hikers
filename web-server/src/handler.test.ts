@@ -33,4 +33,8 @@ describe('handler', () => {
       isBase64Encoded: false,
     })
   })
+  it('returns index.html for a path without extension', async () => {
+    const response = await request('/trails')
+    expect(response.body).toBe(indexHtml)
+  })
 })

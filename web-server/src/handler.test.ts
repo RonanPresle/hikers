@@ -62,4 +62,12 @@ describe('handler', () => {
     const response = await request('/../../../package.json')
     expect(response.statusCode).toBe(404)
   })
+  it('returns 404 for an encoded path escaping the web root', async () => {
+    const response = await request('/%2e%2e/%2e%2e/%2e%2e/package.json')
+    expect(response.statusCode).toBe(404)
+  })
+  it('decodes the request path', async () => {
+    const response = await request('/assets/%61pp.js')
+    expect(response.statusCode).toBe(200)
+  })
 })

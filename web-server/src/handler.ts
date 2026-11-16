@@ -23,7 +23,8 @@ const readFileOrNull = (filePath: string): Promise<Buffer | null> =>
 export const createHandler =
   (webRoot: string) =>
   async (event: APIGatewayProxyEventV2): Promise<APIGatewayProxyStructuredResultV2> => {
-    const relativePath = extname(event.rawPath) ? event.rawPath : 'index.html'
+    const requestPath = decodeURIComponent(event.rawPath)
+    const relativePath = extname(requestPath) ? requestPath : 'index.html'
     const filePath = resolve(webRoot, `.${sep}${relativePath}`)
     if (!filePath.startsWith(resolve(webRoot) + sep)) return notFound
     const type = contentType(extname(filePath)) || 'application/octet-stream'

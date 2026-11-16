@@ -1,4 +1,7 @@
+import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { readFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { APIGatewayProxyEventV2 } from 'aws-lambda'
 import { describe, expect, it } from 'vitest'
@@ -65,6 +68,24 @@ describe('handler', () => {
       headers: { 'content-type': 'text/plain; charset=utf-8' },
       body: 'Not Found',
     })
+  })
+  it('returns 404 for a directory', async () => {
+    const response = await request('/assets.d')
+    expect(response.statusCode).toBe(404)
+  })
+  it('rethrows read errors other than not found', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'web-server-'))
+    try {
+      writeFileSync(join(root, 'locked.js'), '')
+      chmodSync(join(root, 'locked.js'), 0o000)
+      const locked = createHandler(root)({
+        rawPath: '/locked.js',
+        requestContext: { http: { method: 'GET' } },
+      } as APIGatewayProxyEventV2)
+      await expect(locked).rejects.toMatchObject({ code: 'EACCES' })
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
   })
   it('returns 404 for a path escaping the web root', async () => {
     const response = await request('/../../../package.json')

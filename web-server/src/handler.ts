@@ -20,8 +20,13 @@ const notFound: APIGatewayProxyStructuredResultV2 = {
   isBase64Encoded: false,
 }
 
+const NOT_FOUND_CODES = ['ENOENT', 'ENOTDIR', 'EISDIR']
+
 const readFileOrNull = (filePath: string): Promise<Buffer | null> =>
-  readFile(filePath).catch(() => null)
+  readFile(filePath).catch((error: NodeJS.ErrnoException) => {
+    if (error.code && NOT_FOUND_CODES.includes(error.code)) return null
+    throw error
+  })
 
 const methodNotAllowed: APIGatewayProxyStructuredResultV2 = {
   statusCode: 405,

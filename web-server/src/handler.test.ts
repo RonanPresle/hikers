@@ -37,4 +37,8 @@ describe('handler', () => {
     const response = await request('/trails')
     expect(response.body).toBe(indexHtml)
   })
+  it('returns index.html when only a parent segment has a dot', async () => {
+    const response = await request('/a.b/c')
+    expect(response.body).toBe(indexHtml)
+  })
 })

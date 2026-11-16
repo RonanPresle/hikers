@@ -31,7 +31,7 @@ const readFileOrNull = (filePath: string): Promise<Buffer | null> =>
 
 const methodNotAllowed: APIGatewayProxyStructuredResultV2 = {
   statusCode: 405,
-  headers: { allow: 'GET, HEAD' },
+  headers: { allow: 'GET, HEAD', ...NO_CACHE },
 }
 
 const decodePath = (rawPath: string): string | null => {
@@ -61,7 +61,7 @@ const serve = async (
     headers: {
       'content-type': type,
       ...NOSNIFF,
-      'cache-control': isAsset ? 'public, max-age=31536000, immutable' : 'no-cache',
+      ...(isAsset ? { 'cache-control': 'public, max-age=31536000, immutable' } : NO_CACHE),
     },
     body: content.toString(text ? 'utf8' : 'base64'),
     isBase64Encoded: !text,

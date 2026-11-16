@@ -131,4 +131,8 @@ describe('handler', () => {
     const response = await request('/assets/x.js')
     expect(response.headers?.['cache-control']).toBe('no-cache')
   })
+  it('sets no-cache cache-control on 405', async () => {
+    const response = await request('/', 'POST')
+    expect(response.headers?.['cache-control']).toBe('no-cache')
+  })
 })

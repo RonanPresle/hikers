@@ -60,7 +60,7 @@ const serve = async (
     headers: {
       'content-type': type,
       ...NOSNIFF,
-      ...(isAsset && { 'cache-control': 'public, max-age=31536000, immutable' }),
+      'cache-control': isAsset ? 'public, max-age=31536000, immutable' : 'no-cache',
     },
     body: content.toString(text ? 'utf8' : 'base64'),
     isBase64Encoded: !text,

@@ -119,4 +119,8 @@ describe('handler', () => {
     const response = await request('/assets/app.js')
     expect(response.headers?.['cache-control']).toBe('public, max-age=31536000, immutable')
   })
+  it('sets no-cache cache-control for /', async () => {
+    const response = await request('/')
+    expect(response.headers?.['cache-control']).toBe('no-cache')
+  })
 })

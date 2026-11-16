@@ -178,4 +178,14 @@ describe('HikersStack', () => {
       FunctionName: 'dev-hikers-get-trails',
     })
   })
+
+  it('sends GET /api/trails to the get-trails integration', () => {
+    const t = template()
+    t.hasResourceProperties('AWS::ApiGatewayV2::Route', {
+      RouteKey: 'GET /api/trails',
+      Target: {
+        'Fn::Join': ['', ['integrations/', { Ref: integrationId(t, 'dev-hikers-get-trails') }]],
+      },
+    })
+  })
 })

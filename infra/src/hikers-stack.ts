@@ -1,7 +1,7 @@
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { CfnOutput, Stack, Tags, type StackProps } from 'aws-cdk-lib'
-import { HttpApi, HttpStage } from 'aws-cdk-lib/aws-apigatewayv2'
+import { HttpApi, HttpMethod, HttpStage } from 'aws-cdk-lib/aws-apigatewayv2'
 import { Architecture, Runtime } from 'aws-cdk-lib/aws-lambda'
 import { LogGroup, RetentionDays } from 'aws-cdk-lib/aws-logs'
 import { type BundlingOptions, NodejsFunction, OutputFormat } from 'aws-cdk-lib/aws-lambda-nodejs'
@@ -37,11 +37,17 @@ export class HikersStack extends Stack {
       banner: REQUIRE_BANNER,
       commandHooks: webCommandHooks(props.webAssetPath),
     })
-    this.createFunction('GetTrails', 'get-trails', 'api/src/handlers/get-trails.ts')
+    const getTrailsFunction = this.createFunction('GetTrails', 'get-trails', 'api/src/handlers/get-trails.ts')
     const api = new HttpApi(this, 'Api', {
       apiName: resourceName(props.config, 'api'),
       defaultIntegration: new HttpLambdaIntegration('WebIntegration', webFunction),
       createDefaultStage: false,
+    })
+    // More specific than $default, so API calls never reach the web function.
+    api.addRoutes({
+      path: '/api/trails',
+      methods: [HttpMethod.GET],
+      integration: new HttpLambdaIntegration('GetTrailsIntegration', getTrailsFunction),
     })
     // Public and uncached: cap the request rate to bound Lambda cost.
     new HttpStage(this, 'DefaultStage', {

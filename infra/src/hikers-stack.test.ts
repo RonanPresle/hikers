@@ -126,4 +126,9 @@ describe('HikersStack', () => {
     })
   })
 
+  it('outputs the app url', () => {
+    const t = template()
+    const [apiId] = Object.keys(t.findResources('AWS::ApiGatewayV2::Api'))
+    t.hasOutput('AppUrl', { Value: { 'Fn::GetAtt': [apiId, 'ApiEndpoint'] } })
+  })
 })

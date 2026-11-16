@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url'
-import { Stack, Tags, type StackProps } from 'aws-cdk-lib'
+import { CfnOutput, Stack, Tags, type StackProps } from 'aws-cdk-lib'
 import { HttpApi } from 'aws-cdk-lib/aws-apigatewayv2'
 import { Architecture, Runtime } from 'aws-cdk-lib/aws-lambda'
 import { LogGroup, RetentionDays } from 'aws-cdk-lib/aws-logs'
@@ -41,9 +41,10 @@ export class HikersStack extends Stack {
       runtime: Runtime.NODEJS_24_X,
       architecture: Architecture.ARM_64,
     })
-    new HttpApi(this, 'Api', {
+    const api = new HttpApi(this, 'Api', {
       apiName: resourceName(props.config, 'api'),
       defaultIntegration: new HttpLambdaIntegration('WebIntegration', webFunction),
     })
+    new CfnOutput(this, 'AppUrl', { value: api.apiEndpoint })
   }
 }

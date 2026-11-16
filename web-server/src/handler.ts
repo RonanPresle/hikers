@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises'
+import { fileURLToPath } from 'node:url'
 import { extname, resolve, sep } from 'node:path'
 import type { APIGatewayProxyEventV2, APIGatewayProxyStructuredResultV2 } from 'aws-lambda'
 import { contentType } from 'mime-types'
@@ -62,3 +63,5 @@ export const createHandler =
     const response = await serve(webRoot, event.rawPath)
     return method === 'HEAD' ? { ...response, body: '', isBase64Encoded: false } : response
   }
+
+export const handler = createHandler(fileURLToPath(new URL('./web', import.meta.url)))

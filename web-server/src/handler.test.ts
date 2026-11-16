@@ -88,11 +88,11 @@ describe('handler', () => {
     }
   })
   it('returns 404 for a path escaping the web root', async () => {
-    const response = await request('/../../../package.json')
+    const response = await request('/../secret.txt')
     expect(response.statusCode).toBe(404)
   })
   it('returns 404 for an encoded path escaping the web root', async () => {
-    const response = await request('/%2e%2e/%2e%2e/%2e%2e/package.json')
+    const response = await request('/%2e%2e/secret.txt')
     expect(response.statusCode).toBe(404)
   })
   it('decodes the request path', async () => {

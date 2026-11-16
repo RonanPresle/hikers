@@ -106,4 +106,24 @@ describe('HikersStack', () => {
       IntegrationUri: { 'Fn::GetAtt': [functionId, 'Arn'] },
     })
   })
+
+  it('sends the $default route to the web integration', () => {
+    const t = template()
+    const [integrationId] = Object.keys(t.findResources('AWS::ApiGatewayV2::Integration'))
+    t.hasResourceProperties('AWS::ApiGatewayV2::Route', {
+      RouteKey: '$default',
+      Target: { 'Fn::Join': ['', ['integrations/', { Ref: integrationId }]] },
+    })
+  })
+
+  it('lets API Gateway invoke the web function', () => {
+    const t = template()
+    const [functionId] = Object.keys(t.findResources('AWS::Lambda::Function'))
+    t.hasResourceProperties('AWS::Lambda::Permission', {
+      Action: 'lambda:InvokeFunction',
+      Principal: 'apigateway.amazonaws.com',
+      FunctionName: { 'Fn::GetAtt': [functionId, 'Arn'] },
+    })
+  })
+
 })

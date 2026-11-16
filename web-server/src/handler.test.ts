@@ -50,4 +50,12 @@ describe('handler', () => {
       isBase64Encoded: true,
     })
   })
+  it('returns 404 for a missing file with an extension', async () => {
+    const response = await request('/assets/x.js')
+    expect(response).toMatchObject({
+      statusCode: 404,
+      headers: { 'content-type': 'text/plain; charset=utf-8' },
+      body: 'Not Found',
+    })
+  })
 })

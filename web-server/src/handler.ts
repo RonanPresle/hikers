@@ -10,13 +10,24 @@ const isText = (type: string): boolean => {
   return mediaType.startsWith('text/') || TEXT_TYPES.includes(mediaType)
 }
 
+const notFound: APIGatewayProxyStructuredResultV2 = {
+  statusCode: 404,
+  headers: { 'content-type': 'text/plain; charset=utf-8' },
+  body: 'Not Found',
+  isBase64Encoded: false,
+}
+
+const readFileOrNull = (filePath: string): Promise<Buffer | null> =>
+  readFile(filePath).catch(() => null)
+
 export const createHandler =
   (webRoot: string) =>
   async (event: APIGatewayProxyEventV2): Promise<APIGatewayProxyStructuredResultV2> => {
     const relativePath = extname(event.rawPath) ? event.rawPath : 'index.html'
     const filePath = join(webRoot, relativePath)
     const type = contentType(extname(filePath)) || 'application/octet-stream'
-    const content = await readFile(filePath)
+    const content = await readFileOrNull(filePath)
+    if (!content) return notFound
     const text = isText(type)
     return {
       statusCode: 200,

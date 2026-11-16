@@ -42,6 +42,24 @@ function stackTags(): Record<string, string> {
   return createStack().tags.tagValues()
 }
 
+function functionId(t: Template, name: string): string {
+  const [id] = Object.keys(
+    t.findResources('AWS::Lambda::Function', { Properties: { FunctionName: name } }),
+  )
+  if (!id) throw new Error(`No Lambda function named ${name}`)
+  return id
+}
+
+function integrationId(t: Template, fnName: string): string {
+  const [id] = Object.keys(
+    t.findResources('AWS::ApiGatewayV2::Integration', {
+      Properties: { IntegrationUri: { 'Fn::GetAtt': [functionId(t, fnName), 'Arn'] } },
+    }),
+  )
+  if (!id) throw new Error(`No integration for Lambda function ${fnName}`)
+  return id
+}
+
 describe('HikersStack', () => {
   it('is named <env>-<app>', () => {
     expect(createStack().stackName).toBe('dev-hikers')
@@ -99,30 +117,29 @@ describe('HikersStack', () => {
 
   it('integrates the web function as a lambda proxy', () => {
     const t = template()
-    const [functionId] = Object.keys(t.findResources('AWS::Lambda::Function'))
     t.hasResourceProperties('AWS::ApiGatewayV2::Integration', {
       IntegrationType: 'AWS_PROXY',
       PayloadFormatVersion: '2.0',
-      IntegrationUri: { 'Fn::GetAtt': [functionId, 'Arn'] },
+      IntegrationUri: { 'Fn::GetAtt': [functionId(t, 'dev-hikers-web'), 'Arn'] },
     })
   })
 
   it('sends the $default route to the web integration', () => {
     const t = template()
-    const [integrationId] = Object.keys(t.findResources('AWS::ApiGatewayV2::Integration'))
     t.hasResourceProperties('AWS::ApiGatewayV2::Route', {
       RouteKey: '$default',
-      Target: { 'Fn::Join': ['', ['integrations/', { Ref: integrationId }]] },
+      Target: {
+        'Fn::Join': ['', ['integrations/', { Ref: integrationId(t, 'dev-hikers-web') }]],
+      },
     })
   })
 
   it('lets API Gateway invoke the web function', () => {
     const t = template()
-    const [functionId] = Object.keys(t.findResources('AWS::Lambda::Function'))
     t.hasResourceProperties('AWS::Lambda::Permission', {
       Action: 'lambda:InvokeFunction',
       Principal: 'apigateway.amazonaws.com',
-      FunctionName: { 'Fn::GetAtt': [functionId, 'Arn'] },
+      FunctionName: { 'Fn::GetAtt': [functionId(t, 'dev-hikers-web'), 'Arn'] },
     })
   })
 
@@ -151,6 +168,71 @@ describe('HikersStack', () => {
   it('tags the web function with the env and app', () => {
     template().hasResourceProperties('AWS::Lambda::Function', {
       FunctionName: 'dev-hikers-web',
+      Tags: [
+        { Key: 'app', Value: 'hikers' },
+        { Key: 'env', Value: 'dev' },
+      ],
+    })
+  })
+
+  it('creates a get-trails function named <env>-hikers-get-trails', () => {
+    template().hasResourceProperties('AWS::Lambda::Function', {
+      FunctionName: 'dev-hikers-get-trails',
+    })
+  })
+
+  it('sends GET /api/trails to the get-trails integration', () => {
+    const t = template()
+    t.hasResourceProperties('AWS::ApiGatewayV2::Route', {
+      RouteKey: 'GET /api/trails',
+      Target: {
+        'Fn::Join': ['', ['integrations/', { Ref: integrationId(t, 'dev-hikers-get-trails') }]],
+      },
+    })
+  })
+
+  it('runs the get-trails function on Node.js 24', () => {
+    template().hasResourceProperties('AWS::Lambda::Function', {
+      FunctionName: 'dev-hikers-get-trails',
+      Runtime: 'nodejs24.x',
+    })
+  })
+
+  it('runs the get-trails function on arm64', () => {
+    template().hasResourceProperties('AWS::Lambda::Function', {
+      FunctionName: 'dev-hikers-get-trails',
+      Architectures: ['arm64'],
+    })
+  })
+
+  it('keeps the get-trails function logs for one month', () => {
+    template().hasResourceProperties('AWS::Logs::LogGroup', {
+      LogGroupName: '/aws/lambda/dev-hikers-get-trails',
+      RetentionInDays: 30,
+    })
+  })
+
+  it('integrates the get-trails function as a lambda proxy', () => {
+    const t = template()
+    t.hasResourceProperties('AWS::ApiGatewayV2::Integration', {
+      IntegrationType: 'AWS_PROXY',
+      PayloadFormatVersion: '2.0',
+      IntegrationUri: { 'Fn::GetAtt': [functionId(t, 'dev-hikers-get-trails'), 'Arn'] },
+    })
+  })
+
+  it('lets API Gateway invoke the get-trails function', () => {
+    const t = template()
+    t.hasResourceProperties('AWS::Lambda::Permission', {
+      Action: 'lambda:InvokeFunction',
+      Principal: 'apigateway.amazonaws.com',
+      FunctionName: { 'Fn::GetAtt': [functionId(t, 'dev-hikers-get-trails'), 'Arn'] },
+    })
+  })
+
+  it('tags the get-trails function with the env and app', () => {
+    template().hasResourceProperties('AWS::Lambda::Function', {
+      FunctionName: 'dev-hikers-get-trails',
       Tags: [
         { Key: 'app', Value: 'hikers' },
         { Key: 'env', Value: 'dev' },

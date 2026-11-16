@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
-import { extname, resolve, sep } from 'node:path'
+import { extname, relative, resolve, sep } from 'node:path'
 import type { APIGatewayProxyEventV2, APIGatewayProxyStructuredResultV2 } from 'aws-lambda'
 import { contentType } from 'mime-types'
 
@@ -12,10 +12,12 @@ const isText = (type: string): boolean => {
 }
 
 const NOSNIFF = { 'x-content-type-options': 'nosniff' }
+const NO_CACHE = { 'cache-control': 'no-cache' }
+const IMMUTABLE = { 'cache-control': 'public, max-age=31536000, immutable' }
 
 const notFound: APIGatewayProxyStructuredResultV2 = {
   statusCode: 404,
-  headers: { 'content-type': 'text/plain; charset=utf-8', ...NOSNIFF },
+  headers: { 'content-type': 'text/plain; charset=utf-8', ...NOSNIFF, ...NO_CACHE },
   body: 'Not Found',
   isBase64Encoded: false,
 }
@@ -30,7 +32,7 @@ const readFileOrNull = (filePath: string): Promise<Buffer | null> =>
 
 const methodNotAllowed: APIGatewayProxyStructuredResultV2 = {
   statusCode: 405,
-  headers: { allow: 'GET, HEAD' },
+  headers: { allow: 'GET, HEAD', ...NO_CACHE },
 }
 
 const decodePath = (rawPath: string): string | null => {
@@ -54,9 +56,14 @@ const serve = async (
   const content = await readFileOrNull(filePath)
   if (!content) return notFound
   const text = isText(type)
+  const isAsset = relative(resolve(webRoot), filePath).startsWith(`assets${sep}`)
   return {
     statusCode: 200,
-    headers: { 'content-type': type, ...NOSNIFF },
+    headers: {
+      'content-type': type,
+      ...NOSNIFF,
+      ...(isAsset ? IMMUTABLE : NO_CACHE),
+    },
     body: content.toString(text ? 'utf8' : 'base64'),
     isBase64Encoded: !text,
   }

@@ -115,4 +115,24 @@ describe('handler', () => {
       body: '',
     })
   })
+  it('sets an immutable cache-control for an asset', async () => {
+    const response = await request('/assets/app.js')
+    expect(response.headers?.['cache-control']).toBe('public, max-age=31536000, immutable')
+  })
+  it('sets no-cache cache-control for /', async () => {
+    const response = await request('/')
+    expect(response.headers?.['cache-control']).toBe('no-cache')
+  })
+  it('sets no-cache cache-control for the spa fallback', async () => {
+    const response = await request('/trails')
+    expect(response.headers?.['cache-control']).toBe('no-cache')
+  })
+  it('sets no-cache cache-control on 404', async () => {
+    const response = await request('/assets/x.js')
+    expect(response.headers?.['cache-control']).toBe('no-cache')
+  })
+  it('sets no-cache cache-control on 405', async () => {
+    const response = await request('/', 'POST')
+    expect(response.headers?.['cache-control']).toBe('no-cache')
+  })
 })

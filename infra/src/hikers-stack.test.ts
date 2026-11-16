@@ -131,4 +131,23 @@ describe('HikersStack', () => {
     const [apiId] = Object.keys(t.findResources('AWS::ApiGatewayV2::Api'))
     t.hasOutput('AppUrl', { Value: { 'Fn::GetAtt': [apiId, 'ApiEndpoint'] } })
   })
+
+  it('creates no S3 bucket', () => {
+    template().resourceCountIs('AWS::S3::Bucket', 0)
+  })
+
+  it('creates no CloudFront resource', () => {
+    const resources = Object.values(template().toJSON().Resources) as { Type: string }[]
+    expect(resources.filter(({ Type }) => Type.startsWith('AWS::CloudFront::'))).toEqual([])
+  })
+
+  it('tags the web function with the env and app', () => {
+    template().hasResourceProperties('AWS::Lambda::Function', {
+      FunctionName: 'dev-hikers-web',
+      Tags: [
+        { Key: 'app', Value: 'hikers' },
+        { Key: 'env', Value: 'dev' },
+      ],
+    })
+  })
 })

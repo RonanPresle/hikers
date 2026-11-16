@@ -46,6 +46,7 @@ function functionId(t: Template, name: string): string {
   const [id] = Object.keys(
     t.findResources('AWS::Lambda::Function', { Properties: { FunctionName: name } }),
   )
+  if (!id) throw new Error(`No Lambda function named ${name}`)
   return id
 }
 
@@ -55,6 +56,7 @@ function integrationId(t: Template, fnName: string): string {
       Properties: { IntegrationUri: { 'Fn::GetAtt': [functionId(t, fnName), 'Arn'] } },
     }),
   )
+  if (!id) throw new Error(`No integration for Lambda function ${fnName}`)
   return id
 }
 

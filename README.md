@@ -163,6 +163,9 @@ it per environment. Adding an environment means adding a `config.<env>.json5`
 file and its name to `ENVIRONMENTS` in `infra/src/config.ts`. Resources are
 named `<env>-hikers-<purpose>` and tagged `env` and `app`.
 
+Build the frontend first (`pnpm --filter web build`): `cdk synth`, `diff`
+and `deploy` bundle `web/dist` into the web Lambda.
+
 Commands, from the root:
 
 ```sh

@@ -1,0 +1,22 @@
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import type { APIGatewayProxyEventV2 } from 'aws-lambda'
+import { describe, expect, it } from 'vitest'
+import { createHandler } from './handler.ts'
+
+const webRoot = fileURLToPath(new URL('./__fixtures__/web', import.meta.url))
+const handler = createHandler(webRoot)
+const indexHtml = readFileSync(`${webRoot}/index.html`, 'utf8')
+
+const request = (rawPath: string, method = 'GET') =>
+  handler({
+    rawPath,
+    requestContext: { http: { method } },
+  } as APIGatewayProxyEventV2)
+
+describe('handler', () => {
+  it('returns index.html for /', async () => {
+    const response = await request('/')
+    expect(response.body).toBe(indexHtml)
+  })
+})

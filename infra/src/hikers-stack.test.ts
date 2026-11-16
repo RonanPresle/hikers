@@ -96,4 +96,14 @@ describe('HikersStack', () => {
       RetentionInDays: 30,
     })
   })
+
+  it('integrates the web function as a lambda proxy', () => {
+    const t = template()
+    const [functionId] = Object.keys(t.findResources('AWS::Lambda::Function'))
+    t.hasResourceProperties('AWS::ApiGatewayV2::Integration', {
+      IntegrationType: 'AWS_PROXY',
+      PayloadFormatVersion: '2.0',
+      IntegrationUri: { 'Fn::GetAtt': [functionId, 'Arn'] },
+    })
+  })
 })

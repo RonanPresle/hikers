@@ -4,6 +4,7 @@ import { HttpApi } from 'aws-cdk-lib/aws-apigatewayv2'
 import { Architecture, Runtime } from 'aws-cdk-lib/aws-lambda'
 import { LogGroup, RetentionDays } from 'aws-cdk-lib/aws-logs'
 import { NodejsFunction } from 'aws-cdk-lib/aws-lambda-nodejs'
+import { HttpLambdaIntegration } from 'aws-cdk-lib/aws-apigatewayv2-integrations'
 import type { Construct } from 'constructs'
 import type { HikersConfig } from './types/config.ts'
 import { resourceName, stackName } from './naming.ts'
@@ -32,7 +33,7 @@ export class HikersStack extends Stack {
       logGroupName: `/aws/lambda/${webFunctionName}`,
       retention: RetentionDays.ONE_MONTH,
     })
-    new NodejsFunction(this, 'WebFunction', {
+    const webFunction = new NodejsFunction(this, 'WebFunction', {
       functionName: webFunctionName,
       logGroup: webLogGroup,
       entry: fileURLToPath(new URL('../../web-server/src/handler.ts', import.meta.url)),
@@ -40,6 +41,9 @@ export class HikersStack extends Stack {
       runtime: Runtime.NODEJS_24_X,
       architecture: Architecture.ARM_64,
     })
-    new HttpApi(this, 'Api', { apiName: resourceName(props.config, 'api') })
+    new HttpApi(this, 'Api', {
+      apiName: resourceName(props.config, 'api'),
+      defaultIntegration: new HttpLambdaIntegration('WebIntegration', webFunction),
+    })
   }
 }

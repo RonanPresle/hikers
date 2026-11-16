@@ -69,4 +69,10 @@ describe('HikersStack', () => {
       ProtocolType: 'HTTP',
     })
   })
+
+  it('creates a web function named <env>-hikers-web', () => {
+    template().hasResourceProperties('AWS::Lambda::Function', {
+      FunctionName: 'dev-hikers-web',
+    })
+  })
 })

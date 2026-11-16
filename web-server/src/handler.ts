@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
-import { extname, resolve, sep } from 'node:path'
+import { extname, relative, resolve, sep } from 'node:path'
 import type { APIGatewayProxyEventV2, APIGatewayProxyStructuredResultV2 } from 'aws-lambda'
 import { contentType } from 'mime-types'
 
@@ -54,9 +54,14 @@ const serve = async (
   const content = await readFileOrNull(filePath)
   if (!content) return notFound
   const text = isText(type)
+  const isAsset = relative(resolve(webRoot), filePath).startsWith(`assets${sep}`)
   return {
     statusCode: 200,
-    headers: { 'content-type': type, ...NOSNIFF },
+    headers: {
+      'content-type': type,
+      ...NOSNIFF,
+      ...(isAsset && { 'cache-control': 'public, max-age=31536000, immutable' }),
+    },
     body: content.toString(text ? 'utf8' : 'base64'),
     isBase64Encoded: !text,
   }

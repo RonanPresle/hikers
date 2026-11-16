@@ -115,4 +115,8 @@ describe('handler', () => {
       body: '',
     })
   })
+  it('sets an immutable cache-control for an asset', async () => {
+    const response = await request('/assets/app.js')
+    expect(response.headers?.['cache-control']).toBe('public, max-age=31536000, immutable')
+  })
 })

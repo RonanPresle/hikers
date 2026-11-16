@@ -5,11 +5,12 @@ import { contentType } from 'mime-types'
 
 export const createHandler =
   (webRoot: string) =>
-  async (_event: APIGatewayProxyEventV2): Promise<APIGatewayProxyStructuredResultV2> => {
-    const filePath = join(webRoot, 'index.html')
+  async (event: APIGatewayProxyEventV2): Promise<APIGatewayProxyStructuredResultV2> => {
+    const filePath = join(webRoot, event.rawPath === '/' ? 'index.html' : event.rawPath)
     return {
       statusCode: 200,
       headers: { 'content-type': contentType(extname(filePath)) || 'application/octet-stream' },
       body: await readFile(filePath, 'utf8'),
+      isBase64Encoded: false,
     }
   }

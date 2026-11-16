@@ -24,4 +24,13 @@ describe('handler', () => {
     const response = await request('/')
     expect(response.headers?.['content-type']).toBe('text/html; charset=utf-8')
   })
+  it('returns a js asset as text with a js content type', async () => {
+    const response = await request('/assets/app.js')
+    expect(response).toMatchObject({
+      statusCode: 200,
+      headers: { 'content-type': 'text/javascript; charset=utf-8' },
+      body: readFileSync(`${webRoot}/assets/app.js`, 'utf8'),
+      isBase64Encoded: false,
+    })
+  })
 })

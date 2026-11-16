@@ -24,6 +24,14 @@ describe('handler', () => {
     const response = await request('/')
     expect(response.headers?.['content-type']).toBe('text/html; charset=utf-8')
   })
+  it('sets x-content-type-options to nosniff', async () => {
+    const response = await request('/')
+    expect(response.headers?.['x-content-type-options']).toBe('nosniff')
+  })
+  it('sets x-content-type-options to nosniff on 404', async () => {
+    const response = await request('/assets/x.js')
+    expect(response.headers?.['x-content-type-options']).toBe('nosniff')
+  })
   it('returns a js asset as text with a js content type', async () => {
     const response = await request('/assets/app.js')
     expect(response).toMatchObject({

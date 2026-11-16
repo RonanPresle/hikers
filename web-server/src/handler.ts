@@ -11,9 +11,11 @@ const isText = (type: string): boolean => {
   return mediaType.startsWith('text/') || TEXT_TYPES.includes(mediaType)
 }
 
+const NOSNIFF = { 'x-content-type-options': 'nosniff' }
+
 const notFound: APIGatewayProxyStructuredResultV2 = {
   statusCode: 404,
-  headers: { 'content-type': 'text/plain; charset=utf-8' },
+  headers: { 'content-type': 'text/plain; charset=utf-8', ...NOSNIFF },
   body: 'Not Found',
   isBase64Encoded: false,
 }
@@ -49,7 +51,7 @@ const serve = async (
   const text = isText(type)
   return {
     statusCode: 200,
-    headers: { 'content-type': type },
+    headers: { 'content-type': type, ...NOSNIFF },
     body: content.toString(text ? 'utf8' : 'base64'),
     isBase64Encoded: !text,
   }

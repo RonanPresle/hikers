@@ -83,4 +83,10 @@ describe('HikersStack', () => {
     })
   })
 
+  it('runs the web function on arm64', () => {
+    template().hasResourceProperties('AWS::Lambda::Function', {
+      FunctionName: 'dev-hikers-web',
+      Architectures: ['arm64'],
+    })
+  })
 })

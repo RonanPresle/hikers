@@ -31,6 +31,7 @@ export class HikersStack extends Stack {
       entry: fileURLToPath(new URL('../../web-server/src/handler.ts', import.meta.url)),
       handler: 'handler',
       runtime: Runtime.NODEJS_24_X,
+      architecture: Architecture.ARM_64,
     })
     new HttpApi(this, 'Api', { apiName: resourceName(props.config, 'api') })
   }

@@ -33,24 +33,32 @@ const decodePath = (rawPath: string): string | null => {
   }
 }
 
+const serve = async (
+  webRoot: string,
+  rawPath: string,
+): Promise<APIGatewayProxyStructuredResultV2> => {
+  const requestPath = decodePath(rawPath)
+  if (requestPath === null) return notFound
+  const relativePath = extname(requestPath) ? requestPath : 'index.html'
+  const filePath = resolve(webRoot, `.${sep}${relativePath}`)
+  if (!filePath.startsWith(resolve(webRoot) + sep)) return notFound
+  const type = contentType(extname(filePath)) || 'application/octet-stream'
+  const content = await readFileOrNull(filePath)
+  if (!content) return notFound
+  const text = isText(type)
+  return {
+    statusCode: 200,
+    headers: { 'content-type': type },
+    body: content.toString(text ? 'utf8' : 'base64'),
+    isBase64Encoded: !text,
+  }
+}
+
 export const createHandler =
   (webRoot: string) =>
   async (event: APIGatewayProxyEventV2): Promise<APIGatewayProxyStructuredResultV2> => {
     const method = event.requestContext.http.method
     if (method !== 'GET' && method !== 'HEAD') return methodNotAllowed
-    const requestPath = decodePath(event.rawPath)
-    if (requestPath === null) return notFound
-    const relativePath = extname(requestPath) ? requestPath : 'index.html'
-    const filePath = resolve(webRoot, `.${sep}${relativePath}`)
-    if (!filePath.startsWith(resolve(webRoot) + sep)) return notFound
-    const type = contentType(extname(filePath)) || 'application/octet-stream'
-    const content = await readFileOrNull(filePath)
-    if (!content) return notFound
-    const text = isText(type)
-    return {
-      statusCode: 200,
-      headers: { 'content-type': type },
-      body: content.toString(text ? 'utf8' : 'base64'),
-      isBase64Encoded: !text,
-    }
+    const response = await serve(webRoot, event.rawPath)
+    return method === 'HEAD' ? { ...response, body: '', isBase64Encoded: false } : response
   }

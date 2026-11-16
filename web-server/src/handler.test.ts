@@ -78,4 +78,12 @@ describe('handler', () => {
     const response = await request('/', 'POST')
     expect(response).toMatchObject({ statusCode: 405, headers: { allow: 'GET, HEAD' } })
   })
+  it('returns an empty body for HEAD', async () => {
+    const response = await request('/', 'HEAD')
+    expect(response).toMatchObject({
+      statusCode: 200,
+      headers: { 'content-type': 'text/html; charset=utf-8' },
+      body: '',
+    })
+  })
 })

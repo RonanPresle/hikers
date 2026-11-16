@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import App from './App.tsx'
 import type { Trail } from './types/trail.ts'
@@ -32,4 +32,15 @@ test('fetches the trails from /api/trails', () => {
   render(<App />)
 
   expect(fetchMock).toHaveBeenCalledWith('/api/trails')
+})
+
+test('renders every trail from the api response in the table', async () => {
+  const { container } = render(<App />)
+
+  const table = within(container).getByRole('table')
+  for (const trail of apiTrails) {
+    expect(
+      await within(table).findByRole('cell', { name: trail.name }),
+    ).toBeInTheDocument()
+  }
 })

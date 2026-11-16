@@ -3,10 +3,12 @@ import TrailList from './components/TrailList.tsx'
 import type { Trail } from './types/trail.ts'
 
 function App() {
-  const [trails] = useState<Trail[]>([])
+  const [trails, setTrails] = useState<Trail[]>([])
 
   useEffect(() => {
     void fetch('/api/trails')
+      .then((response) => response.json() as Promise<Trail[]>)
+      .then(setTrails)
   }, [])
 
   return (

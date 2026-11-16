@@ -4,7 +4,7 @@ import { CfnOutput, Stack, Tags, type StackProps } from 'aws-cdk-lib'
 import { HttpApi, HttpStage } from 'aws-cdk-lib/aws-apigatewayv2'
 import { Architecture, Runtime } from 'aws-cdk-lib/aws-lambda'
 import { LogGroup, RetentionDays } from 'aws-cdk-lib/aws-logs'
-import { NodejsFunction, OutputFormat } from 'aws-cdk-lib/aws-lambda-nodejs'
+import { type BundlingOptions, NodejsFunction, OutputFormat } from 'aws-cdk-lib/aws-lambda-nodejs'
 import { HttpLambdaIntegration } from 'aws-cdk-lib/aws-apigatewayv2-integrations'
 import type { Construct } from 'constructs'
 import type { HikersConfig } from './types/config.ts'
@@ -18,6 +18,8 @@ export interface HikersStackProps extends StackProps {
 }
 
 export class HikersStack extends Stack {
+  private readonly config: HikersConfig
+
   constructor(scope: Construct, id: string, props: HikersStackProps) {
     const tags = { env: props.config.env, app: props.config.app }
     super(scope, id, {
@@ -26,30 +28,14 @@ export class HikersStack extends Stack {
       env: { account: props.config.account, region: props.config.region },
       tags,
     })
+    this.config = props.config
     // Stack tags (above) don't reach resources with core:explicitStackTags.
     for (const [key, value] of Object.entries(tags)) {
       Tags.of(this).add(key, value)
     }
-    const repoRoot = fileURLToPath(new URL('../..', import.meta.url))
-    const webFunctionName = resourceName(props.config, 'web')
-    const webLogGroup = new LogGroup(this, 'WebLogGroup', {
-      logGroupName: `/aws/lambda/${webFunctionName}`,
-      retention: RetentionDays.ONE_MONTH,
-    })
-    const webFunction = new NodejsFunction(this, 'WebFunction', {
-      functionName: webFunctionName,
-      logGroup: webLogGroup,
-      entry: fileURLToPath(new URL('../../web-server/src/handler.ts', import.meta.url)),
-      projectRoot: repoRoot,
-      depsLockFilePath: join(repoRoot, 'pnpm-lock.yaml'),
-      handler: 'handler',
-      runtime: Runtime.NODEJS_24_X,
-      architecture: Architecture.ARM_64,
-      bundling: {
-        format: OutputFormat.ESM,
-        banner: REQUIRE_BANNER,
-        commandHooks: webCommandHooks(props.webAssetPath),
-      },
+    const webFunction = this.createFunction('Web', 'web', 'web-server/src/handler.ts', {
+      banner: REQUIRE_BANNER,
+      commandHooks: webCommandHooks(props.webAssetPath),
     })
     const api = new HttpApi(this, 'Api', {
       apiName: resourceName(props.config, 'api'),
@@ -64,5 +50,31 @@ export class HikersStack extends Stack {
       throttle: { rateLimit: 50, burstLimit: 100 },
     })
     new CfnOutput(this, 'AppUrl', { value: api.apiEndpoint })
+  }
+
+  /** Creates a `<env>-hikers-<purpose>` function with a one-month log group. */
+  private createFunction(
+    id: string,
+    purpose: string,
+    entry: string,
+    bundling: BundlingOptions = {},
+  ): NodejsFunction {
+    const repoRoot = fileURLToPath(new URL('../..', import.meta.url))
+    const functionName = resourceName(this.config, purpose)
+    const logGroup = new LogGroup(this, `${id}LogGroup`, {
+      logGroupName: `/aws/lambda/${functionName}`,
+      retention: RetentionDays.ONE_MONTH,
+    })
+    return new NodejsFunction(this, `${id}Function`, {
+      functionName,
+      logGroup,
+      entry: join(repoRoot, entry),
+      projectRoot: repoRoot,
+      depsLockFilePath: join(repoRoot, 'pnpm-lock.yaml'),
+      handler: 'handler',
+      runtime: Runtime.NODEJS_24_X,
+      architecture: Architecture.ARM_64,
+      bundling: { ...bundling, format: OutputFormat.ESM },
+    })
   }
 }

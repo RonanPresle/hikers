@@ -75,4 +75,12 @@ describe('HikersStack', () => {
       FunctionName: 'dev-hikers-web',
     })
   })
+
+  it('runs the web function on Node.js 24', () => {
+    template().hasResourceProperties('AWS::Lambda::Function', {
+      FunctionName: 'dev-hikers-web',
+      Runtime: 'nodejs24.x',
+    })
+  })
+
 })

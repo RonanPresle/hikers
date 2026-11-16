@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url'
 import { Stack, Tags, type StackProps } from 'aws-cdk-lib'
 import { HttpApi } from 'aws-cdk-lib/aws-apigatewayv2'
+import { Architecture, Runtime } from 'aws-cdk-lib/aws-lambda'
 import { NodejsFunction } from 'aws-cdk-lib/aws-lambda-nodejs'
 import type { Construct } from 'constructs'
 import type { HikersConfig } from './types/config.ts'
@@ -29,6 +30,7 @@ export class HikersStack extends Stack {
       functionName: resourceName(props.config, 'web'),
       entry: fileURLToPath(new URL('../../web-server/src/handler.ts', import.meta.url)),
       handler: 'handler',
+      runtime: Runtime.NODEJS_24_X,
     })
     new HttpApi(this, 'Api', { apiName: resourceName(props.config, 'api') })
   }

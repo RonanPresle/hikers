@@ -3,3 +3,5 @@ packages:
   - api
   - infra
   - web-server
+allowBuilds:
+  esbuild: true

@@ -41,4 +41,13 @@ describe('handler', () => {
     const response = await request('/a.b/c')
     expect(response.body).toBe(indexHtml)
   })
+  it('returns a png asset base64 encoded', async () => {
+    const response = await request('/assets/logo.png')
+    expect(response).toMatchObject({
+      statusCode: 200,
+      headers: { 'content-type': 'image/png' },
+      body: readFileSync(`${webRoot}/assets/logo.png`).toString('base64'),
+      isBase64Encoded: true,
+    })
+  })
 })

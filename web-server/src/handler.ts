@@ -3,15 +3,25 @@ import { extname, join } from 'node:path'
 import type { APIGatewayProxyEventV2, APIGatewayProxyStructuredResultV2 } from 'aws-lambda'
 import { contentType } from 'mime-types'
 
+const TEXT_TYPES = ['application/json', 'application/javascript', 'image/svg+xml']
+
+const isText = (type: string): boolean => {
+  const mediaType = type.split(';')[0]
+  return mediaType.startsWith('text/') || TEXT_TYPES.includes(mediaType)
+}
+
 export const createHandler =
   (webRoot: string) =>
   async (event: APIGatewayProxyEventV2): Promise<APIGatewayProxyStructuredResultV2> => {
     const relativePath = extname(event.rawPath) ? event.rawPath : 'index.html'
     const filePath = join(webRoot, relativePath)
+    const type = contentType(extname(filePath)) || 'application/octet-stream'
+    const content = await readFile(filePath)
+    const text = isText(type)
     return {
       statusCode: 200,
-      headers: { 'content-type': contentType(extname(filePath)) || 'application/octet-stream' },
-      body: await readFile(filePath, 'utf8'),
-      isBase64Encoded: false,
+      headers: { 'content-type': type },
+      body: content.toString(text ? 'utf8' : 'base64'),
+      isBase64Encoded: !text,
     }
   }

@@ -132,6 +132,13 @@ describe('HikersStack', () => {
     t.hasOutput('AppUrl', { Value: { 'Fn::GetAtt': [apiId, 'ApiEndpoint'] } })
   })
 
+  it('throttles the default stage', () => {
+    template().hasResourceProperties('AWS::ApiGatewayV2::Stage', {
+      StageName: '$default',
+      DefaultRouteSettings: { ThrottlingRateLimit: 50, ThrottlingBurstLimit: 100 },
+    })
+  })
+
   it('creates no S3 bucket', () => {
     template().resourceCountIs('AWS::S3::Bucket', 0)
   })

@@ -42,6 +42,22 @@ function stackTags(): Record<string, string> {
   return createStack().tags.tagValues()
 }
 
+function functionId(t: Template, name: string): string {
+  const [id] = Object.keys(
+    t.findResources('AWS::Lambda::Function', { Properties: { FunctionName: name } }),
+  )
+  return id
+}
+
+function integrationId(t: Template, fnName: string): string {
+  const [id] = Object.keys(
+    t.findResources('AWS::ApiGatewayV2::Integration', {
+      Properties: { IntegrationUri: { 'Fn::GetAtt': [functionId(t, fnName), 'Arn'] } },
+    }),
+  )
+  return id
+}
+
 describe('HikersStack', () => {
   it('is named <env>-<app>', () => {
     expect(createStack().stackName).toBe('dev-hikers')
@@ -99,30 +115,29 @@ describe('HikersStack', () => {
 
   it('integrates the web function as a lambda proxy', () => {
     const t = template()
-    const [functionId] = Object.keys(t.findResources('AWS::Lambda::Function'))
     t.hasResourceProperties('AWS::ApiGatewayV2::Integration', {
       IntegrationType: 'AWS_PROXY',
       PayloadFormatVersion: '2.0',
-      IntegrationUri: { 'Fn::GetAtt': [functionId, 'Arn'] },
+      IntegrationUri: { 'Fn::GetAtt': [functionId(t, 'dev-hikers-web'), 'Arn'] },
     })
   })
 
   it('sends the $default route to the web integration', () => {
     const t = template()
-    const [integrationId] = Object.keys(t.findResources('AWS::ApiGatewayV2::Integration'))
     t.hasResourceProperties('AWS::ApiGatewayV2::Route', {
       RouteKey: '$default',
-      Target: { 'Fn::Join': ['', ['integrations/', { Ref: integrationId }]] },
+      Target: {
+        'Fn::Join': ['', ['integrations/', { Ref: integrationId(t, 'dev-hikers-web') }]],
+      },
     })
   })
 
   it('lets API Gateway invoke the web function', () => {
     const t = template()
-    const [functionId] = Object.keys(t.findResources('AWS::Lambda::Function'))
     t.hasResourceProperties('AWS::Lambda::Permission', {
       Action: 'lambda:InvokeFunction',
       Principal: 'apigateway.amazonaws.com',
-      FunctionName: { 'Fn::GetAtt': [functionId, 'Arn'] },
+      FunctionName: { 'Fn::GetAtt': [functionId(t, 'dev-hikers-web'), 'Arn'] },
     })
   })
 

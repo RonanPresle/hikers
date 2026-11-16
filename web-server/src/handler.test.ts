@@ -19,4 +19,9 @@ describe('handler', () => {
     const response = await request('/')
     expect(response.body).toBe(indexHtml)
   })
+
+  it('returns an html content type for /', async () => {
+    const response = await request('/')
+    expect(response.headers?.['content-type']).toBe('text/html; charset=utf-8')
+  })
 })

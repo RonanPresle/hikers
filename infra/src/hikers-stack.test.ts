@@ -89,4 +89,11 @@ describe('HikersStack', () => {
       Architectures: ['arm64'],
     })
   })
+
+  it('keeps the web function logs for one month', () => {
+    template().hasResourceProperties('AWS::Logs::LogGroup', {
+      LogGroupName: '/aws/lambda/dev-hikers-web',
+      RetentionInDays: 30,
+    })
+  })
 })

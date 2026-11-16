@@ -34,6 +34,16 @@ The React + TypeScript app lives in `web/`.
 pnpm --filter web dev   # start the app locally
 ```
 
+The app fetches its data from `/api`. In dev, Vite proxies `/api` to a
+deployed stack: set its URL (the `AppUrl` stack output) in `web/.env.local`
+(gitignored):
+
+```sh
+VITE_API_PROXY_TARGET=https://<api-id>.execute-api.ca-central-1.amazonaws.com
+```
+
+Without it, `/api` calls fail in dev.
+
 ## CI
 
 `.github/workflows/ci.yml` runs lint, typecheck, test, build and infra synth on every

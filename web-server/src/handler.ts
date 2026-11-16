@@ -12,10 +12,11 @@ const isText = (type: string): boolean => {
 }
 
 const NOSNIFF = { 'x-content-type-options': 'nosniff' }
+const NO_CACHE = { 'cache-control': 'no-cache' }
 
 const notFound: APIGatewayProxyStructuredResultV2 = {
   statusCode: 404,
-  headers: { 'content-type': 'text/plain; charset=utf-8', ...NOSNIFF },
+  headers: { 'content-type': 'text/plain; charset=utf-8', ...NOSNIFF, ...NO_CACHE },
   body: 'Not Found',
   isBase64Encoded: false,
 }

@@ -123,4 +123,12 @@ describe('handler', () => {
     const response = await request('/')
     expect(response.headers?.['cache-control']).toBe('no-cache')
   })
+  it('sets no-cache cache-control for the spa fallback', async () => {
+    const response = await request('/trails')
+    expect(response.headers?.['cache-control']).toBe('no-cache')
+  })
+  it('sets no-cache cache-control on 404', async () => {
+    const response = await request('/assets/x.js')
+    expect(response.headers?.['cache-control']).toBe('no-cache')
+  })
 })

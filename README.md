@@ -47,7 +47,8 @@ Without it, `/api` calls fail in dev.
 ## CI
 
 `.github/workflows/ci.yml` runs lint, typecheck, test, build and infra synth on every
-pull request and on push to `main`, in a single job named `ci`.
+pull request, in a single job named `ci`. On `main`, CD reuses it (see
+[Deploy to dev](#deploy-to-dev)).
 
 One-time setup, so a PR with a failing `ci` cannot be merged:
 
@@ -84,6 +85,14 @@ It runs `aws sts get-caller-identity` with the assumed role. On another
 branch, GitHub rejects the job before it starts (Environment branch rule).
 If the role cannot be assumed, the job logs its OIDC `sub` claim to compare
 with the role's trust policy.
+
+### Deploy to dev
+
+`.github/workflows/cd.yml` runs on push to `main`: it reuses `ci.yml`, then
+the `deploy-dev` job (Environment `dev`) builds `web/` and runs
+`cdk deploy -c env=dev --require-approval never` with the OIDC role.
+Deploys never overlap or get cancelled. The app URL (`AppUrl` stack output)
+is the job output `app-url` and the `dev` Environment URL.
 
 ## AWS setup
 

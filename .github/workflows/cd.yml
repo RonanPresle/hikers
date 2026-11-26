@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   ci:
-    uses: ./.github/workflows/ci.yml
+    uses: RonanPresle/rpsi-common/.github/workflows/ci.yml@main
 
   deploy-dev:
     needs: ci

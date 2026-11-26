@@ -2,20 +2,26 @@ name: CI
 
 on:
   pull_request:
-  workflow_call:
 
 permissions:
   contents: read
 
 jobs:
   ci:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+    uses: RonanPresle/rpsi-common/.github/workflows/ci.yml@main
+    with:
+      cdk-out-artifact: cdk-out-dev
 
-      - uses: ./.github/actions/setup
-      - run: pnpm lint
-      - run: pnpm typecheck
-      - run: pnpm test
-      - run: pnpm build
-      - run: pnpm --filter infra cdk:synth
+  # Diffs the cdk.out synthesized by CI, posted as a sticky PR comment.
+  # TODO(rpsi-common#11): enable once the hikers OIDC subject template includes job_workflow_ref.
+  diff:
+    if: false
+    needs: ci
+    permissions:
+      contents: read
+      id-token: write
+      pull-requests: write
+    uses: RonanPresle/rpsi-common/.github/workflows/cdk-diff.yml@main
+    with:
+      app: hikers
+      cdk-out-artifact: cdk-out-dev

@@ -46,9 +46,9 @@ Without it, `/api` calls fail in dev.
 
 ## CI
 
-`.github/workflows/ci.yml` runs lint, typecheck, test, build and infra synth on every
-pull request, in a single job named `ci`. On `main`, CD reuses it (see
-[Deploy to dev](#deploy-to-dev)).
+`.github/workflows/ci.yml` calls `rpsi-common` CI (`.github/actions/ci`:
+lint, typecheck, test, build and infra synth) and `cdk-diff` (posts a sticky
+PR comment using `dev-hikers-github-diff`) on every pull request.
 
 One-time setup, so a PR with a failing `ci` cannot be merged:
 
@@ -61,38 +61,24 @@ One-time setup, so a PR with a failing `ci` cannot be merged:
 
 ### GitHub OIDC access to AWS
 
-CI assumes the role `dev-hikers-github-deploy` (output of the
-`shared-github-deploy-roles` stack in `platform-infra`) via OIDC, without
-long-lived keys. The role trusts only jobs in Environment `dev` on `main`.
+Workflows assume `dev-hikers-github-diff` and `dev-hikers-github-deploy`
+(managed in `platform-infra`) via OIDC, without long-lived keys. Both roles
+trust only `rpsi-common` workflows via the repository's customized OIDC `sub`
+claim (`job_workflow_ref`); deploy also requires Environment `dev`.
 
-One-time setup of the Environment:
+One-time setup of the Environment (no variables or secrets needed):
 
 1. On GitHub, open **Settings → Environments → New environment**, name it `dev`.
 2. Under **Deployment branches and tags**, choose **Selected branches and
    tags** and add the branch `main`.
-3. Under **Environment variables**, add (no secrets):
-   - `AWS_DEPLOY_ROLE_ARN`: `arn:aws:iam::<ACCOUNT_ID>:role/dev-hikers-github-deploy`
-   - `AWS_REGION`: `ca-central-1`
-
-To check the access, run `.github/workflows/aws-oidc-check.yml` on `main`
-(**Actions → AWS OIDC check → Run workflow**, or):
-
-```sh
-gh workflow run aws-oidc-check.yml --ref main
-```
-
-It runs `aws sts get-caller-identity` with the assumed role. On another
-branch, GitHub rejects the job before it starts (Environment branch rule).
-If the role cannot be assumed, the job logs its OIDC `sub` claim to compare
-with the role's trust policy.
 
 ### Deploy to dev
 
-`.github/workflows/cd.yml` runs on push to `main`: it reuses `ci.yml`, then
-the `deploy-dev` job (Environment `dev`) builds `web/` and runs
-`cdk deploy -c env=dev --require-approval never` with the OIDC role.
-Deploys never overlap or get cancelled. The app URL (`AppUrl` stack output)
-is the job output `app-url` and the `dev` Environment URL.
+`.github/workflows/cd.yml` calls `rpsi-common` CD on push to `main`: it builds
+once (`.github/actions/ci` and `.github/actions/build`, uploading
+`infra/cdk.out`), writes `cdk diff` to the run summary, then deploys that
+exact artifact (`.github/actions/deploy`) to Environment `dev`. Runs queue in
+trigger order and are never cancelled.
 
 ## AWS setup
 

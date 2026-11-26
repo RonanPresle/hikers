@@ -7,39 +7,17 @@ on:
 permissions:
   contents: read
 
-jobs:
-  ci:
-    uses: RonanPresle/rpsi-common/.github/workflows/ci.yml@main
+# Queue whole runs in trigger order; never cancel one mid-flight.
+concurrency:
+  group: cd-dev
+  cancel-in-progress: false
 
-  deploy-dev:
-    needs: ci
-    runs-on: ubuntu-latest
-    environment:
-      name: dev
-      url: ${{ steps.deploy.outputs.app-url }}
-    # Queue deploys; never cancel one mid-flight.
-    concurrency:
-      group: deploy-dev
-      cancel-in-progress: false
+jobs:
+  cd:
     permissions:
       contents: read
       id-token: write
-    outputs:
-      app-url: ${{ steps.deploy.outputs.app-url }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - uses: ./.github/actions/setup
-
-      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
-        with:
-          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
-          aws-region: ${{ vars.AWS_REGION }}
-
-      - run: pnpm --filter web build
-
-      - name: Deploy
-        id: deploy
-        run: |
-          pnpm --filter infra cdk:deploy -c env=dev --require-approval never --outputs-file "$RUNNER_TEMP/outputs.json"
-          echo "app-url=$(jq -r '."dev-hikers".AppUrl' "$RUNNER_TEMP/outputs.json")" >> "$GITHUB_OUTPUT"
+    uses: RonanPresle/rpsi-common/.github/workflows/cd.yml@main
+    with:
+      app: hikers
+      env: dev

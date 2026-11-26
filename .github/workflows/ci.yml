@@ -13,9 +13,7 @@ jobs:
       cdk-out-artifact: cdk-out-dev
 
   # Diffs the cdk.out synthesized by CI, posted as a sticky PR comment.
-  # TODO(rpsi-common#11): enable once the hikers OIDC subject template includes job_workflow_ref.
   diff:
-    if: false
     needs: ci
     permissions:
       contents: read

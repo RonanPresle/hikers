@@ -1,0 +1,24 @@
+name: Build
+description: Build web/dist and synthesize the CDK app into <cdk-directory>/cdk.out.
+
+inputs:
+  app:
+    description: App name.
+    required: true
+  env:
+    description: Target environment.
+    required: true
+  cdk-directory:
+    description: CDK app directory, relative to the repo root.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - run: pnpm --filter web build
+      shell: bash
+    - run: pnpm exec cdk synth -c "env=$CDK_ENV"
+      shell: bash
+      working-directory: ${{ inputs.cdk-directory }}
+      env:
+        CDK_ENV: ${{ inputs.env }}

@@ -6,7 +6,6 @@ on:
 
 permissions:
   contents: read
-  id-token: write
 
 # Queue whole runs in trigger order; never cancel one mid-flight.
 concurrency:
@@ -15,6 +14,9 @@ concurrency:
 
 jobs:
   cd:
+    permissions:
+      contents: read
+      id-token: write
     uses: RonanPresle/rpsi-common/.github/workflows/cd.yml@main
     with:
       app: hikers

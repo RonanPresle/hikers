@@ -10,8 +10,8 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",
-    "@types/node": "^26.6.6",
-    "oxlint": "^1.90.0",
+    "@types/node": "^26.6.11",
+    "oxlint": "^1.95.0",
     "typescript": "~6.0.3"
   }
 }

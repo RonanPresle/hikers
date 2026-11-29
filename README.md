@@ -81,8 +81,10 @@ One-time setup of the Environment (no variables or secrets needed):
 `.github/workflows/cd.yml` calls `rpsi-common` CD on push to `main`: it builds
 once (`.github/actions/ci` and `.github/actions/build`, uploading
 `infra/cdk.out`), writes `cdk diff` to the run summary, then deploys that
-exact artifact (`.github/actions/deploy`) to Environment `dev`. Runs queue in
-trigger order and are never cancelled.
+exact artifact (`.github/actions/deploy`) to Environment `dev`. After deploy
+succeeds, `e2e-dev` runs the `e2e/` suite against the deployed `AppUrl` and
+uploads the Playwright report and traces on failure. Runs queue in trigger
+order and are never cancelled.
 
 ## AWS setup
 

@@ -1,0 +1,31 @@
+const BASE_URL_ERROR =
+  'BASE_URL must be set to a valid http(s) URL (e.g. BASE_URL=https://... pnpm test or in e2e/.env.local)'
+
+export const loadLocalEnv = (fileUrl: URL): void => {
+  try {
+    process.loadEnvFile(fileUrl)
+  } catch (error) {
+    if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
+      return
+    }
+    throw error
+  }
+}
+
+export const resolveBaseUrl = (env: NodeJS.ProcessEnv): string => {
+  const value = env.BASE_URL?.trim()
+  if (!value) throw new Error(BASE_URL_ERROR)
+
+  let parsed: URL
+  try {
+    parsed = new URL(value)
+  } catch {
+    throw new Error(BASE_URL_ERROR)
+  }
+
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    throw new Error(BASE_URL_ERROR)
+  }
+
+  return value
+}

@@ -4,8 +4,9 @@ Catalogue of hikes in Quebec.
 
 ## Setup
 
-pnpm workspace with four packages: `web/` (frontend), `api/` (Lambda
-handlers), `web-server/` (Lambda serving the frontend) and `infra/` (CDK).
+pnpm workspace with five packages: `web/` (frontend), `api/` (Lambda
+handlers), `web-server/` (Lambda serving the frontend), `infra/` (CDK) and
+`e2e/` (Playwright end-to-end tests).
 Requires [nvm](https://github.com/nvm-sh/nvm) and pnpm. The Node version
 is pinned in `.nvmrc`, the pnpm version in the root `package.json`.
 
@@ -15,12 +16,15 @@ npm install -g pnpm@12
 pnpm install    # from the root, installs all packages
 ```
 
-Commands, from the root (run in every package):
+Commands, from the root:
 
-- `pnpm test`: run the tests.
-- `pnpm typecheck`: check TypeScript types.
-- `pnpm build`: build for production.
-- `pnpm lint`: lint the code.
+- `pnpm test`: run the unit tests (all packages except `e2e/`).
+- `pnpm test:e2e`: run the Playwright end-to-end tests (requires `BASE_URL`, see
+  [E2E](#e2e)).
+- `pnpm test:all`: run unit tests then end-to-end tests.
+- `pnpm typecheck`: check TypeScript types in every package.
+- `pnpm build`: build for production in every package.
+- `pnpm lint`: lint the code in every package.
 
 Run a command in one package with `--filter`, e.g. `pnpm --filter api test`.
 New packages are added to `pnpm-workspace.yaml`; they must not have their
@@ -181,3 +185,29 @@ pnpm --filter infra cdk:deploy -c env=rpesandbox    # deploy your sandbox env
 
 `cdk:diff` and `cdk:deploy` require `AWS_PROFILE` exported and `aws sso login`, see
 [AWS setup](#aws-setup).
+
+## E2E
+
+The Playwright tests (TypeScript, Chromium) live in `e2e/` and run against a
+deployed stage (for example `rpesandbox`).
+
+One-time browser install:
+
+```sh
+pnpm --filter e2e exec playwright install chromium
+```
+
+Set the deployed `AppUrl` stack output for `rpesandbox` in `e2e/.env.local`
+(gitignored):
+
+```sh
+BASE_URL=https://<api-id>.execute-api.ca-central-1.amazonaws.com
+```
+
+Then run from the root (or pass `BASE_URL` inline):
+
+```sh
+pnpm test:e2e
+# or
+BASE_URL=https://<api-id>.execute-api.ca-central-1.amazonaws.com pnpm --filter e2e test
+```

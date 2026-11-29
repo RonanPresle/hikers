@@ -191,7 +191,7 @@ pnpm --filter infra cdk:deploy -c env=rpesandbox    # deploy your sandbox env
 The Playwright tests (TypeScript, Chromium) live in `e2e/` and run against a
 deployed stage (for example `rpesandbox`).
 
-One-time browser install:
+One-time browser install (add `--with-deps` on Linux for OS libraries):
 
 ```sh
 pnpm --filter e2e exec playwright install chromium

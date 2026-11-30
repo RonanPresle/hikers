@@ -81,4 +81,9 @@ describe('loadConfig', () => {
     const dir = configDir({ 'config.json5': base, 'config.dev.json5': '{}' })
     expect(loadConfig('dev', dir).authEnv).toBe('dev')
   })
+
+  it('accepts another allowed environment for authEnv', () => {
+    const dir = configDir({ 'config.json5': base, 'config.dev.json5': "{ authEnv: 'rpesandbox' }" })
+    expect(loadConfig('dev', dir).authEnv).toBe('rpesandbox')
+  })
 })

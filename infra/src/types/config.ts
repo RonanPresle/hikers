@@ -9,7 +9,7 @@ export const hikersConfigSchema = z.strictObject({
   app: z.string().regex(/^[a-z][a-z0-9-]*$/, 'must be lowercase letters, digits or dashes'),
   account: z.string().regex(/^\d{12}$/, 'must be a 12-digit AWS account ID'),
   region: z.string().regex(/^[a-z]{2}(-[a-z]+)+-\d$/, 'must be an AWS region code, e.g. ca-central-1'),
-  authEnv: z.string().default('dev'),
+  authEnv: z.enum(ENVIRONMENTS).default('dev'),
 })
 
 export type HikersConfig = z.infer<typeof hikersConfigSchema>

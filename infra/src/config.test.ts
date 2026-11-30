@@ -86,4 +86,9 @@ describe('loadConfig', () => {
     const dir = configDir({ 'config.json5': base, 'config.dev.json5': "{ authEnv: 'rpesandbox' }" })
     expect(loadConfig('dev', dir).authEnv).toBe('rpesandbox')
   })
+
+  it('throws when authEnv is not an allowed environment', () => {
+    const dir = configDir({ 'config.json5': base, 'config.dev.json5': "{ authEnv: 'prod' }" })
+    expect(() => loadConfig('dev', dir)).toThrow('Invalid config field "authEnv"')
+  })
 })

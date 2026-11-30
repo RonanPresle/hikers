@@ -248,4 +248,11 @@ describe('HikersStack', () => {
       Default: '/rpesandbox/shared/auth/user-pool-id',
     })
   })
+
+  it('reads the shared Cognito domain from SSM using authEnv', () => {
+    template({ authEnv: 'rpesandbox' }).hasParameter('*', {
+      Type: 'AWS::SSM::Parameter::Value<String>',
+      Default: '/rpesandbox/shared/auth/domain',
+    })
+  })
 })

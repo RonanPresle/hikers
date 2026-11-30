@@ -19,6 +19,7 @@ export interface HikersStackProps extends StackProps {
 }
 
 export class HikersStack extends Stack {
+  readonly cognitoDomain: string
   private readonly config: HikersConfig
 
   constructor(scope: Construct, id: string, props: HikersStackProps) {
@@ -59,6 +60,10 @@ export class HikersStack extends Stack {
     })
     new CfnOutput(this, 'AppUrl', { value: api.apiEndpoint })
     StringParameter.valueForStringParameter(this, `/${props.config.authEnv}/shared/auth/user-pool-id`)
+    this.cognitoDomain = StringParameter.valueForStringParameter(
+      this,
+      `/${props.config.authEnv}/shared/auth/domain`,
+    )
   }
 
   /** Creates a `<env>-hikers-<purpose>` function with a one-month log group. */

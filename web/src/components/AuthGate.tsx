@@ -27,9 +27,12 @@ function AuthGate({ children }: AuthGateProps) {
       const { tokens } = await fetchAuthSession()
       if (cancelled) return
       if (tokens?.accessToken) {
-        const email = typeof tokens.idToken?.payload.email === 'string'
-          ? tokens.idToken.payload.email
-          : ''
+        const payload = tokens.idToken?.payload
+        const email = typeof payload?.email === 'string'
+          ? payload.email
+          : typeof payload?.['cognito:username'] === 'string'
+            ? payload['cognito:username']
+            : ''
         setState({ status: 'authenticated', email })
       }
     })()

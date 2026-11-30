@@ -47,3 +47,12 @@ test('renders user email and children when authenticated', async () => {
   expect(await screen.findByText('Protected')).toBeInTheDocument()
   expect(screen.getByRole('banner')).toHaveTextContent('hiker@example.com')
 })
+
+test('falls back to cognito:username when idToken email is absent', async () => {
+  mocks.initAuth.mockResolvedValue({})
+  mocks.fetchAuthSession.mockResolvedValue({
+    tokens: { accessToken: {}, idToken: { payload: { 'cognito:username': 'hiker1' } } },
+  })
+  render(<AuthGate><p>Protected</p></AuthGate>)
+  expect(await screen.findByRole('banner')).toHaveTextContent('hiker1')
+})

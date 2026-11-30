@@ -2,6 +2,15 @@ import { z } from 'zod'
 
 export const ENVIRONMENTS = ['dev', 'rpesandbox'] as const
 
+function isAllowedCallbackUrl(value: string): boolean {
+  try {
+    const { protocol } = new URL(value)
+    return protocol === 'http:'
+  } catch {
+    return false
+  }
+}
+
 // Single source of truth: the type is inferred, validation happens at runtime.
 export const hikersConfigSchema = z.strictObject({
   env: z.enum(ENVIRONMENTS),
@@ -10,7 +19,9 @@ export const hikersConfigSchema = z.strictObject({
   account: z.string().regex(/^\d{12}$/, 'must be a 12-digit AWS account ID'),
   region: z.string().regex(/^[a-z]{2}(-[a-z]+)+-\d$/, 'must be an AWS region code, e.g. ca-central-1'),
   authEnv: z.enum(ENVIRONMENTS).default('dev'),
-  localCallbackUrls: z.array(z.url()).default([]),
+  localCallbackUrls: z
+    .array(z.url().refine(isAllowedCallbackUrl, 'must be an https URL or an http loopback URL'))
+    .default([]),
 })
 
 export type HikersConfig = z.infer<typeof hikersConfigSchema>

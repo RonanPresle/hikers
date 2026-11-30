@@ -104,4 +104,12 @@ describe('loadConfig', () => {
     })
     expect(() => loadConfig('dev', dir)).toThrow('Invalid config field "localCallbackUrls.0"')
   })
+
+  it('throws when a localCallbackUrl uses an unsafe scheme', () => {
+    const dir = configDir({
+      'config.json5': base,
+      'config.dev.json5': "{ localCallbackUrls: ['javascript:alert(1)'] }",
+    })
+    expect(() => loadConfig('dev', dir)).toThrow('Invalid config field "localCallbackUrls.0"')
+  })
 })

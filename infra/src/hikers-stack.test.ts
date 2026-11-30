@@ -295,4 +295,10 @@ describe('HikersStack', () => {
       AllowedOAuthFlows: ['code'],
     })
   })
+
+  it('requests only openid and email OAuth scopes on the web app client', () => {
+    template().hasResourceProperties('AWS::Cognito::UserPoolClient', {
+      AllowedOAuthScopes: ['openid', 'email'],
+    })
+  })
 })

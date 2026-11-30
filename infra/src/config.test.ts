@@ -128,4 +128,12 @@ describe('loadConfig', () => {
     })
     expect(() => loadConfig('dev', dir)).toThrow('Invalid config field "localCallbackUrls.0"')
   })
+
+  it('accepts an http localhost URL in localCallbackUrls', () => {
+    const dir = configDir({
+      'config.json5': base,
+      'config.dev.json5': "{ localCallbackUrls: ['http://localhost:5173'] }",
+    })
+    expect(loadConfig('dev', dir).localCallbackUrls).toEqual(['http://localhost:5173'])
+  })
 })

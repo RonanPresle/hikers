@@ -2,10 +2,12 @@ import { z } from 'zod'
 
 export const ENVIRONMENTS = ['dev', 'rpesandbox'] as const
 
+const LOOPBACK_HOSTS = new Set(['localhost'])
+
 function isAllowedCallbackUrl(value: string): boolean {
   try {
-    const { protocol } = new URL(value)
-    return protocol === 'https:'
+    const { protocol, hostname } = new URL(value)
+    return protocol === 'https:' || (protocol === 'http:' && LOOPBACK_HOSTS.has(hostname))
   } catch {
     return false
   }

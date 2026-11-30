@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
 const authMocks = vi.hoisted(() => ({
@@ -82,4 +82,13 @@ test('shows forbidden alert and hides trail table on 403 response', async () => 
   const alert = await screen.findByRole('alert')
   expect(alert).toHaveTextContent('You do not have access to Hikers')
   expect(screen.queryByRole('table')).not.toBeInTheDocument()
+})
+
+test('calls signOut when clicking Sign out in the 403 alert', async () => {
+  fetchMock.mockResolvedValue({ ok: false, status: 403, json: () => Promise.resolve({}) })
+  render(<App />)
+
+  const alert = await screen.findByRole('alert')
+  fireEvent.click(within(alert).getByRole('button', { name: 'Sign out' }))
+  expect(authMocks.signOut).toHaveBeenCalledTimes(1)
 })

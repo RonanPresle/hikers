@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { fetchAuthSession } from 'aws-amplify/auth'
+import { fetchAuthSession, signOut } from 'aws-amplify/auth'
 import AuthGate from './components/AuthGate.tsx'
 import TrailList from './components/TrailList.tsx'
 import type { Trail } from './types/trail.ts'
@@ -37,12 +37,17 @@ function TrailsView() {
     }
   }, [])
 
+  const handleSignOut = () => {
+    void signOut().catch(() => {})
+  }
+
   return (
     <main>
       <h1>Hikers</h1>
       {status === 'forbidden' ? (
         <div role="alert">
           <p>You do not have access to Hikers</p>
+          <button type="button" onClick={handleSignOut}>Sign out</button>
         </div>
       ) : (
         <TrailList trails={trails} />

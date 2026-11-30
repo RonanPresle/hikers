@@ -152,4 +152,9 @@ describe('loadConfig', () => {
     })
     expect(loadConfig('dev', dir).localCallbackUrls).toEqual(['http://[::1]:5173'])
   })
+
+  it('loads localhost callback URL in the real dev config', () => {
+    const config = loadConfig('dev', fileURLToPath(new URL('../config', import.meta.url)))
+    expect(config.localCallbackUrls).toEqual(['http://localhost:5173'])
+  })
 })

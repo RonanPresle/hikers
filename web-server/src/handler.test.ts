@@ -190,4 +190,31 @@ describe('handler', () => {
     })
     expect(response.statusCode).toBe(500)
   })
+  it('trims surrounding whitespace from auth config values', async () => {
+    const response = await request('/auth-config.json', 'GET', {
+      COGNITO_USER_POOL_ID: ' ca-central-1_abc123 ',
+      COGNITO_CLIENT_ID: '\tclient-123\n',
+      COGNITO_DOMAIN: ' auth.example.com ',
+      COGNITO_REGION: ' ca-central-1 ',
+    })
+    expect(JSON.parse(response.body!)).toEqual({
+      userPoolId: 'ca-central-1_abc123',
+      clientId: 'client-123',
+      domain: 'auth.example.com',
+      region: 'ca-central-1',
+    })
+  })
+  it('returns an empty body with headers for HEAD /auth-config.json', async () => {
+    const response = await request('/auth-config.json', 'HEAD', authEnv)
+    expect(response).toEqual({
+      statusCode: 200,
+      headers: {
+        'content-type': 'application/json',
+        'cache-control': 'no-cache',
+        'x-content-type-options': 'nosniff',
+      },
+      body: '',
+      isBase64Encoded: false,
+    })
+  })
 })

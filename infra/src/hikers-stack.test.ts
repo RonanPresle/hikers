@@ -30,14 +30,14 @@ afterAll(() => {
   rmSync(webAssetPath, { recursive: true, force: true })
 })
 
-function createStack(): HikersStack {
+function createStack(overrides: Partial<HikersConfig> = {}): HikersStack {
   // Skip asset bundling: unit tests check the template, not the bundle.
   const app = new App({ context: { ...context, 'aws:cdk:bundling-stacks': [] } })
-  return new HikersStack(app, 'Test', { config, webAssetPath })
+  return new HikersStack(app, 'Test', { config: { ...config, ...overrides }, webAssetPath })
 }
 
-function template(): Template {
-  return Template.fromStack(createStack())
+function template(overrides: Partial<HikersConfig> = {}): Template {
+  return Template.fromStack(createStack(overrides))
 }
 
 function stackTags(): Record<string, string> {
@@ -239,6 +239,13 @@ describe('HikersStack', () => {
         { Key: 'app', Value: 'hikers' },
         { Key: 'env', Value: 'dev' },
       ],
+    })
+  })
+
+  it('reads the shared user pool id from SSM using authEnv', () => {
+    template({ authEnv: 'rpesandbox' }).hasParameter('*', {
+      Type: 'AWS::SSM::Parameter::Value<String>',
+      Default: '/rpesandbox/shared/auth/user-pool-id',
     })
   })
 })

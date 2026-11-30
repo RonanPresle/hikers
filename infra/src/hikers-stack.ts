@@ -6,6 +6,7 @@ import { Architecture, Runtime } from 'aws-cdk-lib/aws-lambda'
 import { LogGroup, RetentionDays } from 'aws-cdk-lib/aws-logs'
 import { type BundlingOptions, NodejsFunction, OutputFormat } from 'aws-cdk-lib/aws-lambda-nodejs'
 import { HttpLambdaIntegration } from 'aws-cdk-lib/aws-apigatewayv2-integrations'
+import { StringParameter } from 'aws-cdk-lib/aws-ssm'
 import type { Construct } from 'constructs'
 import type { HikersConfig } from './types/config.ts'
 import { REQUIRE_BANNER, webCommandHooks } from './web-bundling.ts'
@@ -57,6 +58,7 @@ export class HikersStack extends Stack {
       throttle: { rateLimit: 50, burstLimit: 100 },
     })
     new CfnOutput(this, 'AppUrl', { value: api.apiEndpoint })
+    StringParameter.valueForStringParameter(this, `/${props.config.authEnv}/shared/auth/user-pool-id`)
   }
 
   /** Creates a `<env>-hikers-<purpose>` function with a one-month log group. */

@@ -2,7 +2,7 @@ import { z } from 'zod'
 
 export const ENVIRONMENTS = ['dev', 'rpesandbox'] as const
 
-const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1'])
+const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]'])
 
 function isAllowedCallbackUrl(value: string): boolean {
   try {

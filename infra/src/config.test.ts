@@ -144,4 +144,12 @@ describe('loadConfig', () => {
     })
     expect(loadConfig('dev', dir).localCallbackUrls).toEqual(['http://127.0.0.1:5173'])
   })
+
+  it('accepts an http [::1] URL in localCallbackUrls', () => {
+    const dir = configDir({
+      'config.json5': base,
+      'config.dev.json5': "{ localCallbackUrls: ['http://[::1]:5173'] }",
+    })
+    expect(loadConfig('dev', dir).localCallbackUrls).toEqual(['http://[::1]:5173'])
+  })
 })

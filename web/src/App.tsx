@@ -4,8 +4,11 @@ import AuthGate from './components/AuthGate.tsx'
 import TrailList from './components/TrailList.tsx'
 import type { Trail } from './types/trail.ts'
 
+type TrailsStatus = 'ok' | 'forbidden'
+
 function TrailsView() {
   const [trails, setTrails] = useState<Trail[]>([])
+  const [status, setStatus] = useState<TrailsStatus>('ok')
 
   useEffect(() => {
     let cancelled = false
@@ -17,7 +20,12 @@ function TrailsView() {
         const response = await fetch('/api/trails', {
           headers: { Authorization: `Bearer ${accessToken}` },
         })
-        if (cancelled || !response.ok) return
+        if (cancelled) return
+        if (response.status === 403) {
+          setStatus('forbidden')
+          return
+        }
+        if (!response.ok) return
         const data = (await response.json()) as Trail[]
         if (!cancelled) setTrails(data)
       } catch {
@@ -32,7 +40,13 @@ function TrailsView() {
   return (
     <main>
       <h1>Hikers</h1>
-      <TrailList trails={trails} />
+      {status === 'forbidden' ? (
+        <div role="alert">
+          <p>You do not have access to Hikers</p>
+        </div>
+      ) : (
+        <TrailList trails={trails} />
+      )}
     </main>
   )
 }

@@ -74,3 +74,12 @@ test('does not fetch /api/trails while unauthenticated', async () => {
   await waitFor(() => expect(authMocks.signInWithRedirect).toHaveBeenCalledTimes(1))
   expect(fetchMock).not.toHaveBeenCalled()
 })
+
+test('shows forbidden alert and hides trail table on 403 response', async () => {
+  fetchMock.mockResolvedValue({ ok: false, status: 403, json: () => Promise.resolve({}) })
+  render(<App />)
+
+  const alert = await screen.findByRole('alert')
+  expect(alert).toHaveTextContent('You do not have access to Hikers')
+  expect(screen.queryByRole('table')).not.toBeInTheDocument()
+})

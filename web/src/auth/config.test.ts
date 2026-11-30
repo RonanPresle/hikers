@@ -20,7 +20,7 @@ vi.mock('aws-amplify/utils', () => ({
 }))
 
 import { CookieStorage } from 'aws-amplify/utils'
-import { configureAuth, fetchAuthConfig } from './config.ts'
+import { configureAuth, fetchAuthConfig, initAuth } from './config.ts'
 
 beforeEach(() => vi.clearAllMocks())
 
@@ -107,4 +107,12 @@ test('configureAuth configures Amplify with Cognito OAuth PKCE settings', () => 
       },
     },
   })
+})
+
+test('initAuth fetches config, configures Amplify, and returns config', async () => {
+  const fetcher = mockFetcher(validPayload)
+  const config = await initAuth(fetcher, httpsLocation)
+  expect(config).toEqual(validPayload)
+  expect(mocks.setKeyValueStorage).toHaveBeenCalledTimes(1)
+  expect(mocks.configure).toHaveBeenCalledTimes(1)
 })

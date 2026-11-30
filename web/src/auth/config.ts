@@ -68,3 +68,12 @@ export function configureAuth(config: AuthConfig, location: AuthLocation = windo
     },
   })
 }
+
+export async function initAuth(
+  fetcher: typeof fetch = fetch,
+  location: AuthLocation = window.location,
+): Promise<AuthConfig> {
+  const config = await fetchAuthConfig(fetcher)
+  configureAuth(config, location)
+  return config
+}

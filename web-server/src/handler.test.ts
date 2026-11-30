@@ -225,4 +225,10 @@ describe('handler', () => {
     const response = await request('/')
     expect(response.headers?.['referrer-policy']).toBe('no-referrer')
   })
+  it('sets baseline content-security-policy when Cognito env vars are absent', async () => {
+    const response = await request('/', 'GET', {})
+    expect(response.headers?.['content-security-policy']).toBe(
+      "default-src 'self'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    )
+  })
 })

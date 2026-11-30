@@ -16,6 +16,23 @@ const NO_CACHE = { 'cache-control': 'no-cache' }
 const IMMUTABLE = { 'cache-control': 'public, max-age=31536000, immutable' }
 const JSON_HEADERS = { 'content-type': 'application/json', ...NOSNIFF, ...NO_CACHE }
 
+const buildCsp = (): string =>
+  [
+    "default-src 'self'",
+    "script-src 'self'",
+    "connect-src 'self'",
+    "frame-ancestors 'none'",
+    "object-src 'none'",
+    "base-uri 'self'",
+  ].join('; ')
+
+const securityHeaders = (): Record<string, string> => ({
+  ...NOSNIFF,
+  'x-frame-options': 'DENY',
+  'referrer-policy': 'no-referrer',
+  'content-security-policy': buildCsp(),
+})
+
 const notFound: APIGatewayProxyStructuredResultV2 = {
   statusCode: 404,
   headers: { 'content-type': 'text/plain; charset=utf-8', ...NOSNIFF, ...NO_CACHE },
@@ -86,9 +103,7 @@ const serve = async (
     headers: {
       'content-type': type,
       ...NOSNIFF,
-      ...(isAsset
-        ? IMMUTABLE
-        : { ...NO_CACHE, 'x-frame-options': 'DENY', 'referrer-policy': 'no-referrer' }),
+      ...(isAsset ? IMMUTABLE : { ...NO_CACHE, ...securityHeaders() }),
     },
     body: content.toString(text ? 'utf8' : 'base64'),
     isBase64Encoded: !text,

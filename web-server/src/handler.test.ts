@@ -249,4 +249,13 @@ describe('handler', () => {
       "default-src 'self'; script-src 'self'; connect-src 'self' https://cognito-idp.ca-central-1.amazonaws.com; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
     )
   })
+  it('trims whitespace and omits blank Cognito env vars from connect-src', async () => {
+    const response = await request('/', 'GET', {
+      COGNITO_DOMAIN: '   ',
+      COGNITO_REGION: ' ca-central-1 ',
+    })
+    expect(response.headers?.['content-security-policy']).toBe(
+      "default-src 'self'; script-src 'self'; connect-src 'self' https://cognito-idp.ca-central-1.amazonaws.com; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    )
+  })
 })

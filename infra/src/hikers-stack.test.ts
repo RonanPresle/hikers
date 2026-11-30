@@ -324,4 +324,11 @@ describe('HikersStack', () => {
       TokenValidityUnits: { AccessToken: 'minutes' },
     })
   })
+
+  it('sets ID token validity to 15 minutes', () => {
+    template().hasResourceProperties('AWS::Cognito::UserPoolClient', {
+      IdTokenValidity: 15,
+      TokenValidityUnits: { IdToken: 'minutes' },
+    })
+  })
 })

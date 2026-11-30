@@ -110,8 +110,8 @@ const serve = async (
     statusCode: 200,
     headers: {
       'content-type': type,
-      ...NOSNIFF,
-      ...(isAsset ? IMMUTABLE : { ...NO_CACHE, ...securityHeaders(env) }),
+      ...securityHeaders(env),
+      ...(isAsset ? IMMUTABLE : NO_CACHE),
     },
     body: content.toString(text ? 'utf8' : 'base64'),
     isBase64Encoded: !text,

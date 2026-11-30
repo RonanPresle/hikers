@@ -18,6 +18,14 @@ const authEnv: NodeJS.ProcessEnv = {
   COGNITO_REGION: 'ca-central-1',
 }
 
+const authSecurityHeaders = {
+  'x-content-type-options': 'nosniff',
+  'x-frame-options': 'DENY',
+  'referrer-policy': 'no-referrer',
+  'content-security-policy':
+    "default-src 'self'; script-src 'self'; connect-src 'self' https://auth.example.com https://cognito-idp.ca-central-1.amazonaws.com; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+}
+
 const request = (rawPath: string, method = 'GET', env?: NodeJS.ProcessEnv) =>
   (env ? createHandler(webRoot, env) : handler)({
     rawPath,
@@ -257,5 +265,9 @@ describe('handler', () => {
     expect(response.headers?.['content-security-policy']).toBe(
       "default-src 'self'; script-src 'self'; connect-src 'self' https://cognito-idp.ca-central-1.amazonaws.com; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
     )
+  })
+  it('sets security headers on static assets', async () => {
+    const response = await request('/assets/app.js', 'GET', authEnv)
+    expect(response.headers).toMatchObject(authSecurityHeaders)
   })
 })

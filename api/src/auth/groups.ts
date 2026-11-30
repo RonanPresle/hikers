@@ -10,6 +10,9 @@ export const getGroups = (event: APIGatewayProxyEventV2WithJWTAuthorizer): strin
   }
   if (typeof raw === 'string') {
     const trimmed = raw.trim()
+    if (!trimmed) {
+      return []
+    }
     if (trimmed.startsWith('[') && trimmed.endsWith(']')) {
       return trimmed.slice(1, -1).split(/[\s,]+/).filter(Boolean)
     }

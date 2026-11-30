@@ -69,6 +69,7 @@ export class HikersStack extends Stack {
       `/${props.config.authEnv}/shared/auth/domain`,
     )
     const userPool = UserPool.fromUserPoolId(this, 'SharedUserPool', userPoolId)
+    const callbackUrls = [api.apiEndpoint, ...props.config.localCallbackUrls]
     userPool.addClient('WebClient', {
       userPoolClientName: resourceName(props.config, 'web-client'),
       generateSecret: false,
@@ -76,7 +77,8 @@ export class HikersStack extends Stack {
       oAuth: {
         flows: { authorizationCodeGrant: true },
         scopes: [OAuthScope.OPENID, OAuthScope.EMAIL],
-        callbackUrls: [api.apiEndpoint, ...props.config.localCallbackUrls],
+        callbackUrls,
+        logoutUrls: callbackUrls,
       },
       refreshTokenRotationGracePeriod: Duration.seconds(30),
     })

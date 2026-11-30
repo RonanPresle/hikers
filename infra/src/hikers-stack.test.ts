@@ -309,4 +309,12 @@ describe('HikersStack', () => {
       CallbackURLs: [{ 'Fn::GetAtt': [apiId, 'ApiEndpoint'] }, 'http://localhost:5173'],
     })
   })
+
+  it('registers the API endpoint and localCallbackUrls as OAuth logout URLs', () => {
+    const t = template({ localCallbackUrls: ['http://localhost:5173'] })
+    const [apiId] = Object.keys(t.findResources('AWS::ApiGatewayV2::Api'))
+    t.hasResourceProperties('AWS::Cognito::UserPoolClient', {
+      LogoutURLs: [{ 'Fn::GetAtt': [apiId, 'ApiEndpoint'] }, 'http://localhost:5173'],
+    })
+  })
 })

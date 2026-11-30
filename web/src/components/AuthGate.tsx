@@ -10,6 +10,7 @@ type AuthState =
   | { status: 'loading' }
   | { status: 'config-error' }
   | { status: 'redirecting' }
+  | { status: 'auth-error'; message: string }
   | { status: 'authenticated'; email: string }
 
 function AuthGate({ children }: AuthGateProps) {
@@ -37,6 +38,12 @@ function AuthGate({ children }: AuthGateProps) {
         setState({ status: 'authenticated', email })
         return
       }
+      const params = new URLSearchParams(window.location.search)
+      const oauthError = params.get('error')
+      if (oauthError) {
+        setState({ status: 'auth-error', message: params.get('error_description') || oauthError })
+        return
+      }
       setState({ status: 'redirecting' })
       await signInWithRedirect()
     })()
@@ -47,6 +54,14 @@ function AuthGate({ children }: AuthGateProps) {
 
   if (state.status === 'config-error') {
     return <p role="alert">Failed to load authentication configuration.</p>
+  }
+  if (state.status === 'auth-error') {
+    return (
+      <div role="alert">
+        <p>{state.message}</p>
+        <button type="button" onClick={() => void signInWithRedirect()}>Sign in</button>
+      </div>
+    )
   }
   if (state.status === 'redirecting') {
     return <p role="status">Redirecting to sign in…</p>

@@ -72,3 +72,15 @@ test('redirects to sign in when unauthenticated', async () => {
   expect(screen.getByRole('status')).toHaveTextContent(/redirecting/i)
   expect(screen.queryByText('Protected')).not.toBeInTheDocument()
 })
+
+test('shows alert without auto-redirecting on OAuth error param', async () => {
+  window.history.replaceState({}, '', '/?error=access_denied&error_description=User+denied')
+  mocks.initAuth.mockResolvedValue({})
+  mocks.fetchAuthSession.mockResolvedValue({ tokens: undefined })
+  mocks.signInWithRedirect.mockReturnValue(new Promise(() => {}))
+  render(<AuthGate><p>Protected</p></AuthGate>)
+  expect(await screen.findByRole('alert')).toHaveTextContent('User denied')
+  expect(mocks.signInWithRedirect).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+  expect(mocks.signInWithRedirect).toHaveBeenCalledTimes(1)
+})

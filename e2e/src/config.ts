@@ -29,3 +29,13 @@ export const resolveBaseUrl = (env: NodeJS.ProcessEnv): string => {
 
   return value
 }
+
+export type E2eCredentials = {
+  email: string
+  password: string
+}
+
+export const resolveE2eCredentials = (env: NodeJS.ProcessEnv): E2eCredentials => ({
+  email: env.E2E_USER_EMAIL ?? '',
+  password: env.E2E_USER_PASSWORD ?? '',
+})

@@ -98,3 +98,12 @@ test('configureAuth disables CookieStorage secure flag on http', () => {
     expect.objectContaining({ secure: false }),
   )
 })
+
+test('configureAuth sets token storage before calling Amplify.configure', () => {
+  configureAuth(validPayload, { origin: 'https://hikers.example', protocol: 'https:' })
+
+  expect(mocks.configure).toHaveBeenCalledTimes(1)
+  expect(mocks.setKeyValueStorage.mock.invocationCallOrder[0]).toBeLessThan(
+    mocks.configure.mock.invocationCallOrder[0],
+  )
+})

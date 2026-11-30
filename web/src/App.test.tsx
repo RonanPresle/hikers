@@ -1,5 +1,12 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+
+const authMocks = vi.hoisted(() => ({
+  initAuth: vi.fn(), fetchAuthSession: vi.fn(), signInWithRedirect: vi.fn(), signOut: vi.fn(),
+}))
+vi.mock('./auth/config.ts', () => ({ initAuth: authMocks.initAuth }))
+vi.mock('aws-amplify/auth', () => authMocks)
+
 import App from './App.tsx'
 import type { Trail } from './types/trail.ts'
 
@@ -11,13 +18,15 @@ const apiTrails: Trail[] = [
 const fetchMock = vi.fn()
 
 beforeEach(() => {
+  authMocks.initAuth.mockResolvedValue({})
+  authMocks.fetchAuthSession.mockResolvedValue({ tokens: { accessToken: {}, idToken: { payload: { email: 'hiker@example.com' } } } })
   fetchMock.mockResolvedValue({ json: () => Promise.resolve(apiTrails) })
   vi.stubGlobal('fetch', fetchMock)
 })
 
 afterEach(() => {
   vi.unstubAllGlobals()
-  fetchMock.mockReset()
+  vi.clearAllMocks()
 })
 
 test('renders the Hikers heading', async () => {
@@ -28,19 +37,28 @@ test('renders the Hikers heading', async () => {
   ).toBeInTheDocument()
 })
 
-test('fetches the trails from /api/trails', () => {
+test('fetches the trails from /api/trails', async () => {
   render(<App />)
 
-  expect(fetchMock).toHaveBeenCalledWith('/api/trails')
+  await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/trails'))
 })
 
 test('renders every trail from the api response in the table', async () => {
   const { container } = render(<App />)
 
-  const table = within(container).getByRole('table')
+  const table = await within(container).findByRole('table')
   for (const trail of apiTrails) {
     expect(
       await within(table).findByRole('cell', { name: trail.name }),
     ).toBeInTheDocument()
   }
+})
+
+test('does not fetch /api/trails while unauthenticated', async () => {
+  authMocks.fetchAuthSession.mockResolvedValue({ tokens: undefined })
+  authMocks.signInWithRedirect.mockReturnValue(new Promise(() => {}))
+  render(<App />)
+
+  await waitFor(() => expect(authMocks.signInWithRedirect).toHaveBeenCalledTimes(1))
+  expect(fetchMock).not.toHaveBeenCalled()
 })

@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
+import AuthGate from './components/AuthGate.tsx'
 import TrailList from './components/TrailList.tsx'
 import type { Trail } from './types/trail.ts'
 
-function App() {
+function TrailsView() {
   const [trails, setTrails] = useState<Trail[]>([])
 
   useEffect(() => {
@@ -17,6 +18,10 @@ function App() {
       <TrailList trails={trails} />
     </main>
   )
+}
+
+function App() {
+  return <AuthGate><TrailsView /></AuthGate>
 }
 
 export default App

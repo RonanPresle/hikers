@@ -155,4 +155,12 @@ describe('handler', () => {
       isBase64Encoded: false,
     })
   })
+  it('sets json, no-cache, and nosniff headers on /auth-config.json', async () => {
+    const response = await request('/auth-config.json', 'GET', authEnv)
+    expect(response.headers).toEqual({
+      'content-type': 'application/json',
+      'cache-control': 'no-cache',
+      'x-content-type-options': 'nosniff',
+    })
+  })
 })

@@ -14,6 +14,7 @@ const isText = (type: string): boolean => {
 const NOSNIFF = { 'x-content-type-options': 'nosniff' }
 const NO_CACHE = { 'cache-control': 'no-cache' }
 const IMMUTABLE = { 'cache-control': 'public, max-age=31536000, immutable' }
+const JSON_HEADERS = { 'content-type': 'application/json', ...NOSNIFF, ...NO_CACHE }
 
 const notFound: APIGatewayProxyStructuredResultV2 = {
   statusCode: 404,
@@ -45,6 +46,7 @@ const decodePath = (rawPath: string): string | null => {
 
 const authConfig = (env: NodeJS.ProcessEnv): APIGatewayProxyStructuredResultV2 => ({
   statusCode: 200,
+  headers: JSON_HEADERS,
   body: JSON.stringify({
     userPoolId: env.COGNITO_USER_POOL_ID,
     clientId: env.COGNITO_CLIENT_ID,

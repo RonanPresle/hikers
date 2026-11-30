@@ -30,3 +30,15 @@ test('fetchAuthConfig throws on non-OK HTTP response', async () => {
 
   await expect(fetchAuthConfig(fetcher)).rejects.toThrow(/500/)
 })
+
+test.each([
+  ['null payload', null],
+  ['missing userPoolId', { ...validPayload, userPoolId: undefined }],
+  ['blank clientId', { ...validPayload, clientId: '   ' }],
+  ['blank domain', { ...validPayload, domain: '' }],
+  ['non-string region', { ...validPayload, region: 123 }],
+])('fetchAuthConfig throws on %s', async (_label, payload) => {
+  const fetcher = mockFetcher(payload)
+
+  await expect(fetchAuthConfig(fetcher)).rejects.toThrow(/Invalid auth config/)
+})

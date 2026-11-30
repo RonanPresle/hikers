@@ -5,6 +5,14 @@ export type AuthConfig = {
   region: string
 }
 
+function requireString(data: Record<string, unknown>, key: keyof AuthConfig): string {
+  const value = data[key]
+  if (typeof value !== 'string' || value.trim() === '') {
+    throw new Error(`Invalid auth config: missing or blank "${key}"`)
+  }
+  return value.trim()
+}
+
 export async function fetchAuthConfig(
   fetcher: typeof fetch = fetch,
 ): Promise<AuthConfig> {
@@ -12,5 +20,15 @@ export async function fetchAuthConfig(
   if (!response.ok) {
     throw new Error(`Failed to fetch /auth-config.json: HTTP ${response.status}`)
   }
-  return (await response.json()) as AuthConfig
+  const data: unknown = await response.json()
+  if (typeof data !== 'object' || data === null) {
+    throw new Error('Invalid auth config: expected JSON object')
+  }
+  const record = data as Record<string, unknown>
+  return {
+    userPoolId: requireString(record, 'userPoolId'),
+    clientId: requireString(record, 'clientId'),
+    domain: requireString(record, 'domain'),
+    region: requireString(record, 'region'),
+  }
 }

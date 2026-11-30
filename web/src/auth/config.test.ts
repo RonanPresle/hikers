@@ -1,0 +1,26 @@
+import { expect, test, vi } from 'vitest'
+import { fetchAuthConfig } from './config.ts'
+
+const validPayload = {
+  userPoolId: 'ca-central-1_abc123',
+  clientId: 'client-id-123',
+  domain: 'hikers.auth.ca-central-1.amazoncognito.com',
+  region: 'ca-central-1',
+}
+
+function mockFetcher(body: unknown, ok = true, status = 200) {
+  return vi.fn<typeof fetch>().mockResolvedValue({
+    ok,
+    status,
+    json: () => Promise.resolve(body),
+  } as Response)
+}
+
+test('fetchAuthConfig fetches /auth-config.json and returns config', async () => {
+  const fetcher = mockFetcher(validPayload)
+
+  const config = await fetchAuthConfig(fetcher)
+
+  expect(fetcher).toHaveBeenCalledWith('/auth-config.json')
+  expect(config).toEqual(validPayload)
+})

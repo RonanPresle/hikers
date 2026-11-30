@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { fetchAuthSession } from 'aws-amplify/auth'
+import { fetchAuthSession, signOut } from 'aws-amplify/auth'
 import { initAuth } from '../auth/config.ts'
 
 type AuthGateProps = {
@@ -47,7 +47,10 @@ function AuthGate({ children }: AuthGateProps) {
   if (state.status === 'authenticated') {
     return (
       <>
-        <header>{state.email && <span>{state.email}</span>}</header>
+        <header>
+          {state.email && <span>{state.email}</span>}
+          <button type="button" onClick={() => void signOut()}>Sign out</button>
+        </header>
         {children}
       </>
     )

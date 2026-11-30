@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, expect, test, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
@@ -38,21 +38,27 @@ test('shows config error alert when initAuth fails', async () => {
   expect(mocks.signInWithRedirect).not.toHaveBeenCalled()
 })
 
-test('renders user email and children when authenticated', async () => {
+function mockSignedIn(payload: Record<string, unknown> = { email: 'hiker@example.com' }) {
   mocks.initAuth.mockResolvedValue({})
-  mocks.fetchAuthSession.mockResolvedValue({
-    tokens: { accessToken: {}, idToken: { payload: { email: 'hiker@example.com' } } },
-  })
+  mocks.fetchAuthSession.mockResolvedValue({ tokens: { accessToken: {}, idToken: { payload } } })
+}
+
+test('renders user email and children when authenticated', async () => {
+  mockSignedIn({ email: 'hiker@example.com' })
   render(<AuthGate><p>Protected</p></AuthGate>)
   expect(await screen.findByText('Protected')).toBeInTheDocument()
   expect(screen.getByRole('banner')).toHaveTextContent('hiker@example.com')
 })
 
 test('falls back to cognito:username when idToken email is absent', async () => {
-  mocks.initAuth.mockResolvedValue({})
-  mocks.fetchAuthSession.mockResolvedValue({
-    tokens: { accessToken: {}, idToken: { payload: { 'cognito:username': 'hiker1' } } },
-  })
+  mockSignedIn({ 'cognito:username': 'hiker1' })
   render(<AuthGate><p>Protected</p></AuthGate>)
   expect(await screen.findByRole('banner')).toHaveTextContent('hiker1')
+})
+
+test('calls signOut when clicking Sign out', async () => {
+  mockSignedIn()
+  render(<AuthGate><p>Protected</p></AuthGate>)
+  fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }))
+  expect(mocks.signOut).toHaveBeenCalledTimes(1)
 })

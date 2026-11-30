@@ -18,9 +18,11 @@ const JSON_HEADERS = { 'content-type': 'application/json', ...NOSNIFF, ...NO_CAC
 
 const buildCsp = (env: NodeJS.ProcessEnv): string => {
   const domain = env.COGNITO_DOMAIN
+  const region = env.COGNITO_REGION
   const connectSrc = [
     "'self'",
     ...(domain ? [domain.startsWith('https://') ? domain : `https://${domain}`] : []),
+    ...(region ? [`https://cognito-idp.${region}.amazonaws.com`] : []),
   ]
   return [
     "default-src 'self'",

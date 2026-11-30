@@ -243,4 +243,10 @@ describe('handler', () => {
       "default-src 'self'; script-src 'self'; connect-src 'self' https://auth.example.com; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
     )
   })
+  it('includes COGNITO_REGION endpoint in connect-src', async () => {
+    const response = await request('/', 'GET', { COGNITO_REGION: 'ca-central-1' })
+    expect(response.headers?.['content-security-policy']).toBe(
+      "default-src 'self'; script-src 'self'; connect-src 'self' https://cognito-idp.ca-central-1.amazonaws.com; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    )
+  })
 })

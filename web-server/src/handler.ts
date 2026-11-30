@@ -44,17 +44,26 @@ const decodePath = (rawPath: string): string | null => {
   }
 }
 
-const authConfig = (env: NodeJS.ProcessEnv): APIGatewayProxyStructuredResultV2 => ({
-  statusCode: 200,
-  headers: JSON_HEADERS,
-  body: JSON.stringify({
-    userPoolId: env.COGNITO_USER_POOL_ID,
-    clientId: env.COGNITO_CLIENT_ID,
-    domain: env.COGNITO_DOMAIN,
-    region: env.COGNITO_REGION,
-  }),
-  isBase64Encoded: false,
-})
+const authConfig = (env: NodeJS.ProcessEnv): APIGatewayProxyStructuredResultV2 => {
+  const userPoolId = env.COGNITO_USER_POOL_ID
+  const clientId = env.COGNITO_CLIENT_ID
+  const domain = env.COGNITO_DOMAIN
+  const region = env.COGNITO_REGION
+  if (!userPoolId || !clientId || !domain || !region) {
+    return {
+      statusCode: 500,
+      headers: JSON_HEADERS,
+      body: JSON.stringify({ error: 'Auth configuration is incomplete' }),
+      isBase64Encoded: false,
+    }
+  }
+  return {
+    statusCode: 200,
+    headers: JSON_HEADERS,
+    body: JSON.stringify({ userPoolId, clientId, domain, region }),
+    isBase64Encoded: false,
+  }
+}
 
 const serve = async (
   webRoot: string,

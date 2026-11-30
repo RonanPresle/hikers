@@ -163,4 +163,24 @@ describe('handler', () => {
       'x-content-type-options': 'nosniff',
     })
   })
+  it.each([
+    'COGNITO_USER_POOL_ID',
+    'COGNITO_CLIENT_ID',
+    'COGNITO_DOMAIN',
+    'COGNITO_REGION',
+  ] as const)('returns 500 JSON error when %s is missing', async (key) => {
+    const env = { ...authEnv }
+    delete env[key]
+    const response = await request('/auth-config.json', 'GET', env)
+    expect(response).toEqual({
+      statusCode: 500,
+      headers: {
+        'content-type': 'application/json',
+        'cache-control': 'no-cache',
+        'x-content-type-options': 'nosniff',
+      },
+      body: JSON.stringify({ error: 'Auth configuration is incomplete' }),
+      isBase64Encoded: false,
+    })
+  })
 })

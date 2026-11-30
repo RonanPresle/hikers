@@ -42,3 +42,9 @@ test('responds with 403 for a caller in an unrelated group', async () => {
   expect(response.statusCode).toBe(403)
   expect(JSON.parse(response.body ?? 'null')).toEqual({ error: 'Forbidden' })
 })
+
+test('responds with 200 and trails for a hikers-editor caller', async () => {
+  const response = await handler(eventWithGroups('[hikers-editor]'))
+  expect(response.statusCode).toBe(200)
+  expect(JSON.parse(response.body ?? 'null')).toEqual(trails)
+})

@@ -6,6 +6,7 @@ import { Architecture, Runtime } from 'aws-cdk-lib/aws-lambda'
 import { LogGroup, RetentionDays } from 'aws-cdk-lib/aws-logs'
 import { type BundlingOptions, NodejsFunction, OutputFormat } from 'aws-cdk-lib/aws-lambda-nodejs'
 import { HttpLambdaIntegration } from 'aws-cdk-lib/aws-apigatewayv2-integrations'
+import { HttpJwtAuthorizer } from 'aws-cdk-lib/aws-apigatewayv2-authorizers'
 import {
   CfnManagedLoginBranding,
   OAuthScope,
@@ -51,12 +52,6 @@ export class HikersStack extends Stack {
       defaultIntegration: new HttpLambdaIntegration('WebIntegration', webFunction),
       createDefaultStage: false,
     })
-    // More specific than $default, so API calls never reach the web function.
-    api.addRoutes({
-      path: '/api/trails',
-      methods: [HttpMethod.GET],
-      integration: new HttpLambdaIntegration('GetTrailsIntegration', getTrailsFunction),
-    })
     // Public and uncached: cap the request rate to bound Lambda cost.
     new HttpStage(this, 'DefaultStage', {
       httpApi: api,
@@ -97,6 +92,21 @@ export class HikersStack extends Stack {
       useCognitoProvidedValues: true,
       userPoolId,
       clientId: userPoolClient.userPoolClientId,
+    })
+    const authorizer = new HttpJwtAuthorizer(
+      'CognitoAuthorizer',
+      `https://cognito-idp.${this.region}.amazonaws.com/${userPoolId}`,
+      {
+        jwtAudience: [userPoolClient.userPoolClientId],
+        identitySource: ['$request.header.Authorization'],
+      },
+    )
+    // More specific than $default, so API calls never reach the web function.
+    api.addRoutes({
+      path: '/api/trails',
+      methods: [HttpMethod.GET],
+      integration: new HttpLambdaIntegration('GetTrailsIntegration', getTrailsFunction),
+      authorizer,
     })
   }
 

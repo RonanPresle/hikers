@@ -361,4 +361,27 @@ describe('HikersStack', () => {
       ClientId: { Ref: clientId },
     })
   })
+
+  it('creates a JWT authorizer for the shared Cognito user pool and web app client', () => {
+    const t = template()
+    const [apiId] = Object.keys(t.findResources('AWS::ApiGatewayV2::Api'))
+    const [clientId] = Object.keys(t.findResources('AWS::Cognito::UserPoolClient'))
+    t.hasResourceProperties('AWS::ApiGatewayV2::Authorizer', {
+      ApiId: { Ref: apiId },
+      AuthorizerType: 'JWT',
+      IdentitySource: ['$request.header.Authorization'],
+      JwtConfiguration: {
+        Issuer: {
+          'Fn::Join': [
+            '',
+            [
+              'https://cognito-idp.ca-central-1.amazonaws.com/',
+              { Ref: parameterId(t, '/dev/shared/auth/user-pool-id') },
+            ],
+          ],
+        },
+        Audience: [{ Ref: clientId }],
+      },
+    })
+  })
 })

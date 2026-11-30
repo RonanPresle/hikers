@@ -6,7 +6,7 @@ import { Architecture, Runtime } from 'aws-cdk-lib/aws-lambda'
 import { LogGroup, RetentionDays } from 'aws-cdk-lib/aws-logs'
 import { type BundlingOptions, NodejsFunction, OutputFormat } from 'aws-cdk-lib/aws-lambda-nodejs'
 import { HttpLambdaIntegration } from 'aws-cdk-lib/aws-apigatewayv2-integrations'
-import { OAuthScope, UserPool } from 'aws-cdk-lib/aws-cognito'
+import { CfnManagedLoginBranding, OAuthScope, UserPool } from 'aws-cdk-lib/aws-cognito'
 import { StringParameter } from 'aws-cdk-lib/aws-ssm'
 import type { Construct } from 'constructs'
 import type { HikersConfig } from './types/config.ts'
@@ -70,7 +70,7 @@ export class HikersStack extends Stack {
     )
     const userPool = UserPool.fromUserPoolId(this, 'SharedUserPool', userPoolId)
     const callbackUrls = [api.apiEndpoint, ...props.config.localCallbackUrls]
-    userPool.addClient('WebClient', {
+    const userPoolClient = userPool.addClient('WebClient', {
       userPoolClientName: resourceName(props.config, 'web-client'),
       generateSecret: false,
       authFlows: { userSrp: true },
@@ -86,6 +86,11 @@ export class HikersStack extends Stack {
       enableTokenRevocation: true,
       refreshTokenRotationGracePeriod: Duration.seconds(30),
       preventUserExistenceErrors: true,
+    })
+    new CfnManagedLoginBranding(this, 'WebClientBranding', {
+      useCognitoProvidedValues: true,
+      userPoolId,
+      clientId: userPoolClient.userPoolClientId,
     })
   }
 

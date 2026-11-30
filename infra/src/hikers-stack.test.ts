@@ -350,4 +350,14 @@ describe('HikersStack', () => {
       PreventUserExistenceErrors: 'ENABLED',
     })
   })
+
+  it('creates Managed Login branding with Cognito defaults for the web app client', () => {
+    const t = template()
+    const [clientId] = Object.keys(t.findResources('AWS::Cognito::UserPoolClient'))
+    t.hasResourceProperties('AWS::Cognito::ManagedLoginBranding', {
+      UseCognitoProvidedValues: true,
+      UserPoolId: { Ref: parameterId(t, '/dev/shared/auth/user-pool-id') },
+      ClientId: { Ref: clientId },
+    })
+  })
 })

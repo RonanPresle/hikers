@@ -84,7 +84,7 @@ const authConfig = (env: NodeJS.ProcessEnv): APIGatewayProxyStructuredResultV2 =
   }
   return {
     statusCode: 200,
-    headers: JSON_HEADERS,
+    headers: { ...JSON_HEADERS, ...securityHeaders(env) },
     body: JSON.stringify({ userPoolId, clientId, domain, region }),
     isBase64Encoded: false,
   }

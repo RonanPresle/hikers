@@ -267,6 +267,7 @@ describe('HikersStack', () => {
     t.hasResourceProperties('AWS::Cognito::UserPoolClient', {
       ClientName: 'dev-hikers-web-client',
       UserPoolId: { Ref: parameterId(t, '/dev/shared/auth/user-pool-id') },
+      SupportedIdentityProviders: ['COGNITO'],
     })
   })
 

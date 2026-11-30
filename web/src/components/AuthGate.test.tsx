@@ -7,13 +7,8 @@ const mocks = vi.hoisted(() => ({
   signInWithRedirect: vi.fn(),
   signOut: vi.fn(),
 }))
-
 vi.mock('../auth/config.ts', () => ({ initAuth: mocks.initAuth }))
-vi.mock('aws-amplify/auth', () => ({
-  fetchAuthSession: mocks.fetchAuthSession,
-  signInWithRedirect: mocks.signInWithRedirect,
-  signOut: mocks.signOut,
-}))
+vi.mock('aws-amplify/auth', () => mocks)
 
 import AuthGate from './AuthGate.tsx'
 
@@ -23,17 +18,13 @@ beforeEach(() => {
 })
 
 const renderGate = () => render(<AuthGate><p>Protected</p></AuthGate>)
-
-function mockSignedIn(payload: Record<string, unknown> = { email: 'hiker@example.com' }) {
+const mockSession = (tokens?: unknown) => {
   mocks.initAuth.mockResolvedValue({})
-  mocks.fetchAuthSession.mockResolvedValue({ tokens: { accessToken: {}, idToken: { payload } } })
-}
-
-function mockSignedOut() {
-  mocks.initAuth.mockResolvedValue({})
-  mocks.fetchAuthSession.mockResolvedValue({ tokens: undefined })
+  mocks.fetchAuthSession.mockResolvedValue({ tokens })
   mocks.signInWithRedirect.mockReturnValue(new Promise(() => {}))
 }
+const mockSignedIn = (payload: Record<string, unknown> = { email: 'hiker@example.com' }) =>
+  mockSession({ accessToken: {}, idToken: { payload } })
 
 test('shows loading status while initializing auth', () => {
   mocks.initAuth.mockReturnValue(new Promise(() => {}))
@@ -72,7 +63,7 @@ test('calls signOut when clicking Sign out', async () => {
 })
 
 test('redirects to sign in when unauthenticated', async () => {
-  mockSignedOut()
+  mockSession()
   renderGate()
   await waitFor(() => expect(mocks.signInWithRedirect).toHaveBeenCalledTimes(1))
   expect(screen.getByRole('status')).toHaveTextContent(/redirecting/i)
@@ -81,7 +72,7 @@ test('redirects to sign in when unauthenticated', async () => {
 
 test('shows alert without auto-redirecting on OAuth error param', async () => {
   window.history.replaceState({}, '', '/?error=access_denied&error_description=User+denied')
-  mockSignedOut()
+  mockSession()
   renderGate()
   expect(await screen.findByRole('alert')).toHaveTextContent('User denied')
   expect(mocks.signInWithRedirect).not.toHaveBeenCalled()
@@ -90,7 +81,7 @@ test('shows alert without auto-redirecting on OAuth error param', async () => {
 })
 
 test('shows alert and Sign in button when signInWithRedirect rejects', async () => {
-  mockSignedOut()
+  mockSession()
   mocks.signInWithRedirect.mockRejectedValueOnce(new Error('Network error'))
   renderGate()
   expect(await screen.findByRole('alert')).toHaveTextContent('Network error')

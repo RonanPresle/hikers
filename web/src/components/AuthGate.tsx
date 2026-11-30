@@ -3,32 +3,25 @@ import { fetchAuthSession, signInWithRedirect, signOut } from 'aws-amplify/auth'
 import { initAuth } from '../auth/config.ts'
 
 type AuthState =
-  | { status: 'loading' }
-  | { status: 'config-error' }
-  | { status: 'redirecting' }
+  | { status: 'loading' | 'config-error' | 'redirecting' }
   | { status: 'auth-error'; message: string }
   | { status: 'authenticated'; email: string }
 
-function toMessage(error: unknown): string {
-  return error instanceof Error && error.message ? error.message : 'Sign-in failed.'
-}
+const toMessage = (error: unknown) =>
+  error instanceof Error && error.message ? error.message : 'Sign-in failed.'
 
 function AuthGate({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AuthState>({ status: 'loading' })
 
   const handleSignIn = () => {
     setState({ status: 'redirecting' })
-    void signInWithRedirect().catch((error: unknown) => {
-      setState({ status: 'auth-error', message: toMessage(error) })
-    })
+    void signInWithRedirect().catch((e: unknown) => setState({ status: 'auth-error', message: toMessage(e) }))
   }
 
   useEffect(() => {
     let cancelled = false
     void (async () => {
-      try {
-        await initAuth()
-      } catch {
+      try { await initAuth() } catch {
         if (!cancelled) setState({ status: 'config-error' })
         return
       }
@@ -37,10 +30,8 @@ function AuthGate({ children }: { children: ReactNode }) {
         const { tokens } = await fetchAuthSession()
         if (cancelled) return
         if (tokens?.accessToken) {
-          const payload = tokens.idToken?.payload
-          const email = [payload?.email, payload?.['cognito:username']].find(
-            (v): v is string => typeof v === 'string',
-          ) ?? ''
+          const p = tokens.idToken?.payload
+          const email = [p?.email, p?.['cognito:username']].find((v): v is string => typeof v === 'string') ?? ''
           setState({ status: 'authenticated', email })
           return
         }
@@ -52,16 +43,15 @@ function AuthGate({ children }: { children: ReactNode }) {
         }
         setState({ status: 'redirecting' })
         await signInWithRedirect()
-      } catch (error) {
-        if (!cancelled) setState({ status: 'auth-error', message: toMessage(error) })
+      } catch (e) {
+        if (!cancelled) setState({ status: 'auth-error', message: toMessage(e) })
       }
     })()
     return () => { cancelled = true }
   }, [])
 
-  if (state.status === 'config-error') {
-    return <p role="alert">Failed to load authentication configuration.</p>
-  }
+  if (state.status === 'config-error') return <p role="alert">Failed to load authentication configuration.</p>
+  if (state.status === 'redirecting') return <p role="status">Redirecting to sign in…</p>
   if (state.status === 'auth-error') {
     return (
       <div role="alert">
@@ -70,7 +60,6 @@ function AuthGate({ children }: { children: ReactNode }) {
       </div>
     )
   }
-  if (state.status === 'redirecting') return <p role="status">Redirecting to sign in…</p>
   if (state.status === 'authenticated') {
     return (
       <>

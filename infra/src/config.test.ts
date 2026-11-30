@@ -157,4 +157,9 @@ describe('loadConfig', () => {
     const config = loadConfig('dev', fileURLToPath(new URL('../config', import.meta.url)))
     expect(config.localCallbackUrls).toEqual(['http://localhost:5173'])
   })
+
+  it('loads localhost callback URL in the real rpesandbox config', () => {
+    const config = loadConfig('rpesandbox', fileURLToPath(new URL('../config', import.meta.url)))
+    expect(config.localCallbackUrls).toEqual(['http://localhost:5173'])
+  })
 })

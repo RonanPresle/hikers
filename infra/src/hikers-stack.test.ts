@@ -338,4 +338,10 @@ describe('HikersStack', () => {
       TokenValidityUnits: { RefreshToken: 'minutes' },
     })
   })
+
+  it('enables token revocation on the web app client', () => {
+    template().hasResourceProperties('AWS::Cognito::UserPoolClient', {
+      EnableTokenRevocation: true,
+    })
+  })
 })

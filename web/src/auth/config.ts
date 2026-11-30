@@ -46,14 +46,14 @@ export async function fetchAuthConfig(
 
 export function configureAuth(
   _config: AuthConfig,
-  _location: Pick<Location, 'origin' | 'protocol'> = window.location,
+  location: Pick<Location, 'origin' | 'protocol'> = window.location,
 ): void {
   cognitoUserPoolsTokenProvider.setKeyValueStorage(
     new CookieStorage({
       path: '/',
       expires: 7,
       sameSite: 'strict',
-      secure: true,
+      secure: location.protocol === 'https:',
     }),
   )
 }

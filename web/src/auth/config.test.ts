@@ -90,3 +90,11 @@ test('configureAuth uses host-only secure CookieStorage on https', () => {
   })
   expect(mocks.setKeyValueStorage).toHaveBeenCalledWith(expect.any(CookieStorage))
 })
+
+test('configureAuth disables CookieStorage secure flag on http', () => {
+  configureAuth(validPayload, { origin: 'http://localhost:5173', protocol: 'http:' })
+
+  expect(mocks.cookieStorage).toHaveBeenCalledWith(
+    expect.objectContaining({ secure: false }),
+  )
+})

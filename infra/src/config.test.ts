@@ -120,4 +120,12 @@ describe('loadConfig', () => {
     })
     expect(loadConfig('dev', dir).localCallbackUrls).toEqual(['https://example.com/callback'])
   })
+
+  it('throws when a localCallbackUrl uses http for a non-loopback host', () => {
+    const dir = configDir({
+      'config.json5': base,
+      'config.dev.json5': "{ localCallbackUrls: ['http://example.com'] }",
+    })
+    expect(() => loadConfig('dev', dir)).toThrow('Invalid config field "localCallbackUrls.0"')
+  })
 })

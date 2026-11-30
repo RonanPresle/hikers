@@ -5,7 +5,7 @@ export const ENVIRONMENTS = ['dev', 'rpesandbox'] as const
 function isAllowedCallbackUrl(value: string): boolean {
   try {
     const { protocol } = new URL(value)
-    return protocol === 'https:' || protocol === 'http:'
+    return protocol === 'https:'
   } catch {
     return false
   }

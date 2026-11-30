@@ -11,10 +11,10 @@
   "devDependencies": {
     "@types/aws-lambda": "^8.10.164",
     "@types/mime-types": "^3.0.1",
-    "@types/node": "^26.6.6",
-    "oxlint": "^1.90.0",
+    "@types/node": "^26.6.11",
+    "oxlint": "^1.95.0",
     "typescript": "~6.0.3",
-    "vitest": "^5.1.0"
+    "vitest": "^5.1.2"
   },
   "dependencies": {
     "mime-types": "^3.0.2"

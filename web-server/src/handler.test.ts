@@ -183,4 +183,11 @@ describe('handler', () => {
       isBase64Encoded: false,
     })
   })
+  it('returns 500 when an auth config env var is blank', async () => {
+    const response = await request('/auth-config.json', 'GET', {
+      ...authEnv,
+      COGNITO_DOMAIN: '   ',
+    })
+    expect(response.statusCode).toBe(500)
+  })
 })

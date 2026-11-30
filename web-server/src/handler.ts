@@ -45,10 +45,10 @@ const decodePath = (rawPath: string): string | null => {
 }
 
 const authConfig = (env: NodeJS.ProcessEnv): APIGatewayProxyStructuredResultV2 => {
-  const userPoolId = env.COGNITO_USER_POOL_ID
-  const clientId = env.COGNITO_CLIENT_ID
-  const domain = env.COGNITO_DOMAIN
-  const region = env.COGNITO_REGION
+  const userPoolId = env.COGNITO_USER_POOL_ID?.trim()
+  const clientId = env.COGNITO_CLIENT_ID?.trim()
+  const domain = env.COGNITO_DOMAIN?.trim()
+  const region = env.COGNITO_REGION?.trim()
   if (!userPoolId || !clientId || !domain || !region) {
     return {
       statusCode: 500,

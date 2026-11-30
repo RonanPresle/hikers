@@ -23,5 +23,5 @@ export const getGroups = (event: APIGatewayProxyEventV2WithJWTAuthorizer): strin
 
 export const hasAnyGroup = (
   event: APIGatewayProxyEventV2WithJWTAuthorizer,
-  _allowedGroups: readonly string[],
-): boolean => getGroups(event).length > 0
+  allowedGroups: readonly string[],
+): boolean => getGroups(event).some((group) => allowedGroups.includes(group))

@@ -43,3 +43,8 @@ test('hasAnyGroup returns true when caller has an allowed group', () => {
   const event = eventWithClaims({ 'cognito:groups': '[hikers-editor]' })
   expect(hasAnyGroup(event, [HIKERS_VIEWER_GROUP, HIKERS_EDITOR_GROUP])).toBe(true)
 })
+
+test('hasAnyGroup returns false for an unrelated group', () => {
+  const event = eventWithClaims({ 'cognito:groups': ['other-app-admin'] })
+  expect(hasAnyGroup(event, [HIKERS_VIEWER_GROUP, HIKERS_EDITOR_GROUP])).toBe(false)
+})

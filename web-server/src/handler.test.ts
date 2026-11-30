@@ -274,4 +274,8 @@ describe('handler', () => {
     const response = await request('/assets/x.js', 'GET', authEnv)
     expect(response.headers).toMatchObject(authSecurityHeaders)
   })
+  it('sets security headers on 405 responses', async () => {
+    const response = await request('/', 'POST', authEnv)
+    expect(response.headers).toMatchObject(authSecurityHeaders)
+  })
 })

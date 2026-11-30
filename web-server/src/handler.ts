@@ -56,10 +56,10 @@ const readFileOrNull = (filePath: string): Promise<Buffer | null> =>
     throw error
   })
 
-const methodNotAllowed: APIGatewayProxyStructuredResultV2 = {
+const methodNotAllowed = (env: NodeJS.ProcessEnv): APIGatewayProxyStructuredResultV2 => ({
   statusCode: 405,
-  headers: { allow: 'GET, HEAD', ...NO_CACHE },
-}
+  headers: { allow: 'GET, HEAD', ...securityHeaders(env), ...NO_CACHE },
+})
 
 const decodePath = (rawPath: string): string | null => {
   try {
@@ -122,7 +122,7 @@ export const createHandler =
   (webRoot: string, env: NodeJS.ProcessEnv = process.env) =>
   async (event: APIGatewayProxyEventV2): Promise<APIGatewayProxyStructuredResultV2> => {
     const method = event.requestContext.http.method
-    if (method !== 'GET' && method !== 'HEAD') return methodNotAllowed
+    if (method !== 'GET' && method !== 'HEAD') return methodNotAllowed(env)
     const response = await serve(webRoot, event.rawPath, env)
     return method === 'HEAD' ? { ...response, body: '', isBase64Encoded: false } : response
   }

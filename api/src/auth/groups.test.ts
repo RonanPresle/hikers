@@ -9,3 +9,8 @@ test('extracts groups from a string array claim', () => {
   const event = eventWithClaims({ 'cognito:groups': [HIKERS_VIEWER_GROUP, HIKERS_EDITOR_GROUP] })
   expect(getGroups(event)).toEqual([HIKERS_VIEWER_GROUP, HIKERS_EDITOR_GROUP])
 })
+
+test('extracts groups from a space-separated bracketed string', () => {
+  const event = eventWithClaims({ 'cognito:groups': '[hikers-viewer hikers-editor]' })
+  expect(getGroups(event)).toEqual([HIKERS_VIEWER_GROUP, HIKERS_EDITOR_GROUP])
+})

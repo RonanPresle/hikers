@@ -2,13 +2,15 @@ import type {
   APIGatewayProxyEventV2WithJWTAuthorizer,
   APIGatewayProxyStructuredResultV2,
 } from 'aws-lambda'
-import { forbiddenResponse, getGroups } from '../auth/groups.ts'
+import { forbiddenResponse, hasAnyGroup, HIKERS_VIEWER_GROUP } from '../auth/groups.ts'
 import { trails } from '../data/trails.ts'
+
+const ALLOWED_GROUPS = [HIKERS_VIEWER_GROUP] as const
 
 export const handler = async (
   event: APIGatewayProxyEventV2WithJWTAuthorizer,
 ): Promise<APIGatewayProxyStructuredResultV2> => {
-  if (getGroups(event).length === 0) {
+  if (!hasAnyGroup(event, ALLOWED_GROUPS)) {
     return forbiddenResponse()
   }
   return {

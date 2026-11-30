@@ -36,3 +36,9 @@ test('responds with 403 when cognito:groups claim is missing', async () => {
     body: JSON.stringify({ error: 'Forbidden' }),
   })
 })
+
+test('responds with 403 for a caller in an unrelated group', async () => {
+  const response = await handler(eventWithGroups(['other-app-admin']))
+  expect(response.statusCode).toBe(403)
+  expect(JSON.parse(response.body ?? 'null')).toEqual({ error: 'Forbidden' })
+})

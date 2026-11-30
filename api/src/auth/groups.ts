@@ -20,3 +20,8 @@ export const getGroups = (event: APIGatewayProxyEventV2WithJWTAuthorizer): strin
   }
   return []
 }
+
+export const hasAnyGroup = (
+  event: APIGatewayProxyEventV2WithJWTAuthorizer,
+  _allowedGroups: readonly string[],
+): boolean => getGroups(event).length > 0

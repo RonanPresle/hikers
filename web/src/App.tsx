@@ -4,7 +4,7 @@ import AuthGate from './components/AuthGate.tsx'
 import TrailList from './components/TrailList.tsx'
 import type { Trail } from './types/trail.ts'
 
-type TrailsStatus = 'ok' | 'forbidden'
+type TrailsStatus = 'ok' | 'unauthorized' | 'forbidden'
 
 function TrailsView() {
   const [trails, setTrails] = useState<Trail[]>([])
@@ -21,6 +21,10 @@ function TrailsView() {
           headers: { Authorization: `Bearer ${accessToken}` },
         })
         if (cancelled) return
+        if (response.status === 401) {
+          setStatus('unauthorized')
+          return
+        }
         if (response.status === 403) {
           setStatus('forbidden')
           return
@@ -44,7 +48,11 @@ function TrailsView() {
   return (
     <main>
       <h1>Hikers</h1>
-      {status === 'forbidden' ? (
+      {status === 'unauthorized' ? (
+        <div role="alert">
+          <p>Your session has expired. Please sign in again.</p>
+        </div>
+      ) : status === 'forbidden' ? (
         <div role="alert">
           <p>You do not have access to Hikers</p>
           <button type="button" onClick={handleSignOut}>Sign out</button>

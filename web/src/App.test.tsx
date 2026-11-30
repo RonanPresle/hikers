@@ -92,3 +92,12 @@ test('calls signOut when clicking Sign out in the 403 alert', async () => {
   fireEvent.click(within(alert).getByRole('button', { name: 'Sign out' }))
   expect(authMocks.signOut).toHaveBeenCalledTimes(1)
 })
+
+test('shows session expired alert and hides trail table on 401 response', async () => {
+  fetchMock.mockResolvedValue({ ok: false, status: 401, json: () => Promise.resolve({}) })
+  render(<App />)
+
+  const alert = await screen.findByRole('alert')
+  expect(alert).toHaveTextContent('Your session has expired. Please sign in again.')
+  expect(screen.queryByRole('table')).not.toBeInTheDocument()
+})

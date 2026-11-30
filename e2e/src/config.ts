@@ -36,6 +36,6 @@ export type E2eCredentials = {
 }
 
 export const resolveE2eCredentials = (env: NodeJS.ProcessEnv): E2eCredentials => ({
-  email: env.E2E_USER_EMAIL ?? '',
+  email: env.E2E_USER_EMAIL?.trim() ?? '',
   password: env.E2E_USER_PASSWORD ?? '',
 })

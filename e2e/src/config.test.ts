@@ -14,4 +14,13 @@ describe('resolveE2eCredentials', () => {
       password: ' secret pass ',
     })
   })
+
+  it('trims surrounding whitespace from E2E_USER_EMAIL', () => {
+    const credentials = resolveE2eCredentials({
+      E2E_USER_EMAIL: '  hiker@example.com  ',
+      E2E_USER_PASSWORD: 'secret',
+    })
+
+    assert.equal(credentials.email, 'hiker@example.com')
+  })
 })

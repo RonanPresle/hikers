@@ -10,6 +10,8 @@ export type AuthConfig = {
   region: string
 }
 
+type AuthLocation = Pick<Location, 'origin' | 'protocol'>
+
 function requireString(data: Record<string, unknown>, key: keyof AuthConfig): string {
   const value = data[key]
   if (typeof value !== 'string' || value.trim() === '') {
@@ -26,9 +28,7 @@ function normalizeDomain(raw: string): string {
   return domain
 }
 
-export async function fetchAuthConfig(
-  fetcher: typeof fetch = fetch,
-): Promise<AuthConfig> {
+export async function fetchAuthConfig(fetcher: typeof fetch = fetch): Promise<AuthConfig> {
   const response = await fetcher('/auth-config.json')
   if (!response.ok) {
     throw new Error(`Failed to fetch /auth-config.json: HTTP ${response.status}`)
@@ -46,10 +46,7 @@ export async function fetchAuthConfig(
   }
 }
 
-export function configureAuth(
-  _config: AuthConfig,
-  location: Pick<Location, 'origin' | 'protocol'> = window.location,
-): void {
+export function configureAuth(config: AuthConfig, location: AuthLocation = window.location): void {
   cognitoUserPoolsTokenProvider.setKeyValueStorage(
     new CookieStorage({
       path: '/',
@@ -58,5 +55,16 @@ export function configureAuth(
       secure: location.protocol === 'https:',
     }),
   )
-  Amplify.configure({})
+  const oauth = {
+    domain: config.domain,
+    scopes: ['openid', 'email'],
+    redirectSignIn: [location.origin],
+    redirectSignOut: [location.origin],
+    responseType: 'code' as const,
+  }
+  Amplify.configure({
+    Auth: {
+      Cognito: { userPoolId: config.userPoolId, userPoolClientId: config.clientId, loginWith: { oauth } },
+    },
+  })
 }

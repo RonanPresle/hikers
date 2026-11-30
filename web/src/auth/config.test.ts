@@ -24,3 +24,9 @@ test('fetchAuthConfig fetches /auth-config.json and returns config', async () =>
   expect(fetcher).toHaveBeenCalledWith('/auth-config.json')
   expect(config).toEqual(validPayload)
 })
+
+test('fetchAuthConfig throws on non-OK HTTP response', async () => {
+  const fetcher = mockFetcher({}, false, 500)
+
+  await expect(fetchAuthConfig(fetcher)).rejects.toThrow(/500/)
+})

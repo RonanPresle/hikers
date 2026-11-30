@@ -16,21 +16,23 @@ const NO_CACHE = { 'cache-control': 'no-cache' }
 const IMMUTABLE = { 'cache-control': 'public, max-age=31536000, immutable' }
 const JSON_HEADERS = { 'content-type': 'application/json', ...NOSNIFF, ...NO_CACHE }
 
-const buildCsp = (): string =>
-  [
+const buildCsp = (env: NodeJS.ProcessEnv): string => {
+  const connectSrc = ["'self'", ...(env.COGNITO_DOMAIN ? [`https://${env.COGNITO_DOMAIN}`] : [])]
+  return [
     "default-src 'self'",
     "script-src 'self'",
-    "connect-src 'self'",
+    `connect-src ${connectSrc.join(' ')}`,
     "frame-ancestors 'none'",
     "object-src 'none'",
     "base-uri 'self'",
   ].join('; ')
+}
 
-const securityHeaders = (): Record<string, string> => ({
+const securityHeaders = (env: NodeJS.ProcessEnv): Record<string, string> => ({
   ...NOSNIFF,
   'x-frame-options': 'DENY',
   'referrer-policy': 'no-referrer',
-  'content-security-policy': buildCsp(),
+  'content-security-policy': buildCsp(env),
 })
 
 const notFound: APIGatewayProxyStructuredResultV2 = {
@@ -103,7 +105,7 @@ const serve = async (
     headers: {
       'content-type': type,
       ...NOSNIFF,
-      ...(isAsset ? IMMUTABLE : { ...NO_CACHE, ...securityHeaders() }),
+      ...(isAsset ? IMMUTABLE : { ...NO_CACHE, ...securityHeaders(env) }),
     },
     body: content.toString(text ? 'utf8' : 'base64'),
     isBase64Encoded: !text,

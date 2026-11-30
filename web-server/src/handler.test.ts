@@ -217,4 +217,8 @@ describe('handler', () => {
       isBase64Encoded: false,
     })
   })
+  it('sets x-frame-options to DENY on HTML responses', async () => {
+    const response = await request('/')
+    expect(response.headers?.['x-frame-options']).toBe('DENY')
+  })
 })

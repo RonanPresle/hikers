@@ -86,7 +86,7 @@ const serve = async (
     headers: {
       'content-type': type,
       ...NOSNIFF,
-      ...(isAsset ? IMMUTABLE : NO_CACHE),
+      ...(isAsset ? IMMUTABLE : { ...NO_CACHE, 'x-frame-options': 'DENY' }),
     },
     body: content.toString(text ? 'utf8' : 'base64'),
     isBase64Encoded: !text,

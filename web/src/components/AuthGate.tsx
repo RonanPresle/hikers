@@ -1,20 +1,38 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { fetchAuthSession } from 'aws-amplify/auth'
 import { initAuth } from '../auth/config.ts'
 
 type AuthGateProps = {
   children: ReactNode
 }
 
-type AuthState = { status: 'loading' } | { status: 'config-error' }
+type AuthState =
+  | { status: 'loading' }
+  | { status: 'config-error' }
+  | { status: 'authenticated'; email: string }
 
-function AuthGate(_props: AuthGateProps) {
+function AuthGate({ children }: AuthGateProps) {
   const [state, setState] = useState<AuthState>({ status: 'loading' })
 
   useEffect(() => {
     let cancelled = false
-    void initAuth().catch(() => {
-      if (!cancelled) setState({ status: 'config-error' })
-    })
+    void (async () => {
+      try {
+        await initAuth()
+      } catch {
+        if (!cancelled) setState({ status: 'config-error' })
+        return
+      }
+      if (cancelled) return
+      const { tokens } = await fetchAuthSession()
+      if (cancelled) return
+      if (tokens?.accessToken) {
+        const email = typeof tokens.idToken?.payload.email === 'string'
+          ? tokens.idToken.payload.email
+          : ''
+        setState({ status: 'authenticated', email })
+      }
+    })()
     return () => {
       cancelled = true
     }
@@ -22,6 +40,14 @@ function AuthGate(_props: AuthGateProps) {
 
   if (state.status === 'config-error') {
     return <p role="alert">Failed to load authentication configuration.</p>
+  }
+  if (state.status === 'authenticated') {
+    return (
+      <>
+        <header>{state.email && <span>{state.email}</span>}</header>
+        {children}
+      </>
+    )
   }
   return <p role="status">Loading…</p>
 }

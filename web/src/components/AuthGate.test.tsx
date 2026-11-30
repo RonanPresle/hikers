@@ -37,3 +37,13 @@ test('shows config error alert when initAuth fails', async () => {
   expect(mocks.fetchAuthSession).not.toHaveBeenCalled()
   expect(mocks.signInWithRedirect).not.toHaveBeenCalled()
 })
+
+test('renders user email and children when authenticated', async () => {
+  mocks.initAuth.mockResolvedValue({})
+  mocks.fetchAuthSession.mockResolvedValue({
+    tokens: { accessToken: {}, idToken: { payload: { email: 'hiker@example.com' } } },
+  })
+  render(<AuthGate><p>Protected</p></AuthGate>)
+  expect(await screen.findByText('Protected')).toBeInTheDocument()
+  expect(screen.getByRole('banner')).toHaveTextContent('hiker@example.com')
+})

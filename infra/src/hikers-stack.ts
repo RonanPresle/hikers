@@ -72,6 +72,7 @@ export class HikersStack extends Stack {
     userPool.addClient('WebClient', {
       userPoolClientName: resourceName(props.config, 'web-client'),
       generateSecret: false,
+      authFlows: { userSrp: true },
     })
   }
 

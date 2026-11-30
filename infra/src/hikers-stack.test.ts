@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { App } from 'aws-cdk-lib'
-import { Template } from 'aws-cdk-lib/assertions'
+import { Match, Template } from 'aws-cdk-lib/assertions'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { HikersConfig } from './types/config.ts'
 import { HikersStack } from './hikers-stack.ts'
@@ -273,6 +273,12 @@ describe('HikersStack', () => {
   it('creates the web app client without a client secret', () => {
     template().hasResourceProperties('AWS::Cognito::UserPoolClient', {
       GenerateSecret: false,
+    })
+  })
+
+  it('enables USER_SRP auth flow on the web app client', () => {
+    template().hasResourceProperties('AWS::Cognito::UserPoolClient', {
+      ExplicitAuthFlows: Match.arrayWith(['ALLOW_USER_SRP_AUTH']),
     })
   })
 })

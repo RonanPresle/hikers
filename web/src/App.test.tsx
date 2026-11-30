@@ -110,3 +110,21 @@ test('calls signInWithRedirect when clicking Sign in again in the 401 alert', as
   fireEvent.click(within(alert).getByRole('button', { name: 'Sign in again' }))
   expect(authMocks.signInWithRedirect).toHaveBeenCalledTimes(1)
 })
+
+test('prompts to sign in again without calling fetch when access token is missing', async () => {
+  authMocks.fetchAuthSession
+    .mockResolvedValueOnce({
+      tokens: {
+        accessToken: { toString: () => 'test-access-token' },
+        idToken: { payload: { email: 'hiker@example.com' } },
+      },
+    })
+    .mockResolvedValueOnce({ tokens: undefined })
+  render(<App />)
+
+  const alert = await screen.findByRole('alert')
+  expect(alert).toHaveTextContent('Your session has expired. Please sign in again.')
+  expect(within(alert).getByRole('button', { name: 'Sign in again' })).toBeInTheDocument()
+  expect(screen.queryByRole('table')).not.toBeInTheDocument()
+  expect(fetchMock).not.toHaveBeenCalled()
+})

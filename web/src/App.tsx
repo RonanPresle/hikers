@@ -17,6 +17,10 @@ function TrailsView() {
         const { tokens } = await fetchAuthSession()
         if (cancelled) return
         const accessToken = tokens?.accessToken?.toString()
+        if (!accessToken) {
+          setStatus('unauthorized')
+          return
+        }
         const response = await fetch('/api/trails', {
           headers: { Authorization: `Bearer ${accessToken}` },
         })

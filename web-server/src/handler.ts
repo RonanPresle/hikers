@@ -17,7 +17,11 @@ const IMMUTABLE = { 'cache-control': 'public, max-age=31536000, immutable' }
 const JSON_HEADERS = { 'content-type': 'application/json', ...NOSNIFF, ...NO_CACHE }
 
 const buildCsp = (env: NodeJS.ProcessEnv): string => {
-  const connectSrc = ["'self'", ...(env.COGNITO_DOMAIN ? [`https://${env.COGNITO_DOMAIN}`] : [])]
+  const domain = env.COGNITO_DOMAIN
+  const connectSrc = [
+    "'self'",
+    ...(domain ? [domain.startsWith('https://') ? domain : `https://${domain}`] : []),
+  ]
   return [
     "default-src 'self'",
     "script-src 'self'",

@@ -237,4 +237,10 @@ describe('handler', () => {
       "default-src 'self'; script-src 'self'; connect-src 'self' https://auth.example.com; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
     )
   })
+  it('does not double-prefix COGNITO_DOMAIN starting with https://', async () => {
+    const response = await request('/', 'GET', { COGNITO_DOMAIN: 'https://auth.example.com' })
+    expect(response.headers?.['content-security-policy']).toBe(
+      "default-src 'self'; script-src 'self'; connect-src 'self' https://auth.example.com; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    )
+  })
 })

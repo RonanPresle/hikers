@@ -62,6 +62,12 @@ function integrationId(t: Template, fnName: string): string {
   return id
 }
 
+function parameterId(t: Template, defaultValue: string): string {
+  const [id] = Object.keys(t.findParameters('*', { Default: defaultValue }))
+  if (!id) throw new Error(`No parameter with default ${defaultValue}`)
+  return id
+}
+
 describe('HikersStack', () => {
   it('is named <env>-<app>', () => {
     expect(createStack().stackName).toBe('dev-hikers')
@@ -253,6 +259,14 @@ describe('HikersStack', () => {
     template({ authEnv: 'rpesandbox' }).hasParameter('*', {
       Type: 'AWS::SSM::Parameter::Value<String>',
       Default: '/rpesandbox/shared/auth/domain',
+    })
+  })
+
+  it('creates a web app client named <env>-hikers-web-client on the shared user pool', () => {
+    const t = template()
+    t.hasResourceProperties('AWS::Cognito::UserPoolClient', {
+      ClientName: 'dev-hikers-web-client',
+      UserPoolId: { Ref: parameterId(t, '/dev/shared/auth/user-pool-id') },
     })
   })
 })

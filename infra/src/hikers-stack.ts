@@ -26,7 +26,6 @@ export interface HikersStackProps extends StackProps {
 }
 
 export class HikersStack extends Stack {
-  readonly cognitoDomain: string
   private readonly config: HikersConfig
 
   constructor(scope: Construct, id: string, props: HikersStackProps) {
@@ -64,7 +63,7 @@ export class HikersStack extends Stack {
       this,
       `/${props.config.authEnv}/shared/auth/user-pool-id`,
     )
-    this.cognitoDomain = StringParameter.valueForStringParameter(
+    const cognitoDomain = StringParameter.valueForStringParameter(
       this,
       `/${props.config.authEnv}/shared/auth/domain`,
     )
@@ -95,6 +94,7 @@ export class HikersStack extends Stack {
     })
     webFunction.addEnvironment('COGNITO_USER_POOL_ID', userPoolId)
     webFunction.addEnvironment('COGNITO_CLIENT_ID', userPoolClient.userPoolClientId)
+    webFunction.addEnvironment('COGNITO_DOMAIN', cognitoDomain)
     const authorizer = new HttpJwtAuthorizer(
       'CognitoAuthorizer',
       `https://cognito-idp.${this.region}.amazonaws.com/${userPoolId}`,

@@ -428,4 +428,16 @@ describe('HikersStack', () => {
       },
     })
   })
+
+  it('passes COGNITO_DOMAIN to the web function', () => {
+    const t = template()
+    t.hasResourceProperties('AWS::Lambda::Function', {
+      FunctionName: 'dev-hikers-web',
+      Environment: {
+        Variables: {
+          COGNITO_DOMAIN: { Ref: parameterId(t, '/dev/shared/auth/domain') },
+        },
+      },
+    })
+  })
 })

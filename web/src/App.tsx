@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { fetchAuthSession } from 'aws-amplify/auth'
 import AuthGate from './components/AuthGate.tsx'
 import TrailList from './components/TrailList.tsx'
 import type { Trail } from './types/trail.ts'
@@ -7,9 +8,25 @@ function TrailsView() {
   const [trails, setTrails] = useState<Trail[]>([])
 
   useEffect(() => {
-    void fetch('/api/trails')
-      .then((response) => response.json() as Promise<Trail[]>)
-      .then(setTrails)
+    let cancelled = false
+    void (async () => {
+      try {
+        const { tokens } = await fetchAuthSession()
+        if (cancelled) return
+        const accessToken = tokens?.accessToken?.toString()
+        const response = await fetch('/api/trails', {
+          headers: { Authorization: `Bearer ${accessToken}` },
+        })
+        if (cancelled || !response.ok) return
+        const data = (await response.json()) as Trail[]
+        if (!cancelled) setTrails(data)
+      } catch {
+        return
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
   }, [])
 
   return (

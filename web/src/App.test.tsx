@@ -19,8 +19,15 @@ const fetchMock = vi.fn()
 
 beforeEach(() => {
   authMocks.initAuth.mockResolvedValue({})
-  authMocks.fetchAuthSession.mockResolvedValue({ tokens: { accessToken: {}, idToken: { payload: { email: 'hiker@example.com' } } } })
-  fetchMock.mockResolvedValue({ json: () => Promise.resolve(apiTrails) })
+  authMocks.fetchAuthSession.mockResolvedValue({
+    tokens: {
+      accessToken: { toString: () => 'test-access-token' },
+      idToken: { payload: { email: 'hiker@example.com' } },
+    },
+  })
+  authMocks.signInWithRedirect.mockResolvedValue(undefined)
+  authMocks.signOut.mockResolvedValue(undefined)
+  fetchMock.mockResolvedValue({ ok: true, status: 200, json: () => Promise.resolve(apiTrails) })
   vi.stubGlobal('fetch', fetchMock)
 })
 
@@ -38,10 +45,14 @@ test('renders the Hikers heading', async () => {
   ).toBeInTheDocument()
 })
 
-test('fetches the trails from /api/trails', async () => {
+test('fetches trails from /api/trails with Bearer access token', async () => {
   render(<App />)
 
-  await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/trails'))
+  await waitFor(() =>
+    expect(fetchMock).toHaveBeenCalledWith('/api/trails', {
+      headers: { Authorization: 'Bearer test-access-token' },
+    }),
+  )
 })
 
 test('renders every trail from the api response in the table', async () => {

@@ -28,3 +28,12 @@ test('shows loading status while initializing auth', () => {
   expect(screen.getByRole('status')).toHaveTextContent('Loading…')
   expect(screen.queryByText('Protected')).not.toBeInTheDocument()
 })
+
+test('shows config error alert when initAuth fails', async () => {
+  mocks.initAuth.mockRejectedValue(new Error('HTTP 500'))
+  render(<AuthGate><p>Protected</p></AuthGate>)
+  expect(await screen.findByRole('alert')).toHaveTextContent(/authentication configuration/i)
+  expect(screen.queryByText('Protected')).not.toBeInTheDocument()
+  expect(mocks.fetchAuthSession).not.toHaveBeenCalled()
+  expect(mocks.signInWithRedirect).not.toHaveBeenCalled()
+})

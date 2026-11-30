@@ -34,3 +34,7 @@ test('returns an empty array for a blank string claim', () => {
   const event = eventWithClaims({ 'cognito:groups': '   ' })
   expect(getGroups(event)).toEqual([])
 })
+
+test('fails closed when JWT authorizer context is missing', () => {
+  expect(getGroups({} as APIGatewayProxyEventV2WithJWTAuthorizer)).toEqual([])
+})

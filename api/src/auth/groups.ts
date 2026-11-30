@@ -4,7 +4,7 @@ export const HIKERS_VIEWER_GROUP = 'hikers-viewer'
 export const HIKERS_EDITOR_GROUP = 'hikers-editor'
 
 export const getGroups = (event: APIGatewayProxyEventV2WithJWTAuthorizer): string[] => {
-  const raw: unknown = event.requestContext.authorizer.jwt.claims['cognito:groups']
+  const raw: unknown = event?.requestContext?.authorizer?.jwt?.claims?.['cognito:groups']
   if (Array.isArray(raw)) {
     return raw.filter((item): item is string => typeof item === 'string').map((item) => item.trim()).filter(Boolean)
   }

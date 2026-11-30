@@ -384,4 +384,23 @@ describe('HikersStack', () => {
       },
     })
   })
+
+  it('attaches the JWT authorizer to GET /api/trails', () => {
+    const t = template()
+    const [authorizerId] = Object.keys(t.findResources('AWS::ApiGatewayV2::Authorizer'))
+    expect(authorizerId).toBeDefined()
+    t.hasResourceProperties('AWS::ApiGatewayV2::Route', {
+      RouteKey: 'GET /api/trails',
+      AuthorizationType: 'JWT',
+      AuthorizerId: { Ref: authorizerId },
+    })
+  })
+
+  it('leaves the $default route unauthenticated', () => {
+    template().hasResourceProperties('AWS::ApiGatewayV2::Route', {
+      RouteKey: '$default',
+      AuthorizationType: 'NONE',
+      AuthorizerId: Match.absent(),
+    })
+  })
 })

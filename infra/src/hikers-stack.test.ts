@@ -403,4 +403,16 @@ describe('HikersStack', () => {
       AuthorizerId: Match.absent(),
     })
   })
+
+  it('passes COGNITO_USER_POOL_ID to the web function', () => {
+    const t = template()
+    t.hasResourceProperties('AWS::Lambda::Function', {
+      FunctionName: 'dev-hikers-web',
+      Environment: {
+        Variables: {
+          COGNITO_USER_POOL_ID: { Ref: parameterId(t, '/dev/shared/auth/user-pool-id') },
+        },
+      },
+    })
+  })
 })

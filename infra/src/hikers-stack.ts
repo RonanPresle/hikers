@@ -93,6 +93,7 @@ export class HikersStack extends Stack {
       userPoolId,
       clientId: userPoolClient.userPoolClientId,
     })
+    webFunction.addEnvironment('COGNITO_USER_POOL_ID', userPoolId)
     const authorizer = new HttpJwtAuthorizer(
       'CognitoAuthorizer',
       `https://cognito-idp.${this.region}.amazonaws.com/${userPoolId}`,

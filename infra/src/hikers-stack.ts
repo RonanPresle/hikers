@@ -71,6 +71,7 @@ export class HikersStack extends Stack {
     const userPool = UserPool.fromUserPoolId(this, 'SharedUserPool', userPoolId)
     userPool.addClient('WebClient', {
       userPoolClientName: resourceName(props.config, 'web-client'),
+      generateSecret: false,
     })
   }
 

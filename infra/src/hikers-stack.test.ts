@@ -269,4 +269,10 @@ describe('HikersStack', () => {
       UserPoolId: { Ref: parameterId(t, '/dev/shared/auth/user-pool-id') },
     })
   })
+
+  it('creates the web app client without a client secret', () => {
+    template().hasResourceProperties('AWS::Cognito::UserPoolClient', {
+      GenerateSecret: false,
+    })
+  })
 })

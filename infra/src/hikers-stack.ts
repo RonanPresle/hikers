@@ -82,6 +82,7 @@ export class HikersStack extends Stack {
       },
       accessTokenValidity: Duration.minutes(15),
       idTokenValidity: Duration.minutes(15),
+      refreshTokenValidity: Duration.days(7),
       refreshTokenRotationGracePeriod: Duration.seconds(30),
     })
   }

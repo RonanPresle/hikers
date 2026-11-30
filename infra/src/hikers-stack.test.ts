@@ -331,4 +331,11 @@ describe('HikersStack', () => {
       TokenValidityUnits: { IdToken: 'minutes' },
     })
   })
+
+  it('sets refresh token validity to 7 days', () => {
+    template().hasResourceProperties('AWS::Cognito::UserPoolClient', {
+      RefreshTokenValidity: 10080,
+      TokenValidityUnits: { RefreshToken: 'minutes' },
+    })
+  })
 })

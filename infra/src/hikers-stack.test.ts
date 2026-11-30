@@ -440,4 +440,15 @@ describe('HikersStack', () => {
       },
     })
   })
+
+  it('passes COGNITO_REGION to the web function', () => {
+    template().hasResourceProperties('AWS::Lambda::Function', {
+      FunctionName: 'dev-hikers-web',
+      Environment: {
+        Variables: {
+          COGNITO_REGION: 'ca-central-1',
+        },
+      },
+    })
+  })
 })

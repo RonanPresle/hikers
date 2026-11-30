@@ -24,3 +24,8 @@ test('returns an empty array for an empty bracketed string', () => {
   const event = eventWithClaims({ 'cognito:groups': '[]' })
   expect(getGroups(event)).toEqual([])
 })
+
+test('extracts a single plain string group claim', () => {
+  const event = eventWithClaims({ 'cognito:groups': HIKERS_VIEWER_GROUP })
+  expect(getGroups(event)).toEqual([HIKERS_VIEWER_GROUP])
+})

@@ -1,3 +1,6 @@
+import { cognitoUserPoolsTokenProvider } from 'aws-amplify/auth/cognito'
+import { CookieStorage } from 'aws-amplify/utils'
+
 export type AuthConfig = {
   userPoolId: string
   clientId: string
@@ -39,4 +42,18 @@ export async function fetchAuthConfig(
     domain: normalizeDomain(requireString(record, 'domain')),
     region: requireString(record, 'region'),
   }
+}
+
+export function configureAuth(
+  _config: AuthConfig,
+  _location: Pick<Location, 'origin' | 'protocol'> = window.location,
+): void {
+  cognitoUserPoolsTokenProvider.setKeyValueStorage(
+    new CookieStorage({
+      path: '/',
+      expires: 7,
+      sameSite: 'strict',
+      secure: true,
+    }),
+  )
 }

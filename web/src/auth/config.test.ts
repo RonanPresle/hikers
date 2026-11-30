@@ -1,5 +1,30 @@
-import { expect, test, vi } from 'vitest'
-import { fetchAuthConfig } from './config.ts'
+import { beforeEach, expect, test, vi } from 'vitest'
+
+const mocks = vi.hoisted(() => ({
+  configure: vi.fn(),
+  setKeyValueStorage: vi.fn(),
+  cookieStorage: vi.fn(),
+}))
+
+vi.mock('aws-amplify', () => ({ Amplify: { configure: mocks.configure } }))
+vi.mock('aws-amplify/auth/enable-oauth-listener', () => ({}))
+vi.mock('aws-amplify/auth/cognito', () => ({
+  cognitoUserPoolsTokenProvider: { setKeyValueStorage: mocks.setKeyValueStorage },
+}))
+vi.mock('aws-amplify/utils', () => ({
+  CookieStorage: class {
+    constructor(options: unknown) {
+      mocks.cookieStorage(options)
+    }
+  },
+}))
+
+import { CookieStorage } from 'aws-amplify/utils'
+import { configureAuth, fetchAuthConfig } from './config.ts'
+
+beforeEach(() => {
+  vi.clearAllMocks()
+})
 
 const validPayload = {
   userPoolId: 'ca-central-1_abc123',
@@ -52,4 +77,16 @@ test('fetchAuthConfig strips leading https:// and trailing slashes from domain',
   const config = await fetchAuthConfig(fetcher)
 
   expect(config.domain).toBe('hikers.auth.ca-central-1.amazoncognito.com')
+})
+
+test('configureAuth uses host-only secure CookieStorage on https', () => {
+  configureAuth(validPayload, { origin: 'https://hikers.example', protocol: 'https:' })
+
+  expect(mocks.cookieStorage).toHaveBeenCalledWith({
+    path: '/',
+    expires: 7,
+    sameSite: 'strict',
+    secure: true,
+  })
+  expect(mocks.setKeyValueStorage).toHaveBeenCalledWith(expect.any(CookieStorage))
 })

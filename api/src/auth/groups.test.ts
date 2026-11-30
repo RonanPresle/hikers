@@ -1,6 +1,12 @@
 import type { APIGatewayProxyEventV2WithJWTAuthorizer } from 'aws-lambda'
 import { expect, test } from 'vitest'
-import { getGroups, hasAnyGroup, HIKERS_EDITOR_GROUP, HIKERS_VIEWER_GROUP } from './groups.ts'
+import {
+  forbiddenResponse,
+  getGroups,
+  hasAnyGroup,
+  HIKERS_EDITOR_GROUP,
+  HIKERS_VIEWER_GROUP,
+} from './groups.ts'
 
 const eventWithClaims = (claims?: Record<string, unknown>) =>
   ({ requestContext: { authorizer: { jwt: { claims } } } }) as unknown as APIGatewayProxyEventV2WithJWTAuthorizer
@@ -47,4 +53,12 @@ test('hasAnyGroup returns true when caller has an allowed group', () => {
 test('hasAnyGroup returns false for an unrelated group', () => {
   const event = eventWithClaims({ 'cognito:groups': ['other-app-admin'] })
   expect(hasAnyGroup(event, [HIKERS_VIEWER_GROUP, HIKERS_EDITOR_GROUP])).toBe(false)
+})
+
+test('forbiddenResponse returns a 403 JSON response', () => {
+  expect(forbiddenResponse()).toEqual({
+    statusCode: 403,
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ error: 'Forbidden' }),
+  })
 })

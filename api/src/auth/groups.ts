@@ -1,4 +1,7 @@
-import type { APIGatewayProxyEventV2WithJWTAuthorizer } from 'aws-lambda'
+import type {
+  APIGatewayProxyEventV2WithJWTAuthorizer,
+  APIGatewayProxyStructuredResultV2,
+} from 'aws-lambda'
 
 export const HIKERS_VIEWER_GROUP = 'hikers-viewer'
 export const HIKERS_EDITOR_GROUP = 'hikers-editor'
@@ -25,3 +28,9 @@ export const hasAnyGroup = (
   event: APIGatewayProxyEventV2WithJWTAuthorizer,
   allowedGroups: readonly string[],
 ): boolean => getGroups(event).some((group) => allowedGroups.includes(group))
+
+export const forbiddenResponse = (): APIGatewayProxyStructuredResultV2 => ({
+  statusCode: 403,
+  headers: { 'content-type': 'application/json' },
+  body: JSON.stringify({ error: 'Forbidden' }),
+})

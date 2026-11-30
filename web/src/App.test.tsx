@@ -108,7 +108,7 @@ test('calls signInWithRedirect when clicking Sign in again in the 401 alert', as
 
   const alert = await screen.findByRole('alert')
   fireEvent.click(within(alert).getByRole('button', { name: 'Sign in again' }))
-  expect(authMocks.signInWithRedirect).toHaveBeenCalledTimes(1)
+  expect(authMocks.signInWithRedirect).toHaveBeenCalledWith({ options: { prompt: 'LOGIN' } })
 })
 
 test('prompts to sign in again without calling fetch when access token is missing', async () => {

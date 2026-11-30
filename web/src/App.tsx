@@ -46,7 +46,7 @@ function TrailsView() {
   }, [])
 
   const handleSignIn = () => {
-    void signInWithRedirect().catch(() => {})
+    void signInWithRedirect({ options: { prompt: 'LOGIN' } }).catch(() => {})
   }
   const handleSignOut = () => {
     void signOut().catch(() => {})

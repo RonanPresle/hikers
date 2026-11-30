@@ -80,6 +80,7 @@ export class HikersStack extends Stack {
         callbackUrls,
         logoutUrls: callbackUrls,
       },
+      accessTokenValidity: Duration.minutes(15),
       refreshTokenRotationGracePeriod: Duration.seconds(30),
     })
   }

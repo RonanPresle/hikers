@@ -317,4 +317,11 @@ describe('HikersStack', () => {
       LogoutURLs: [{ 'Fn::GetAtt': [apiId, 'ApiEndpoint'] }, 'http://localhost:5173'],
     })
   })
+
+  it('sets access token validity to 15 minutes', () => {
+    template().hasResourceProperties('AWS::Cognito::UserPoolClient', {
+      AccessTokenValidity: 15,
+      TokenValidityUnits: { AccessToken: 'minutes' },
+    })
+  })
 })

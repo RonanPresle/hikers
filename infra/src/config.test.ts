@@ -76,4 +76,9 @@ describe('loadConfig', () => {
     const config = loadConfig('dev', fileURLToPath(new URL('../config', import.meta.url)))
     expect(config).toMatchObject({ app: 'hikers', region: 'ca-central-1' })
   })
+
+  it('defaults authEnv to dev when omitted', () => {
+    const dir = configDir({ 'config.json5': base, 'config.dev.json5': '{}' })
+    expect(loadConfig('dev', dir).authEnv).toBe('dev')
+  })
 })

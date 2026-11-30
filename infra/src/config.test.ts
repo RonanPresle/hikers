@@ -91,4 +91,9 @@ describe('loadConfig', () => {
     const dir = configDir({ 'config.json5': base, 'config.dev.json5': "{ authEnv: 'prod' }" })
     expect(() => loadConfig('dev', dir)).toThrow('Invalid config field "authEnv"')
   })
+
+  it('defaults localCallbackUrls to an empty array when omitted', () => {
+    const dir = configDir({ 'config.json5': base, 'config.dev.json5': '{}' })
+    expect(loadConfig('dev', dir).localCallbackUrls).toEqual([])
+  })
 })

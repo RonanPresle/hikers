@@ -13,6 +13,7 @@ const config: HikersConfig = {
   account: '111111111111',
   region: 'ca-central-1',
   authEnv: 'dev',
+  localCallbackUrls: [],
 }
 
 // Same feature flags as `cdk synth`, so tests see the real behavior.

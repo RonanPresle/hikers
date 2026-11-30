@@ -73,6 +73,9 @@ export class HikersStack extends Stack {
       userPoolClientName: resourceName(props.config, 'web-client'),
       generateSecret: false,
       authFlows: { userSrp: true },
+      oAuth: {
+        flows: { authorizationCodeGrant: true },
+      },
       refreshTokenRotationGracePeriod: Duration.seconds(30),
     })
   }

@@ -288,4 +288,11 @@ describe('HikersStack', () => {
       RefreshTokenRotation: { Feature: 'ENABLED', RetryGracePeriodSeconds: 30 },
     })
   })
+
+  it('allows only OAuth authorization code grant on the web app client', () => {
+    template().hasResourceProperties('AWS::Cognito::UserPoolClient', {
+      AllowedOAuthFlowsUserPoolClient: true,
+      AllowedOAuthFlows: ['code'],
+    })
+  })
 })

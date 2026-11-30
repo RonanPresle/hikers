@@ -32,4 +32,13 @@ describe('resolveE2eCredentials', () => {
       )
     }
   })
+
+  it('throws when E2E_USER_PASSWORD is missing or empty', () => {
+    for (const password of [undefined, '']) {
+      assert.throws(
+        () => resolveE2eCredentials({ E2E_USER_EMAIL: 'hiker@example.com', E2E_USER_PASSWORD: password }),
+        /E2E_USER_PASSWORD.*e2e\/\.env\.local/,
+      )
+    }
+  })
 })

@@ -85,6 +85,7 @@ export class HikersStack extends Stack {
       refreshTokenValidity: Duration.days(7),
       enableTokenRevocation: true,
       refreshTokenRotationGracePeriod: Duration.seconds(30),
+      preventUserExistenceErrors: true,
     })
   }
 

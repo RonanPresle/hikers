@@ -344,4 +344,10 @@ describe('HikersStack', () => {
       EnableTokenRevocation: true,
     })
   })
+
+  it('prevents user existence errors on the web app client', () => {
+    template().hasResourceProperties('AWS::Cognito::UserPoolClient', {
+      PreventUserExistenceErrors: 'ENABLED',
+    })
+  })
 })

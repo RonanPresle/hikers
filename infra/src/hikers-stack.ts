@@ -1,6 +1,6 @@
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { CfnOutput, Stack, Tags, type StackProps } from 'aws-cdk-lib'
+import { CfnOutput, Duration, Stack, Tags, type StackProps } from 'aws-cdk-lib'
 import { HttpApi, HttpMethod, HttpStage } from 'aws-cdk-lib/aws-apigatewayv2'
 import { Architecture, Runtime } from 'aws-cdk-lib/aws-lambda'
 import { LogGroup, RetentionDays } from 'aws-cdk-lib/aws-logs'
@@ -73,6 +73,7 @@ export class HikersStack extends Stack {
       userPoolClientName: resourceName(props.config, 'web-client'),
       generateSecret: false,
       authFlows: { userSrp: true },
+      refreshTokenRotationGracePeriod: Duration.seconds(30),
     })
   }
 

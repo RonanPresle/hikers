@@ -281,4 +281,11 @@ describe('HikersStack', () => {
       ExplicitAuthFlows: Match.arrayWith(['ALLOW_USER_SRP_AUTH']),
     })
   })
+
+  it('enables refresh token rotation with a 30s grace period and omits legacy refresh flow', () => {
+    template().hasResourceProperties('AWS::Cognito::UserPoolClient', {
+      ExplicitAuthFlows: ['ALLOW_USER_SRP_AUTH'],
+      RefreshTokenRotation: { Feature: 'ENABLED', RetryGracePeriodSeconds: 30 },
+    })
+  })
 })

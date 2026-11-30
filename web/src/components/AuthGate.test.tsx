@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, expect, test, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
@@ -61,4 +61,14 @@ test('calls signOut when clicking Sign out', async () => {
   render(<AuthGate><p>Protected</p></AuthGate>)
   fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }))
   expect(mocks.signOut).toHaveBeenCalledTimes(1)
+})
+
+test('redirects to sign in when unauthenticated', async () => {
+  mocks.initAuth.mockResolvedValue({})
+  mocks.fetchAuthSession.mockResolvedValue({ tokens: undefined })
+  mocks.signInWithRedirect.mockReturnValue(new Promise(() => {}))
+  render(<AuthGate><p>Protected</p></AuthGate>)
+  await waitFor(() => expect(mocks.signInWithRedirect).toHaveBeenCalledTimes(1))
+  expect(screen.getByRole('status')).toHaveTextContent(/redirecting/i)
+  expect(screen.queryByText('Protected')).not.toBeInTheDocument()
 })

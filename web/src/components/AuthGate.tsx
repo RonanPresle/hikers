@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { fetchAuthSession, signOut } from 'aws-amplify/auth'
+import { fetchAuthSession, signInWithRedirect, signOut } from 'aws-amplify/auth'
 import { initAuth } from '../auth/config.ts'
 
 type AuthGateProps = {
@@ -9,6 +9,7 @@ type AuthGateProps = {
 type AuthState =
   | { status: 'loading' }
   | { status: 'config-error' }
+  | { status: 'redirecting' }
   | { status: 'authenticated'; email: string }
 
 function AuthGate({ children }: AuthGateProps) {
@@ -34,7 +35,10 @@ function AuthGate({ children }: AuthGateProps) {
             ? payload['cognito:username']
             : ''
         setState({ status: 'authenticated', email })
+        return
       }
+      setState({ status: 'redirecting' })
+      await signInWithRedirect()
     })()
     return () => {
       cancelled = true
@@ -43,6 +47,9 @@ function AuthGate({ children }: AuthGateProps) {
 
   if (state.status === 'config-error') {
     return <p role="alert">Failed to load authentication configuration.</p>
+  }
+  if (state.status === 'redirecting') {
+    return <p role="status">Redirecting to sign in…</p>
   }
   if (state.status === 'authenticated') {
     return (

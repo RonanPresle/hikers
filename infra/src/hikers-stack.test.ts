@@ -415,4 +415,17 @@ describe('HikersStack', () => {
       },
     })
   })
+
+  it('passes COGNITO_CLIENT_ID to the web function', () => {
+    const t = template()
+    const [clientId] = Object.keys(t.findResources('AWS::Cognito::UserPoolClient'))
+    t.hasResourceProperties('AWS::Lambda::Function', {
+      FunctionName: 'dev-hikers-web',
+      Environment: {
+        Variables: {
+          COGNITO_CLIENT_ID: { Ref: clientId },
+        },
+      },
+    })
+  })
 })

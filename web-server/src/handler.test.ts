@@ -221,4 +221,8 @@ describe('handler', () => {
     const response = await request('/')
     expect(response.headers?.['x-frame-options']).toBe('DENY')
   })
+  it('sets referrer-policy to no-referrer on HTML responses', async () => {
+    const response = await request('/')
+    expect(response.headers?.['referrer-policy']).toBe('no-referrer')
+  })
 })

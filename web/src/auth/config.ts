@@ -13,6 +13,14 @@ function requireString(data: Record<string, unknown>, key: keyof AuthConfig): st
   return value.trim()
 }
 
+function normalizeDomain(raw: string): string {
+  const domain = raw.replace(/^https:\/\//i, '').replace(/\/+$/, '')
+  if (domain === '') {
+    throw new Error('Invalid auth config: missing or blank "domain"')
+  }
+  return domain
+}
+
 export async function fetchAuthConfig(
   fetcher: typeof fetch = fetch,
 ): Promise<AuthConfig> {
@@ -28,7 +36,7 @@ export async function fetchAuthConfig(
   return {
     userPoolId: requireString(record, 'userPoolId'),
     clientId: requireString(record, 'clientId'),
-    domain: requireString(record, 'domain'),
+    domain: normalizeDomain(requireString(record, 'domain')),
     region: requireString(record, 'region'),
   }
 }

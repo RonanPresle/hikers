@@ -42,3 +42,14 @@ test.each([
 
   await expect(fetchAuthConfig(fetcher)).rejects.toThrow(/Invalid auth config/)
 })
+
+test('fetchAuthConfig strips leading https:// and trailing slashes from domain', async () => {
+  const fetcher = mockFetcher({
+    ...validPayload,
+    domain: '  https://hikers.auth.ca-central-1.amazoncognito.com/  ',
+  })
+
+  const config = await fetchAuthConfig(fetcher)
+
+  expect(config.domain).toBe('hikers.auth.ca-central-1.amazoncognito.com')
+})

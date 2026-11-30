@@ -172,11 +172,23 @@ describe('handler', () => {
     })
   })
   it.each([
-    'COGNITO_USER_POOL_ID',
-    'COGNITO_CLIENT_ID',
-    'COGNITO_DOMAIN',
-    'COGNITO_REGION',
-  ] as const)('returns 500 JSON error when %s is missing', async (key) => {
+    [
+      'COGNITO_USER_POOL_ID',
+      "default-src 'self'; script-src 'self'; connect-src 'self' https://auth.example.com https://cognito-idp.ca-central-1.amazonaws.com; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    ],
+    [
+      'COGNITO_CLIENT_ID',
+      "default-src 'self'; script-src 'self'; connect-src 'self' https://auth.example.com https://cognito-idp.ca-central-1.amazonaws.com; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    ],
+    [
+      'COGNITO_DOMAIN',
+      "default-src 'self'; script-src 'self'; connect-src 'self' https://cognito-idp.ca-central-1.amazonaws.com; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    ],
+    [
+      'COGNITO_REGION',
+      "default-src 'self'; script-src 'self'; connect-src 'self' https://auth.example.com; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    ],
+  ] as const)('returns 500 JSON error when %s is missing', async (key, expectedCsp) => {
     const env = { ...authEnv }
     delete env[key]
     const response = await request('/auth-config.json', 'GET', env)
@@ -186,6 +198,9 @@ describe('handler', () => {
         'content-type': 'application/json',
         'cache-control': 'no-cache',
         'x-content-type-options': 'nosniff',
+        'x-frame-options': 'DENY',
+        'referrer-policy': 'no-referrer',
+        'content-security-policy': expectedCsp,
       },
       body: JSON.stringify({ error: 'Auth configuration is incomplete' }),
       isBase64Encoded: false,

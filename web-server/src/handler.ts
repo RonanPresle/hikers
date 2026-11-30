@@ -11,10 +11,9 @@ const isText = (type: string): boolean => {
   return mediaType.startsWith('text/') || TEXT_TYPES.includes(mediaType)
 }
 
-const NOSNIFF = { 'x-content-type-options': 'nosniff' }
 const NO_CACHE = { 'cache-control': 'no-cache' }
 const IMMUTABLE = { 'cache-control': 'public, max-age=31536000, immutable' }
-const JSON_HEADERS = { 'content-type': 'application/json', ...NOSNIFF, ...NO_CACHE }
+const JSON_HEADERS = { 'content-type': 'application/json', ...NO_CACHE }
 
 const buildCsp = (env: NodeJS.ProcessEnv): string => {
   const domain = env.COGNITO_DOMAIN?.trim()
@@ -35,18 +34,18 @@ const buildCsp = (env: NodeJS.ProcessEnv): string => {
 }
 
 const securityHeaders = (env: NodeJS.ProcessEnv): Record<string, string> => ({
-  ...NOSNIFF,
+  'x-content-type-options': 'nosniff',
   'x-frame-options': 'DENY',
   'referrer-policy': 'no-referrer',
   'content-security-policy': buildCsp(env),
 })
 
-const notFound = (env: NodeJS.ProcessEnv): APIGatewayProxyStructuredResultV2 => ({
+const notFound: APIGatewayProxyStructuredResultV2 = {
   statusCode: 404,
-  headers: { 'content-type': 'text/plain; charset=utf-8', ...securityHeaders(env), ...NO_CACHE },
+  headers: { 'content-type': 'text/plain; charset=utf-8', ...NO_CACHE },
   body: 'Not Found',
   isBase64Encoded: false,
-})
+}
 
 const NOT_FOUND_CODES = ['ENOENT', 'ENOTDIR', 'EISDIR']
 
@@ -56,10 +55,10 @@ const readFileOrNull = (filePath: string): Promise<Buffer | null> =>
     throw error
   })
 
-const methodNotAllowed = (env: NodeJS.ProcessEnv): APIGatewayProxyStructuredResultV2 => ({
+const methodNotAllowed: APIGatewayProxyStructuredResultV2 = {
   statusCode: 405,
-  headers: { allow: 'GET, HEAD', ...securityHeaders(env), ...NO_CACHE },
-})
+  headers: { allow: 'GET, HEAD', ...NO_CACHE },
+}
 
 const decodePath = (rawPath: string): string | null => {
   try {
@@ -84,7 +83,7 @@ const authConfig = (env: NodeJS.ProcessEnv): APIGatewayProxyStructuredResultV2 =
   }
   return {
     statusCode: 200,
-    headers: { ...JSON_HEADERS, ...securityHeaders(env) },
+    headers: JSON_HEADERS,
     body: JSON.stringify({ userPoolId, clientId, domain, region }),
     isBase64Encoded: false,
   }
@@ -96,21 +95,20 @@ const serve = async (
   env: NodeJS.ProcessEnv,
 ): Promise<APIGatewayProxyStructuredResultV2> => {
   const requestPath = decodePath(rawPath)
-  if (requestPath === null) return notFound(env)
+  if (requestPath === null) return notFound
   if (requestPath === '/auth-config.json') return authConfig(env)
   const relativePath = extname(requestPath) ? requestPath : 'index.html'
   const filePath = resolve(webRoot, `.${sep}${relativePath}`)
-  if (!filePath.startsWith(resolve(webRoot) + sep)) return notFound(env)
+  if (!filePath.startsWith(resolve(webRoot) + sep)) return notFound
   const type = contentType(extname(filePath)) || 'application/octet-stream'
   const content = await readFileOrNull(filePath)
-  if (!content) return notFound(env)
+  if (!content) return notFound
   const text = isText(type)
   const isAsset = relative(resolve(webRoot), filePath).startsWith(`assets${sep}`)
   return {
     statusCode: 200,
     headers: {
       'content-type': type,
-      ...securityHeaders(env),
       ...(isAsset ? IMMUTABLE : NO_CACHE),
     },
     body: content.toString(text ? 'utf8' : 'base64'),
@@ -122,9 +120,12 @@ export const createHandler =
   (webRoot: string, env: NodeJS.ProcessEnv = process.env) =>
   async (event: APIGatewayProxyEventV2): Promise<APIGatewayProxyStructuredResultV2> => {
     const method = event.requestContext.http.method
-    if (method !== 'GET' && method !== 'HEAD') return methodNotAllowed(env)
-    const response = await serve(webRoot, event.rawPath, env)
-    return method === 'HEAD' ? { ...response, body: '', isBase64Encoded: false } : response
+    const response =
+      method !== 'GET' && method !== 'HEAD'
+        ? methodNotAllowed
+        : await serve(webRoot, event.rawPath, env)
+    const withSecurity = { ...response, headers: { ...securityHeaders(env), ...response.headers } }
+    return method === 'HEAD' ? { ...withSecurity, body: '', isBase64Encoded: false } : withSecurity
   }
 
 export const handler = createHandler(fileURLToPath(new URL('./web', import.meta.url)))

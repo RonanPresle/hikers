@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { fetchAuthSession, signOut } from 'aws-amplify/auth'
+import { fetchAuthSession, signInWithRedirect, signOut } from 'aws-amplify/auth'
 import AuthGate from './components/AuthGate.tsx'
 import TrailList from './components/TrailList.tsx'
 import type { Trail } from './types/trail.ts'
@@ -41,6 +41,9 @@ function TrailsView() {
     }
   }, [])
 
+  const handleSignIn = () => {
+    void signInWithRedirect().catch(() => {})
+  }
   const handleSignOut = () => {
     void signOut().catch(() => {})
   }
@@ -51,6 +54,7 @@ function TrailsView() {
       {status === 'unauthorized' ? (
         <div role="alert">
           <p>Your session has expired. Please sign in again.</p>
+          <button type="button" onClick={handleSignIn}>Sign in again</button>
         </div>
       ) : status === 'forbidden' ? (
         <div role="alert">

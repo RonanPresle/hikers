@@ -101,3 +101,12 @@ test('shows session expired alert and hides trail table on 401 response', async 
   expect(alert).toHaveTextContent('Your session has expired. Please sign in again.')
   expect(screen.queryByRole('table')).not.toBeInTheDocument()
 })
+
+test('calls signInWithRedirect when clicking Sign in again in the 401 alert', async () => {
+  fetchMock.mockResolvedValue({ ok: false, status: 401, json: () => Promise.resolve({}) })
+  render(<App />)
+
+  const alert = await screen.findByRole('alert')
+  fireEvent.click(within(alert).getByRole('button', { name: 'Sign in again' }))
+  expect(authMocks.signInWithRedirect).toHaveBeenCalledTimes(1)
+})

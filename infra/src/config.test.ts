@@ -96,4 +96,12 @@ describe('loadConfig', () => {
     const dir = configDir({ 'config.json5': base, 'config.dev.json5': '{}' })
     expect(loadConfig('dev', dir).localCallbackUrls).toEqual([])
   })
+
+  it('throws when a localCallbackUrl is not a valid URL', () => {
+    const dir = configDir({
+      'config.json5': base,
+      'config.dev.json5': "{ localCallbackUrls: ['not-a-url'] }",
+    })
+    expect(() => loadConfig('dev', dir)).toThrow('Invalid config field "localCallbackUrls.0"')
+  })
 })

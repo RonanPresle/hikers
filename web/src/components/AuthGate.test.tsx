@@ -19,6 +19,7 @@ const mockSession = (tokens?: unknown) => {
   mocks.initAuth.mockResolvedValue({})
   mocks.fetchAuthSession.mockResolvedValue({ tokens })
   mocks.signInWithRedirect.mockReturnValue(new Promise(() => {}))
+  mocks.signOut.mockResolvedValue(undefined)
 }
 const mockSignedIn = (payload: Record<string, unknown> = { email: 'hiker@example.com' }) =>
   mockSession({ accessToken: {}, idToken: { payload } })
@@ -29,7 +30,6 @@ test('shows loading status while initializing auth', () => {
   expect(screen.getByRole('status')).toHaveTextContent('Loading…')
   expect(screen.queryByText('Protected')).not.toBeInTheDocument()
 })
-
 test('shows config error alert when initAuth fails', async () => {
   mocks.initAuth.mockRejectedValue(new Error('HTTP 500'))
   renderGate()
@@ -38,27 +38,30 @@ test('shows config error alert when initAuth fails', async () => {
   expect(mocks.fetchAuthSession).not.toHaveBeenCalled()
   expect(mocks.signInWithRedirect).not.toHaveBeenCalled()
 })
-
 test('renders user email and children when authenticated', async () => {
   mockSignedIn({ email: 'hiker@example.com' })
   renderGate()
   expect(await screen.findByText('Protected')).toBeInTheDocument()
   expect(screen.getByRole('banner')).toHaveTextContent('hiker@example.com')
 })
-
 test('falls back to cognito:username when idToken email is absent', async () => {
   mockSignedIn({ 'cognito:username': 'hiker1' })
   renderGate()
   expect(await screen.findByRole('banner')).toHaveTextContent('hiker1')
 })
-
 test('calls signOut when clicking Sign out', async () => {
   mockSignedIn()
   renderGate()
   fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }))
   expect(mocks.signOut).toHaveBeenCalledTimes(1)
 })
-
+test('shows alert when signOut rejects', async () => {
+  mockSignedIn()
+  mocks.signOut.mockRejectedValueOnce(new Error('Sign-out failed'))
+  renderGate()
+  fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('Sign-out failed')
+})
 test('redirects to sign in when unauthenticated', async () => {
   mockSession()
   renderGate()
@@ -66,7 +69,6 @@ test('redirects to sign in when unauthenticated', async () => {
   expect(screen.getByRole('status')).toHaveTextContent(/redirecting/i)
   expect(screen.queryByText('Protected')).not.toBeInTheDocument()
 })
-
 test('shows alert without auto-redirecting on OAuth error param', async () => {
   window.history.replaceState({}, '', '/?error=access_denied&error_description=User+denied')
   mockSession()
@@ -76,7 +78,6 @@ test('shows alert without auto-redirecting on OAuth error param', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
   expect(mocks.signInWithRedirect).toHaveBeenCalledTimes(1)
 })
-
 test('shows alert and Sign in button when signInWithRedirect rejects', async () => {
   mockSession()
   mocks.signInWithRedirect.mockRejectedValueOnce(new Error('Network error'))

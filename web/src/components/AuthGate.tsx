@@ -17,7 +17,9 @@ function AuthGate({ children }: { children: ReactNode }) {
     setState({ status: 'redirecting' })
     void signInWithRedirect().catch((e: unknown) => setState({ status: 'auth-error', message: toMessage(e) }))
   }
-
+  const handleSignOut = () => {
+    void signOut().catch((e: unknown) => setState({ status: 'auth-error', message: toMessage(e) }))
+  }
   useEffect(() => {
     let cancelled = false
     void (async () => {
@@ -49,28 +51,23 @@ function AuthGate({ children }: { children: ReactNode }) {
     })()
     return () => { cancelled = true }
   }, [])
-
   if (state.status === 'config-error') return <p role="alert">Failed to load authentication configuration.</p>
   if (state.status === 'redirecting') return <p role="status">Redirecting to sign in…</p>
-  if (state.status === 'auth-error') {
-    return (
-      <div role="alert">
-        <p>{state.message}</p>
-        <button type="button" onClick={handleSignIn}>Sign in</button>
-      </div>
-    )
-  }
-  if (state.status === 'authenticated') {
-    return (
-      <>
-        <header>
-          {state.email && <span>{state.email}</span>}
-          <button type="button" onClick={() => void signOut()}>Sign out</button>
-        </header>
-        {children}
-      </>
-    )
-  }
+  if (state.status === 'auth-error') return (
+    <div role="alert">
+      <p>{state.message}</p>
+      <button type="button" onClick={handleSignIn}>Sign in</button>
+    </div>
+  )
+  if (state.status === 'authenticated') return (
+    <>
+      <header>
+        {state.email && <span>{state.email}</span>}
+        <button type="button" onClick={handleSignOut}>Sign out</button>
+      </header>
+      {children}
+    </>
+  )
   return <p role="status">Loading…</p>
 }
 

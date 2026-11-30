@@ -76,6 +76,7 @@ export class HikersStack extends Stack {
       oAuth: {
         flows: { authorizationCodeGrant: true },
         scopes: [OAuthScope.OPENID, OAuthScope.EMAIL],
+        callbackUrls: [api.apiEndpoint, ...props.config.localCallbackUrls],
       },
       refreshTokenRotationGracePeriod: Duration.seconds(30),
     })

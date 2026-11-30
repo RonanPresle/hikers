@@ -301,4 +301,12 @@ describe('HikersStack', () => {
       AllowedOAuthScopes: ['openid', 'email'],
     })
   })
+
+  it('registers the API endpoint and localCallbackUrls as OAuth callback URLs', () => {
+    const t = template({ localCallbackUrls: ['http://localhost:5173'] })
+    const [apiId] = Object.keys(t.findResources('AWS::ApiGatewayV2::Api'))
+    t.hasResourceProperties('AWS::Cognito::UserPoolClient', {
+      CallbackURLs: [{ 'Fn::GetAtt': [apiId, 'ApiEndpoint'] }, 'http://localhost:5173'],
+    })
+  })
 })

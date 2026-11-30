@@ -41,12 +41,12 @@ const securityHeaders = (env: NodeJS.ProcessEnv): Record<string, string> => ({
   'content-security-policy': buildCsp(env),
 })
 
-const notFound: APIGatewayProxyStructuredResultV2 = {
+const notFound = (env: NodeJS.ProcessEnv): APIGatewayProxyStructuredResultV2 => ({
   statusCode: 404,
-  headers: { 'content-type': 'text/plain; charset=utf-8', ...NOSNIFF, ...NO_CACHE },
+  headers: { 'content-type': 'text/plain; charset=utf-8', ...securityHeaders(env), ...NO_CACHE },
   body: 'Not Found',
   isBase64Encoded: false,
-}
+})
 
 const NOT_FOUND_CODES = ['ENOENT', 'ENOTDIR', 'EISDIR']
 
@@ -96,14 +96,14 @@ const serve = async (
   env: NodeJS.ProcessEnv,
 ): Promise<APIGatewayProxyStructuredResultV2> => {
   const requestPath = decodePath(rawPath)
-  if (requestPath === null) return notFound
+  if (requestPath === null) return notFound(env)
   if (requestPath === '/auth-config.json') return authConfig(env)
   const relativePath = extname(requestPath) ? requestPath : 'index.html'
   const filePath = resolve(webRoot, `.${sep}${relativePath}`)
-  if (!filePath.startsWith(resolve(webRoot) + sep)) return notFound
+  if (!filePath.startsWith(resolve(webRoot) + sep)) return notFound(env)
   const type = contentType(extname(filePath)) || 'application/octet-stream'
   const content = await readFileOrNull(filePath)
-  if (!content) return notFound
+  if (!content) return notFound(env)
   const text = isText(type)
   const isAsset = relative(resolve(webRoot), filePath).startsWith(`assets${sep}`)
   return {

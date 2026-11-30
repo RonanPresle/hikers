@@ -43,12 +43,25 @@ const decodePath = (rawPath: string): string | null => {
   }
 }
 
+const authConfig = (env: NodeJS.ProcessEnv): APIGatewayProxyStructuredResultV2 => ({
+  statusCode: 200,
+  body: JSON.stringify({
+    userPoolId: env.COGNITO_USER_POOL_ID,
+    clientId: env.COGNITO_CLIENT_ID,
+    domain: env.COGNITO_DOMAIN,
+    region: env.COGNITO_REGION,
+  }),
+  isBase64Encoded: false,
+})
+
 const serve = async (
   webRoot: string,
   rawPath: string,
+  env: NodeJS.ProcessEnv,
 ): Promise<APIGatewayProxyStructuredResultV2> => {
   const requestPath = decodePath(rawPath)
   if (requestPath === null) return notFound
+  if (requestPath === '/auth-config.json') return authConfig(env)
   const relativePath = extname(requestPath) ? requestPath : 'index.html'
   const filePath = resolve(webRoot, `.${sep}${relativePath}`)
   if (!filePath.startsWith(resolve(webRoot) + sep)) return notFound
@@ -70,11 +83,11 @@ const serve = async (
 }
 
 export const createHandler =
-  (webRoot: string) =>
+  (webRoot: string, env: NodeJS.ProcessEnv = process.env) =>
   async (event: APIGatewayProxyEventV2): Promise<APIGatewayProxyStructuredResultV2> => {
     const method = event.requestContext.http.method
     if (method !== 'GET' && method !== 'HEAD') return methodNotAllowed
-    const response = await serve(webRoot, event.rawPath)
+    const response = await serve(webRoot, event.rawPath, env)
     return method === 'HEAD' ? { ...response, body: '', isBase64Encoded: false } : response
   }
 

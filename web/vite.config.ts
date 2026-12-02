@@ -9,7 +9,12 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [react()],
     server: proxyTarget
-      ? { proxy: { '/api': { target: proxyTarget, changeOrigin: true } } }
+      ? {
+          proxy: {
+            '/api': { target: proxyTarget, changeOrigin: true },
+            '/auth-config.json': { target: proxyTarget, changeOrigin: true },
+          },
+        }
       : {},
     test: {
       environment: 'jsdom',

@@ -29,3 +29,23 @@ export const resolveBaseUrl = (env: NodeJS.ProcessEnv): string => {
 
   return value
 }
+
+const E2E_EMAIL_ERROR =
+  'E2E_USER_EMAIL must be set (e.g. in environment or e2e/.env.local)'
+const E2E_PASSWORD_ERROR =
+  'E2E_USER_PASSWORD must be set (e.g. in environment or e2e/.env.local)'
+
+export type E2eCredentials = {
+  email: string
+  password: string
+}
+
+export const resolveE2eCredentials = (env: NodeJS.ProcessEnv): E2eCredentials => {
+  const email = env.E2E_USER_EMAIL?.trim()
+  if (!email) throw new Error(E2E_EMAIL_ERROR)
+
+  const password = env.E2E_USER_PASSWORD
+  if (!password) throw new Error(E2E_PASSWORD_ERROR)
+
+  return { email, password }
+}

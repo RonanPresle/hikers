@@ -38,15 +38,16 @@ The React + TypeScript app lives in `web/`.
 pnpm --filter web dev   # start the app locally
 ```
 
-The app fetches its data from `/api`. In dev, Vite proxies `/api` to a
-deployed stack: set its URL (the `AppUrl` stack output) in `web/.env.local`
-(gitignored):
+The app fetches its auth config from `/auth-config.json` and its data from
+`/api`. In dev, Vite proxies `/api` and `/auth-config.json` to a deployed
+stack so local dev signs in against that stack's Cognito client: set its URL
+(the `AppUrl` stack output) in `web/.env.local` (gitignored):
 
 ```sh
 VITE_API_PROXY_TARGET=https://<api-id>.execute-api.ca-central-1.amazonaws.com
 ```
 
-Without it, `/api` calls fail in dev.
+Without it, auth config loading and `/api` calls fail in dev.
 
 ## CI
 
@@ -70,11 +71,14 @@ Workflows assume `dev-hikers-github-diff` and `dev-hikers-github-deploy`
 trust only `rpsi-common` workflows via the repository's customized OIDC `sub`
 claim (`job_workflow_ref`); deploy also requires Environment `dev`.
 
-One-time setup of the Environment (no variables or secrets needed):
+One-time setup of the Environment:
 
 1. On GitHub, open **Settings → Environments → New environment**, name it `dev`.
 2. Under **Deployment branches and tags**, choose **Selected branches and
    tags** and add the branch `main`.
+3. Under **Environment secrets**, add `E2E_USER_EMAIL` (`<e2e-user-email>`)
+   and `E2E_USER_PASSWORD` (`<e2e-user-password>`) for the post-deploy E2E
+   user.
 
 ### Deploy to dev
 
@@ -82,9 +86,10 @@ One-time setup of the Environment (no variables or secrets needed):
 once (`.github/actions/ci` and `.github/actions/build`, uploading
 `infra/cdk.out`), writes `cdk diff` to the run summary, then deploys that
 exact artifact (`.github/actions/deploy`) to Environment `dev`. After deploy
-succeeds, `e2e-dev` runs the `e2e/` suite against the deployed `AppUrl` and
-uploads the Playwright report and traces on failure. Runs queue in trigger
-order and are never cancelled.
+succeeds, `e2e-dev` runs in Environment `dev` using the `E2E_USER_EMAIL` and
+`E2E_USER_PASSWORD` secrets against the deployed `AppUrl` and uploads the
+Playwright report and traces on failure. Runs queue in trigger order and are
+never cancelled.
 
 ## AWS setup
 
@@ -199,17 +204,22 @@ One-time browser install (add `--with-deps` on Linux for OS libraries):
 pnpm --filter e2e exec playwright install chromium
 ```
 
-Set the deployed `AppUrl` stack output for `rpesandbox` in `e2e/.env.local`
-(gitignored):
+Set the deployed `AppUrl` stack output for `rpesandbox` and the test user
+credentials in `e2e/.env.local` (gitignored):
 
 ```sh
 BASE_URL=https://<api-id>.execute-api.ca-central-1.amazonaws.com
+E2E_USER_EMAIL=<e2e-user-email>
+E2E_USER_PASSWORD=<e2e-user-password>
 ```
 
-Then run from the root (or pass `BASE_URL` inline):
+Then run from the root (or pass the variables inline):
 
 ```sh
 pnpm test:e2e
 # or
-BASE_URL=https://<api-id>.execute-api.ca-central-1.amazonaws.com pnpm --filter e2e test
+BASE_URL=https://<api-id>.execute-api.ca-central-1.amazonaws.com \
+  E2E_USER_EMAIL=<e2e-user-email> \
+  E2E_USER_PASSWORD=<e2e-user-password> \
+  pnpm --filter e2e test
 ```

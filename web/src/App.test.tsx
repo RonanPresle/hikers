@@ -1,5 +1,12 @@
-import { render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+
+const authMocks = vi.hoisted(() => ({
+  initAuth: vi.fn(), fetchAuthSession: vi.fn(), signInWithRedirect: vi.fn(), signOut: vi.fn(),
+}))
+vi.mock('./auth/config.ts', () => ({ initAuth: authMocks.initAuth }))
+vi.mock('aws-amplify/auth', () => authMocks)
+
 import App from './App.tsx'
 import type { Trail } from './types/trail.ts'
 
@@ -11,13 +18,23 @@ const apiTrails: Trail[] = [
 const fetchMock = vi.fn()
 
 beforeEach(() => {
-  fetchMock.mockResolvedValue({ json: () => Promise.resolve(apiTrails) })
+  authMocks.initAuth.mockResolvedValue({})
+  authMocks.fetchAuthSession.mockResolvedValue({
+    tokens: {
+      accessToken: { toString: () => 'test-access-token' },
+      idToken: { payload: { email: 'hiker@example.com' } },
+    },
+  })
+  authMocks.signInWithRedirect.mockResolvedValue(undefined)
+  authMocks.signOut.mockResolvedValue(undefined)
+  fetchMock.mockResolvedValue({ ok: true, status: 200, json: () => Promise.resolve(apiTrails) })
   vi.stubGlobal('fetch', fetchMock)
 })
 
 afterEach(() => {
+  cleanup()
   vi.unstubAllGlobals()
-  fetchMock.mockReset()
+  vi.clearAllMocks()
 })
 
 test('renders the Hikers heading', async () => {
@@ -28,19 +45,86 @@ test('renders the Hikers heading', async () => {
   ).toBeInTheDocument()
 })
 
-test('fetches the trails from /api/trails', () => {
+test('fetches trails from /api/trails with Bearer access token', async () => {
   render(<App />)
 
-  expect(fetchMock).toHaveBeenCalledWith('/api/trails')
+  await waitFor(() =>
+    expect(fetchMock).toHaveBeenCalledWith('/api/trails', {
+      headers: { Authorization: 'Bearer test-access-token' },
+    }),
+  )
 })
 
 test('renders every trail from the api response in the table', async () => {
   const { container } = render(<App />)
 
-  const table = within(container).getByRole('table')
+  const table = await within(container).findByRole('table')
   for (const trail of apiTrails) {
     expect(
       await within(table).findByRole('cell', { name: trail.name }),
     ).toBeInTheDocument()
   }
+})
+
+test('does not fetch /api/trails while unauthenticated', async () => {
+  authMocks.fetchAuthSession.mockResolvedValue({ tokens: undefined })
+  authMocks.signInWithRedirect.mockReturnValue(new Promise(() => {}))
+  render(<App />)
+
+  await waitFor(() => expect(authMocks.signInWithRedirect).toHaveBeenCalledTimes(1))
+  expect(fetchMock).not.toHaveBeenCalled()
+})
+
+test('shows forbidden alert and hides trail table on 403 response', async () => {
+  fetchMock.mockResolvedValue({ ok: false, status: 403, json: () => Promise.resolve({}) })
+  render(<App />)
+
+  const alert = await screen.findByRole('alert')
+  expect(alert).toHaveTextContent('You do not have access to Hikers')
+  expect(screen.queryByRole('table')).not.toBeInTheDocument()
+})
+
+test('calls signOut when clicking Sign out in the 403 alert', async () => {
+  fetchMock.mockResolvedValue({ ok: false, status: 403, json: () => Promise.resolve({}) })
+  render(<App />)
+
+  const alert = await screen.findByRole('alert')
+  fireEvent.click(within(alert).getByRole('button', { name: 'Sign out' }))
+  expect(authMocks.signOut).toHaveBeenCalledTimes(1)
+})
+
+test('shows session expired alert and hides trail table on 401 response', async () => {
+  fetchMock.mockResolvedValue({ ok: false, status: 401, json: () => Promise.resolve({}) })
+  render(<App />)
+
+  const alert = await screen.findByRole('alert')
+  expect(alert).toHaveTextContent('Your session has expired. Please sign in again.')
+  expect(screen.queryByRole('table')).not.toBeInTheDocument()
+})
+
+test('calls signInWithRedirect when clicking Sign in again in the 401 alert', async () => {
+  fetchMock.mockResolvedValue({ ok: false, status: 401, json: () => Promise.resolve({}) })
+  render(<App />)
+
+  const alert = await screen.findByRole('alert')
+  fireEvent.click(within(alert).getByRole('button', { name: 'Sign in again' }))
+  expect(authMocks.signInWithRedirect).toHaveBeenCalledWith({ options: { prompt: 'LOGIN' } })
+})
+
+test('prompts to sign in again without calling fetch when access token is missing', async () => {
+  authMocks.fetchAuthSession
+    .mockResolvedValueOnce({
+      tokens: {
+        accessToken: { toString: () => 'test-access-token' },
+        idToken: { payload: { email: 'hiker@example.com' } },
+      },
+    })
+    .mockResolvedValueOnce({ tokens: undefined })
+  render(<App />)
+
+  const alert = await screen.findByRole('alert')
+  expect(alert).toHaveTextContent('Your session has expired. Please sign in again.')
+  expect(within(alert).getByRole('button', { name: 'Sign in again' })).toBeInTheDocument()
+  expect(screen.queryByRole('table')).not.toBeInTheDocument()
+  expect(fetchMock).not.toHaveBeenCalled()
 })

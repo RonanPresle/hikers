@@ -1,22 +1,79 @@
 import { useEffect, useState } from 'react'
+import { fetchAuthSession, signInWithRedirect, signOut } from 'aws-amplify/auth'
+import AuthGate from './components/AuthGate.tsx'
 import TrailList from './components/TrailList.tsx'
 import type { Trail } from './types/trail.ts'
 
-function App() {
+type TrailsStatus = 'ok' | 'unauthorized' | 'forbidden'
+
+function TrailsView() {
   const [trails, setTrails] = useState<Trail[]>([])
+  const [status, setStatus] = useState<TrailsStatus>('ok')
 
   useEffect(() => {
-    void fetch('/api/trails')
-      .then((response) => response.json() as Promise<Trail[]>)
-      .then(setTrails)
+    let cancelled = false
+    void (async () => {
+      try {
+        const { tokens } = await fetchAuthSession()
+        if (cancelled) return
+        const accessToken = tokens?.accessToken?.toString()
+        if (!accessToken) {
+          setStatus('unauthorized')
+          return
+        }
+        const response = await fetch('/api/trails', {
+          headers: { Authorization: `Bearer ${accessToken}` },
+        })
+        if (cancelled) return
+        if (response.status === 401) {
+          setStatus('unauthorized')
+          return
+        }
+        if (response.status === 403) {
+          setStatus('forbidden')
+          return
+        }
+        if (!response.ok) return
+        const data = (await response.json()) as Trail[]
+        if (!cancelled) setTrails(data)
+      } catch {
+        return
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
   }, [])
+
+  const handleSignIn = () => {
+    void signInWithRedirect({ options: { prompt: 'LOGIN' } }).catch(() => {})
+  }
+  const handleSignOut = () => {
+    void signOut().catch(() => {})
+  }
 
   return (
     <main>
       <h1>Hikers</h1>
-      <TrailList trails={trails} />
+      {status === 'unauthorized' ? (
+        <div role="alert">
+          <p>Your session has expired. Please sign in again.</p>
+          <button type="button" onClick={handleSignIn}>Sign in again</button>
+        </div>
+      ) : status === 'forbidden' ? (
+        <div role="alert">
+          <p>You do not have access to Hikers</p>
+          <button type="button" onClick={handleSignOut}>Sign out</button>
+        </div>
+      ) : (
+        <TrailList trails={trails} />
+      )}
     </main>
   )
+}
+
+function App() {
+  return <AuthGate><TrailsView /></AuthGate>
 }
 
 export default App

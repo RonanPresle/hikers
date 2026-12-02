@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { App } from 'aws-cdk-lib'
-import { Template } from 'aws-cdk-lib/assertions'
+import { Match, Template } from 'aws-cdk-lib/assertions'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { HikersConfig } from './types/config.ts'
 import { HikersStack } from './hikers-stack.ts'
@@ -12,6 +12,8 @@ const config: HikersConfig = {
   app: 'hikers',
   account: '111111111111',
   region: 'ca-central-1',
+  authEnv: 'dev',
+  localCallbackUrls: [],
 }
 
 // Same feature flags as `cdk synth`, so tests see the real behavior.
@@ -28,14 +30,14 @@ afterAll(() => {
   rmSync(webAssetPath, { recursive: true, force: true })
 })
 
-function createStack(): HikersStack {
+function createStack(overrides: Partial<HikersConfig> = {}): HikersStack {
   // Skip asset bundling: unit tests check the template, not the bundle.
   const app = new App({ context: { ...context, 'aws:cdk:bundling-stacks': [] } })
-  return new HikersStack(app, 'Test', { config, webAssetPath })
+  return new HikersStack(app, 'Test', { config: { ...config, ...overrides }, webAssetPath })
 }
 
-function template(): Template {
-  return Template.fromStack(createStack())
+function template(overrides: Partial<HikersConfig> = {}): Template {
+  return Template.fromStack(createStack(overrides))
 }
 
 function stackTags(): Record<string, string> {
@@ -57,6 +59,12 @@ function integrationId(t: Template, fnName: string): string {
     }),
   )
   if (!id) throw new Error(`No integration for Lambda function ${fnName}`)
+  return id
+}
+
+function parameterId(t: Template, defaultValue: string): string {
+  const [id] = Object.keys(t.findParameters('*', { Default: defaultValue }))
+  if (!id) throw new Error(`No parameter with default ${defaultValue}`)
   return id
 }
 
@@ -237,6 +245,210 @@ describe('HikersStack', () => {
         { Key: 'app', Value: 'hikers' },
         { Key: 'env', Value: 'dev' },
       ],
+    })
+  })
+
+  it('reads the shared user pool id from SSM using authEnv', () => {
+    template({ authEnv: 'rpesandbox' }).hasParameter('*', {
+      Type: 'AWS::SSM::Parameter::Value<String>',
+      Default: '/rpesandbox/shared/auth/user-pool-id',
+    })
+  })
+
+  it('reads the shared Cognito domain from SSM using authEnv', () => {
+    template({ authEnv: 'rpesandbox' }).hasParameter('*', {
+      Type: 'AWS::SSM::Parameter::Value<String>',
+      Default: '/rpesandbox/shared/auth/domain',
+    })
+  })
+
+  it('creates a web app client named <env>-hikers-web-client on the shared user pool', () => {
+    const t = template()
+    t.hasResourceProperties('AWS::Cognito::UserPoolClient', {
+      ClientName: 'dev-hikers-web-client',
+      UserPoolId: { Ref: parameterId(t, '/dev/shared/auth/user-pool-id') },
+      SupportedIdentityProviders: ['COGNITO'],
+    })
+  })
+
+  it('creates the web app client without a client secret', () => {
+    template().hasResourceProperties('AWS::Cognito::UserPoolClient', {
+      GenerateSecret: false,
+    })
+  })
+
+  it('enables USER_SRP auth flow on the web app client', () => {
+    template().hasResourceProperties('AWS::Cognito::UserPoolClient', {
+      ExplicitAuthFlows: Match.arrayWith(['ALLOW_USER_SRP_AUTH']),
+    })
+  })
+
+  it('enables refresh token rotation with a 30s grace period and omits legacy refresh flow', () => {
+    template().hasResourceProperties('AWS::Cognito::UserPoolClient', {
+      ExplicitAuthFlows: ['ALLOW_USER_SRP_AUTH'],
+      RefreshTokenRotation: { Feature: 'ENABLED', RetryGracePeriodSeconds: 30 },
+    })
+  })
+
+  it('allows only OAuth authorization code grant on the web app client', () => {
+    template().hasResourceProperties('AWS::Cognito::UserPoolClient', {
+      AllowedOAuthFlowsUserPoolClient: true,
+      AllowedOAuthFlows: ['code'],
+    })
+  })
+
+  it('requests only openid and email OAuth scopes on the web app client', () => {
+    template().hasResourceProperties('AWS::Cognito::UserPoolClient', {
+      AllowedOAuthScopes: ['openid', 'email'],
+    })
+  })
+
+  it('registers the API endpoint and localCallbackUrls as OAuth callback URLs', () => {
+    const t = template({ localCallbackUrls: ['http://localhost:5173'] })
+    const [apiId] = Object.keys(t.findResources('AWS::ApiGatewayV2::Api'))
+    t.hasResourceProperties('AWS::Cognito::UserPoolClient', {
+      CallbackURLs: [{ 'Fn::GetAtt': [apiId, 'ApiEndpoint'] }, 'http://localhost:5173'],
+    })
+  })
+
+  it('registers the API endpoint and localCallbackUrls as OAuth logout URLs', () => {
+    const t = template({ localCallbackUrls: ['http://localhost:5173'] })
+    const [apiId] = Object.keys(t.findResources('AWS::ApiGatewayV2::Api'))
+    t.hasResourceProperties('AWS::Cognito::UserPoolClient', {
+      LogoutURLs: [{ 'Fn::GetAtt': [apiId, 'ApiEndpoint'] }, 'http://localhost:5173'],
+    })
+  })
+
+  it('sets access token validity to 15 minutes', () => {
+    template().hasResourceProperties('AWS::Cognito::UserPoolClient', {
+      AccessTokenValidity: 15,
+      TokenValidityUnits: { AccessToken: 'minutes' },
+    })
+  })
+
+  it('sets ID token validity to 15 minutes', () => {
+    template().hasResourceProperties('AWS::Cognito::UserPoolClient', {
+      IdTokenValidity: 15,
+      TokenValidityUnits: { IdToken: 'minutes' },
+    })
+  })
+
+  it('sets refresh token validity to 7 days', () => {
+    template().hasResourceProperties('AWS::Cognito::UserPoolClient', {
+      RefreshTokenValidity: 10080,
+      TokenValidityUnits: { RefreshToken: 'minutes' },
+    })
+  })
+
+  it('enables token revocation on the web app client', () => {
+    template().hasResourceProperties('AWS::Cognito::UserPoolClient', {
+      EnableTokenRevocation: true,
+    })
+  })
+
+  it('prevents user existence errors on the web app client', () => {
+    template().hasResourceProperties('AWS::Cognito::UserPoolClient', {
+      PreventUserExistenceErrors: 'ENABLED',
+    })
+  })
+
+  it('creates Managed Login branding with Cognito defaults for the web app client', () => {
+    const t = template()
+    const [clientId] = Object.keys(t.findResources('AWS::Cognito::UserPoolClient'))
+    t.hasResourceProperties('AWS::Cognito::ManagedLoginBranding', {
+      UseCognitoProvidedValues: true,
+      UserPoolId: { Ref: parameterId(t, '/dev/shared/auth/user-pool-id') },
+      ClientId: { Ref: clientId },
+    })
+  })
+
+  it('creates a JWT authorizer for the shared Cognito user pool and web app client', () => {
+    const t = template()
+    const [apiId] = Object.keys(t.findResources('AWS::ApiGatewayV2::Api'))
+    const [clientId] = Object.keys(t.findResources('AWS::Cognito::UserPoolClient'))
+    t.hasResourceProperties('AWS::ApiGatewayV2::Authorizer', {
+      ApiId: { Ref: apiId },
+      AuthorizerType: 'JWT',
+      IdentitySource: ['$request.header.Authorization'],
+      JwtConfiguration: {
+        Issuer: {
+          'Fn::Join': [
+            '',
+            [
+              'https://cognito-idp.ca-central-1.amazonaws.com/',
+              { Ref: parameterId(t, '/dev/shared/auth/user-pool-id') },
+            ],
+          ],
+        },
+        Audience: [{ Ref: clientId }],
+      },
+    })
+  })
+
+  it('attaches the JWT authorizer to GET /api/trails', () => {
+    const t = template()
+    const [authorizerId] = Object.keys(t.findResources('AWS::ApiGatewayV2::Authorizer'))
+    expect(authorizerId).toBeDefined()
+    t.hasResourceProperties('AWS::ApiGatewayV2::Route', {
+      RouteKey: 'GET /api/trails',
+      AuthorizationType: 'JWT',
+      AuthorizerId: { Ref: authorizerId },
+    })
+  })
+
+  it('leaves the $default route unauthenticated', () => {
+    template().hasResourceProperties('AWS::ApiGatewayV2::Route', {
+      RouteKey: '$default',
+      AuthorizationType: 'NONE',
+      AuthorizerId: Match.absent(),
+    })
+  })
+
+  it('passes COGNITO_USER_POOL_ID to the web function', () => {
+    const t = template()
+    t.hasResourceProperties('AWS::Lambda::Function', {
+      FunctionName: 'dev-hikers-web',
+      Environment: {
+        Variables: {
+          COGNITO_USER_POOL_ID: { Ref: parameterId(t, '/dev/shared/auth/user-pool-id') },
+        },
+      },
+    })
+  })
+
+  it('passes COGNITO_CLIENT_ID to the web function', () => {
+    const t = template()
+    const [clientId] = Object.keys(t.findResources('AWS::Cognito::UserPoolClient'))
+    t.hasResourceProperties('AWS::Lambda::Function', {
+      FunctionName: 'dev-hikers-web',
+      Environment: {
+        Variables: {
+          COGNITO_CLIENT_ID: { Ref: clientId },
+        },
+      },
+    })
+  })
+
+  it('passes COGNITO_DOMAIN to the web function', () => {
+    const t = template()
+    t.hasResourceProperties('AWS::Lambda::Function', {
+      FunctionName: 'dev-hikers-web',
+      Environment: {
+        Variables: {
+          COGNITO_DOMAIN: { Ref: parameterId(t, '/dev/shared/auth/domain') },
+        },
+      },
+    })
+  })
+
+  it('passes COGNITO_REGION to the web function', () => {
+    template().hasResourceProperties('AWS::Lambda::Function', {
+      FunctionName: 'dev-hikers-web',
+      Environment: {
+        Variables: {
+          COGNITO_REGION: 'ca-central-1',
+        },
+      },
     })
   })
 })

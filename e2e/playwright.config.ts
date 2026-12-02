@@ -1,8 +1,9 @@
 import { defineConfig, devices } from '@playwright/test'
-import { loadLocalEnv, resolveBaseUrl } from './src/config.ts'
+import { loadLocalEnv, resolveBaseUrl, resolveE2eCredentials } from './src/config.ts'
 
 loadLocalEnv(new URL('.env.local', import.meta.url))
 const baseURL = resolveBaseUrl(process.env)
+resolveE2eCredentials(process.env)
 
 export default defineConfig({
   testDir: './tests',

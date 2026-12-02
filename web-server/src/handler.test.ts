@@ -11,8 +11,23 @@ const webRoot = fileURLToPath(new URL('./__fixtures__/web', import.meta.url))
 const handler = createHandler(webRoot)
 const indexHtml = readFileSync(`${webRoot}/index.html`, 'utf8')
 
-const request = (rawPath: string, method = 'GET') =>
-  handler({
+const authEnv: NodeJS.ProcessEnv = {
+  COGNITO_USER_POOL_ID: 'ca-central-1_abc123',
+  COGNITO_CLIENT_ID: 'client-123',
+  COGNITO_DOMAIN: 'auth.example.com',
+  COGNITO_REGION: 'ca-central-1',
+}
+
+const authSecurityHeaders = {
+  'x-content-type-options': 'nosniff',
+  'x-frame-options': 'DENY',
+  'referrer-policy': 'no-referrer',
+  'content-security-policy':
+    "default-src 'self'; script-src 'self'; connect-src 'self' https://auth.example.com https://cognito-idp.ca-central-1.amazonaws.com; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+}
+
+const request = (rawPath: string, method = 'GET', env?: NodeJS.ProcessEnv) =>
+  (env ? createHandler(webRoot, env) : handler)({
     rawPath,
     requestContext: { http: { method } },
   } as APIGatewayProxyEventV2)
@@ -134,5 +149,148 @@ describe('handler', () => {
   it('sets no-cache cache-control on 405', async () => {
     const response = await request('/', 'POST')
     expect(response.headers?.['cache-control']).toBe('no-cache')
+  })
+  it('returns auth config JSON for GET /auth-config.json', async () => {
+    const response = await request('/auth-config.json', 'GET', authEnv)
+    expect(response).toMatchObject({
+      statusCode: 200,
+      body: JSON.stringify({
+        userPoolId: 'ca-central-1_abc123',
+        clientId: 'client-123',
+        domain: 'auth.example.com',
+        region: 'ca-central-1',
+      }),
+      isBase64Encoded: false,
+    })
+  })
+  it('sets json, no-cache, and security headers on /auth-config.json', async () => {
+    const response = await request('/auth-config.json', 'GET', authEnv)
+    expect(response.headers).toEqual({
+      'content-type': 'application/json',
+      'cache-control': 'no-cache',
+      ...authSecurityHeaders,
+    })
+  })
+  it.each([
+    [
+      'COGNITO_USER_POOL_ID',
+      "default-src 'self'; script-src 'self'; connect-src 'self' https://auth.example.com https://cognito-idp.ca-central-1.amazonaws.com; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    ],
+    [
+      'COGNITO_CLIENT_ID',
+      "default-src 'self'; script-src 'self'; connect-src 'self' https://auth.example.com https://cognito-idp.ca-central-1.amazonaws.com; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    ],
+    [
+      'COGNITO_DOMAIN',
+      "default-src 'self'; script-src 'self'; connect-src 'self' https://cognito-idp.ca-central-1.amazonaws.com; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    ],
+    [
+      'COGNITO_REGION',
+      "default-src 'self'; script-src 'self'; connect-src 'self' https://auth.example.com; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    ],
+  ] as const)('returns 500 JSON error when %s is missing', async (key, expectedCsp) => {
+    const env = { ...authEnv }
+    delete env[key]
+    const response = await request('/auth-config.json', 'GET', env)
+    expect(response).toEqual({
+      statusCode: 500,
+      headers: {
+        'content-type': 'application/json',
+        'cache-control': 'no-cache',
+        'x-content-type-options': 'nosniff',
+        'x-frame-options': 'DENY',
+        'referrer-policy': 'no-referrer',
+        'content-security-policy': expectedCsp,
+      },
+      body: JSON.stringify({ error: 'Auth configuration is incomplete' }),
+      isBase64Encoded: false,
+    })
+  })
+  it('returns 500 when an auth config env var is blank', async () => {
+    const response = await request('/auth-config.json', 'GET', {
+      ...authEnv,
+      COGNITO_DOMAIN: '   ',
+    })
+    expect(response.statusCode).toBe(500)
+  })
+  it('trims surrounding whitespace from auth config values', async () => {
+    const response = await request('/auth-config.json', 'GET', {
+      COGNITO_USER_POOL_ID: ' ca-central-1_abc123 ',
+      COGNITO_CLIENT_ID: '\tclient-123\n',
+      COGNITO_DOMAIN: ' auth.example.com ',
+      COGNITO_REGION: ' ca-central-1 ',
+    })
+    expect(JSON.parse(response.body!)).toEqual({
+      userPoolId: 'ca-central-1_abc123',
+      clientId: 'client-123',
+      domain: 'auth.example.com',
+      region: 'ca-central-1',
+    })
+  })
+  it('returns an empty body with headers for HEAD /auth-config.json', async () => {
+    const response = await request('/auth-config.json', 'HEAD', authEnv)
+    expect(response).toEqual({
+      statusCode: 200,
+      headers: {
+        'content-type': 'application/json',
+        'cache-control': 'no-cache',
+        ...authSecurityHeaders,
+      },
+      body: '',
+      isBase64Encoded: false,
+    })
+  })
+  it('sets x-frame-options to DENY on HTML responses', async () => {
+    const response = await request('/')
+    expect(response.headers?.['x-frame-options']).toBe('DENY')
+  })
+  it('sets referrer-policy to no-referrer on HTML responses', async () => {
+    const response = await request('/')
+    expect(response.headers?.['referrer-policy']).toBe('no-referrer')
+  })
+  it('sets baseline content-security-policy when Cognito env vars are absent', async () => {
+    const response = await request('/', 'GET', {})
+    expect(response.headers?.['content-security-policy']).toBe(
+      "default-src 'self'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    )
+  })
+  it('includes COGNITO_DOMAIN in connect-src', async () => {
+    const response = await request('/', 'GET', { COGNITO_DOMAIN: 'auth.example.com' })
+    expect(response.headers?.['content-security-policy']).toBe(
+      "default-src 'self'; script-src 'self'; connect-src 'self' https://auth.example.com; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    )
+  })
+  it('does not double-prefix COGNITO_DOMAIN starting with https://', async () => {
+    const response = await request('/', 'GET', { COGNITO_DOMAIN: 'https://auth.example.com' })
+    expect(response.headers?.['content-security-policy']).toBe(
+      "default-src 'self'; script-src 'self'; connect-src 'self' https://auth.example.com; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    )
+  })
+  it('includes COGNITO_REGION endpoint in connect-src', async () => {
+    const response = await request('/', 'GET', { COGNITO_REGION: 'ca-central-1' })
+    expect(response.headers?.['content-security-policy']).toBe(
+      "default-src 'self'; script-src 'self'; connect-src 'self' https://cognito-idp.ca-central-1.amazonaws.com; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    )
+  })
+  it('trims whitespace and omits blank Cognito env vars from connect-src', async () => {
+    const response = await request('/', 'GET', {
+      COGNITO_DOMAIN: '   ',
+      COGNITO_REGION: ' ca-central-1 ',
+    })
+    expect(response.headers?.['content-security-policy']).toBe(
+      "default-src 'self'; script-src 'self'; connect-src 'self' https://cognito-idp.ca-central-1.amazonaws.com; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    )
+  })
+  it('sets security headers on static assets', async () => {
+    const response = await request('/assets/app.js', 'GET', authEnv)
+    expect(response.headers).toMatchObject(authSecurityHeaders)
+  })
+  it('sets security headers on 404 responses', async () => {
+    const response = await request('/assets/x.js', 'GET', authEnv)
+    expect(response.headers).toMatchObject(authSecurityHeaders)
+  })
+  it('sets security headers on 405 responses', async () => {
+    const response = await request('/', 'POST', authEnv)
+    expect(response.headers).toMatchObject(authSecurityHeaders)
   })
 })

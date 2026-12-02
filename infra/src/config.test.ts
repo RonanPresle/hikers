@@ -76,4 +76,90 @@ describe('loadConfig', () => {
     const config = loadConfig('dev', fileURLToPath(new URL('../config', import.meta.url)))
     expect(config).toMatchObject({ app: 'hikers', region: 'ca-central-1' })
   })
+
+  it('defaults authEnv to dev when omitted', () => {
+    const dir = configDir({ 'config.json5': base, 'config.dev.json5': '{}' })
+    expect(loadConfig('dev', dir).authEnv).toBe('dev')
+  })
+
+  it('accepts another allowed environment for authEnv', () => {
+    const dir = configDir({ 'config.json5': base, 'config.dev.json5': "{ authEnv: 'rpesandbox' }" })
+    expect(loadConfig('dev', dir).authEnv).toBe('rpesandbox')
+  })
+
+  it('throws when authEnv is not an allowed environment', () => {
+    const dir = configDir({ 'config.json5': base, 'config.dev.json5': "{ authEnv: 'prod' }" })
+    expect(() => loadConfig('dev', dir)).toThrow('Invalid config field "authEnv"')
+  })
+
+  it('defaults localCallbackUrls to an empty array when omitted', () => {
+    const dir = configDir({ 'config.json5': base, 'config.dev.json5': '{}' })
+    expect(loadConfig('dev', dir).localCallbackUrls).toEqual([])
+  })
+
+  it('throws when a localCallbackUrl is not a valid URL', () => {
+    const dir = configDir({
+      'config.json5': base,
+      'config.dev.json5': "{ localCallbackUrls: ['not-a-url'] }",
+    })
+    expect(() => loadConfig('dev', dir)).toThrow('Invalid config field "localCallbackUrls.0"')
+  })
+
+  it('throws when a localCallbackUrl uses an unsafe scheme', () => {
+    const dir = configDir({
+      'config.json5': base,
+      'config.dev.json5': "{ localCallbackUrls: ['javascript:alert(1)'] }",
+    })
+    expect(() => loadConfig('dev', dir)).toThrow('Invalid config field "localCallbackUrls.0"')
+  })
+
+  it('accepts an https URL in localCallbackUrls', () => {
+    const dir = configDir({
+      'config.json5': base,
+      'config.dev.json5': "{ localCallbackUrls: ['https://example.com/callback'] }",
+    })
+    expect(loadConfig('dev', dir).localCallbackUrls).toEqual(['https://example.com/callback'])
+  })
+
+  it('throws when a localCallbackUrl uses http for a non-loopback host', () => {
+    const dir = configDir({
+      'config.json5': base,
+      'config.dev.json5': "{ localCallbackUrls: ['http://example.com'] }",
+    })
+    expect(() => loadConfig('dev', dir)).toThrow('Invalid config field "localCallbackUrls.0"')
+  })
+
+  it('accepts an http localhost URL in localCallbackUrls', () => {
+    const dir = configDir({
+      'config.json5': base,
+      'config.dev.json5': "{ localCallbackUrls: ['http://localhost:5173'] }",
+    })
+    expect(loadConfig('dev', dir).localCallbackUrls).toEqual(['http://localhost:5173'])
+  })
+
+  it('accepts an http 127.0.0.1 URL in localCallbackUrls', () => {
+    const dir = configDir({
+      'config.json5': base,
+      'config.dev.json5': "{ localCallbackUrls: ['http://127.0.0.1:5173'] }",
+    })
+    expect(loadConfig('dev', dir).localCallbackUrls).toEqual(['http://127.0.0.1:5173'])
+  })
+
+  it('accepts an http [::1] URL in localCallbackUrls', () => {
+    const dir = configDir({
+      'config.json5': base,
+      'config.dev.json5': "{ localCallbackUrls: ['http://[::1]:5173'] }",
+    })
+    expect(loadConfig('dev', dir).localCallbackUrls).toEqual(['http://[::1]:5173'])
+  })
+
+  it('loads localhost callback URL in the real dev config', () => {
+    const config = loadConfig('dev', fileURLToPath(new URL('../config', import.meta.url)))
+    expect(config.localCallbackUrls).toEqual(['http://localhost:5173'])
+  })
+
+  it('loads localhost callback URL in the real rpesandbox config', () => {
+    const config = loadConfig('rpesandbox', fileURLToPath(new URL('../config', import.meta.url)))
+    expect(config.localCallbackUrls).toEqual(['http://localhost:5173'])
+  })
 })

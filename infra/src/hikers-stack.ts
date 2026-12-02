@@ -1,11 +1,19 @@
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { CfnOutput, Stack, Tags, type StackProps } from 'aws-cdk-lib'
+import { CfnOutput, Duration, Stack, Tags, type StackProps } from 'aws-cdk-lib'
 import { HttpApi, HttpMethod, HttpStage } from 'aws-cdk-lib/aws-apigatewayv2'
 import { Architecture, Runtime } from 'aws-cdk-lib/aws-lambda'
 import { LogGroup, RetentionDays } from 'aws-cdk-lib/aws-logs'
 import { type BundlingOptions, NodejsFunction, OutputFormat } from 'aws-cdk-lib/aws-lambda-nodejs'
 import { HttpLambdaIntegration } from 'aws-cdk-lib/aws-apigatewayv2-integrations'
+import { HttpJwtAuthorizer } from 'aws-cdk-lib/aws-apigatewayv2-authorizers'
+import {
+  CfnManagedLoginBranding,
+  OAuthScope,
+  UserPool,
+  UserPoolClientIdentityProvider,
+} from 'aws-cdk-lib/aws-cognito'
+import { StringParameter } from 'aws-cdk-lib/aws-ssm'
 import type { Construct } from 'constructs'
 import type { HikersConfig } from './types/config.ts'
 import { REQUIRE_BANNER, webCommandHooks } from './web-bundling.ts'
@@ -43,12 +51,6 @@ export class HikersStack extends Stack {
       defaultIntegration: new HttpLambdaIntegration('WebIntegration', webFunction),
       createDefaultStage: false,
     })
-    // More specific than $default, so API calls never reach the web function.
-    api.addRoutes({
-      path: '/api/trails',
-      methods: [HttpMethod.GET],
-      integration: new HttpLambdaIntegration('GetTrailsIntegration', getTrailsFunction),
-    })
     // Public and uncached: cap the request rate to bound Lambda cost.
     new HttpStage(this, 'DefaultStage', {
       httpApi: api,
@@ -57,6 +59,58 @@ export class HikersStack extends Stack {
       throttle: { rateLimit: 50, burstLimit: 100 },
     })
     new CfnOutput(this, 'AppUrl', { value: api.apiEndpoint })
+    const userPoolId = StringParameter.valueForStringParameter(
+      this,
+      `/${props.config.authEnv}/shared/auth/user-pool-id`,
+    )
+    const cognitoDomain = StringParameter.valueForStringParameter(
+      this,
+      `/${props.config.authEnv}/shared/auth/domain`,
+    )
+    const userPool = UserPool.fromUserPoolId(this, 'SharedUserPool', userPoolId)
+    const callbackUrls = [api.apiEndpoint, ...props.config.localCallbackUrls]
+    const userPoolClient = userPool.addClient('WebClient', {
+      userPoolClientName: resourceName(props.config, 'web-client'),
+      generateSecret: false,
+      authFlows: { userSrp: true },
+      oAuth: {
+        flows: { authorizationCodeGrant: true },
+        scopes: [OAuthScope.OPENID, OAuthScope.EMAIL],
+        callbackUrls,
+        logoutUrls: callbackUrls,
+      },
+      supportedIdentityProviders: [UserPoolClientIdentityProvider.COGNITO],
+      accessTokenValidity: Duration.minutes(15),
+      idTokenValidity: Duration.minutes(15),
+      refreshTokenValidity: Duration.days(7),
+      enableTokenRevocation: true,
+      refreshTokenRotationGracePeriod: Duration.seconds(30),
+      preventUserExistenceErrors: true,
+    })
+    new CfnManagedLoginBranding(this, 'WebClientBranding', {
+      useCognitoProvidedValues: true,
+      userPoolId,
+      clientId: userPoolClient.userPoolClientId,
+    })
+    webFunction.addEnvironment('COGNITO_USER_POOL_ID', userPoolId)
+    webFunction.addEnvironment('COGNITO_CLIENT_ID', userPoolClient.userPoolClientId)
+    webFunction.addEnvironment('COGNITO_DOMAIN', cognitoDomain)
+    webFunction.addEnvironment('COGNITO_REGION', this.region)
+    const authorizer = new HttpJwtAuthorizer(
+      'CognitoAuthorizer',
+      `https://cognito-idp.${this.region}.amazonaws.com/${userPoolId}`,
+      {
+        jwtAudience: [userPoolClient.userPoolClientId],
+        identitySource: ['$request.header.Authorization'],
+      },
+    )
+    // More specific than $default, so API calls never reach the web function.
+    api.addRoutes({
+      path: '/api/trails',
+      methods: [HttpMethod.GET],
+      integration: new HttpLambdaIntegration('GetTrailsIntegration', getTrailsFunction),
+      authorizer,
+    })
   }
 
   /** Creates a `<env>-hikers-<purpose>` function with a one-month log group. */

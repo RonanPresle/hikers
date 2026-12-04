@@ -509,4 +509,17 @@ describe('HikersStack', () => {
       Environment: { Variables: { TABLE_NAME: { Ref: tableId } } },
     })
   })
+
+  it('wires GET /api/parks to the get-parks integration with the JWT authorizer', () => {
+    const t = template()
+    const [authorizerId] = Object.keys(t.findResources('AWS::ApiGatewayV2::Authorizer'))
+    t.hasResourceProperties('AWS::ApiGatewayV2::Route', {
+      RouteKey: 'GET /api/parks',
+      AuthorizationType: 'JWT',
+      AuthorizerId: { Ref: authorizerId },
+      Target: {
+        'Fn::Join': ['', ['integrations/', { Ref: integrationId(t, 'dev-hikers-get-parks') }]],
+      },
+    })
+  })
 })

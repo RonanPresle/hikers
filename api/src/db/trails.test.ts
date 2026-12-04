@@ -1,7 +1,7 @@
-import { QueryCommand } from '@aws-sdk/lib-dynamodb'
+import { GetCommand, QueryCommand } from '@aws-sdk/lib-dynamodb'
 import { expect, test, vi } from 'vitest'
 import type { DynamoClient } from './client.ts'
-import { listTrails } from './trails.ts'
+import { getTrail, listTrails } from './trails.ts'
 
 const mockClient = (...responses: unknown[]) => {
   const send = vi.fn()
@@ -88,6 +88,43 @@ test('listTrails normalizes missing elevationGainM to null', async () => {
   const trails = await listTrails({ client, tableName: 't' })
   expect(trails[0]?.elevationGainM).toBeNull()
 })
+
+test('getTrail fetches trail by pk and ID#id sk and resolves parkName', async () => {
+  const { send, client } = mockClient(
+    {
+      Item: {
+        pk: 'TRAIL',
+        sk: 'ID#t1',
+        id: 't1',
+        name: 'Centennial',
+        parkId: 'p1',
+        lengthKm: 5.2,
+        elevationGainM: 180,
+      },
+    },
+    { Item: { pk: 'PARK', sk: 'ID#p1', id: 'p1', name: 'Mont-Tremblant' } },
+  )
+  expect(await getTrail('t1', { client, tableName: 't' })).toEqual({
+    id: 't1',
+    name: 'Centennial',
+    parkId: 'p1',
+    parkName: 'Mont-Tremblant',
+    lengthKm: 5.2,
+    elevationGainM: 180,
+  })
+  expect(send).toHaveBeenCalledTimes(2)
+  expect(send.mock.calls[0][0]).toBeInstanceOf(GetCommand)
+  expect(send.mock.calls[0][0].input).toEqual({
+    TableName: 't',
+    Key: { pk: 'TRAIL', sk: 'ID#t1' },
+  })
+  expect(send.mock.calls[1][0]).toBeInstanceOf(GetCommand)
+  expect(send.mock.calls[1][0].input).toEqual({
+    TableName: 't',
+    Key: { pk: 'PARK', sk: 'ID#p1' },
+  })
+})
+
 
 
 

@@ -1,7 +1,7 @@
-import { QueryCommand } from '@aws-sdk/lib-dynamodb'
+import { GetCommand, QueryCommand } from '@aws-sdk/lib-dynamodb'
 import type { Trail } from '../types/trail.ts'
-import { resolveRepo, TRAIL_PK, type RepoOptions } from './client.ts'
-import { listParks } from './parks.ts'
+import { idSk, resolveRepo, TRAIL_PK, type RepoOptions } from './client.ts'
+import { getPark, listParks } from './parks.ts'
 
 type TrailItem = {
   id: string
@@ -41,3 +41,14 @@ export const listTrails = async (options?: RepoOptions): Promise<Trail[]> => {
   const parkNames = new Map(parks.map((p) => [p.id, p.name]))
   return items.map((item) => toTrail(item, parkNames.get(item.parkId) ?? ''))
 }
+
+export const getTrail = async (id: string, options?: RepoOptions): Promise<Trail | null> => {
+  const { client, tableName } = resolveRepo(options)
+  const res = await client.send(
+    new GetCommand({ TableName: tableName, Key: { pk: TRAIL_PK, sk: idSk(id) } }),
+  )
+  const item = (res.Item ?? {}) as TrailItem
+  const park = await getPark(item.parkId, options)
+  return toTrail(item, park?.name as string)
+}
+

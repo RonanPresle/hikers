@@ -619,4 +619,8 @@ describe('HikersStack', () => {
     expectTableAccess('dev-hikers-create-trail', [
       'dynamodb:PutItem', 'dynamodb:UpdateItem', 'dynamodb:DeleteItem', 'dynamodb:GetItem', 'dynamodb:Query',
     ]))
+
+  it('creates an update-trail function named <env>-hikers-update-trail', () => {
+    template().hasResourceProperties('AWS::Lambda::Function', { FunctionName: 'dev-hikers-update-trail' })
+  })
 })

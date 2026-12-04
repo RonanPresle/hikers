@@ -522,4 +522,23 @@ describe('HikersStack', () => {
       },
     })
   })
+
+  it('grants get-parks read-only DynamoDB permissions on the data table', () => {
+    const t = template()
+    const [tableId] = Object.keys(t.findResources('AWS::DynamoDB::Table'))
+    const fn = t.toJSON().Resources[functionId(t, 'dev-hikers-get-parks')]
+    const roleId = fn.Properties.Role['Fn::GetAtt'][0]
+    const policies = Object.values(
+      t.findResources('AWS::IAM::Policy', { Properties: { Roles: [{ Ref: roleId }] } }),
+    )
+    const statements = policies.flatMap((p) => p.Properties.PolicyDocument.Statement)
+    const actions = statements.flatMap((s) => (Array.isArray(s.Action) ? s.Action : [s.Action]))
+    const resources = statements.flatMap((s) =>
+      Array.isArray(s.Resource) ? s.Resource : [s.Resource],
+    )
+    expect(actions).toEqual(expect.arrayContaining(['dynamodb:Query', 'dynamodb:GetItem']))
+    expect(actions).not.toContain('dynamodb:PutItem')
+    expect(actions).not.toContain('dynamodb:DeleteItem')
+    expect(resources).toContainEqual({ 'Fn::GetAtt': [tableId, 'Arn'] })
+  })
 })

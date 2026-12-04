@@ -129,6 +129,7 @@ export class HikersStack extends Stack {
         props.config.env === 'rpesandbox' ? RemovalPolicy.DESTROY : RemovalPolicy.RETAIN,
     })
     getParksFunction.addEnvironment('TABLE_NAME', dataTable.tableName)
+    dataTable.grantReadData(getParksFunction)
   }
 
   /** Creates a `<env>-hikers-<purpose>` function with a one-month log group. */

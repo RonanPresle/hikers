@@ -523,10 +523,10 @@ describe('HikersStack', () => {
     })
   })
 
-  it('grants get-parks read-only DynamoDB permissions on the data table', () => {
+  function expectReadOnlyTableAccess(fnName: string): void {
     const t = template()
     const [tableId] = Object.keys(t.findResources('AWS::DynamoDB::Table'))
-    const fn = t.toJSON().Resources[functionId(t, 'dev-hikers-get-parks')]
+    const fn = t.toJSON().Resources[functionId(t, fnName)]
     const roleId = fn.Properties.Role['Fn::GetAtt'][0]
     const policies = Object.values(
       t.findResources('AWS::IAM::Policy', { Properties: { Roles: [{ Ref: roleId }] } }),
@@ -540,7 +540,9 @@ describe('HikersStack', () => {
     expect(actions).not.toContain('dynamodb:PutItem')
     expect(actions).not.toContain('dynamodb:DeleteItem')
     expect(resources).toContainEqual({ 'Fn::GetAtt': [tableId, 'Arn'] })
-  })
+  }
+
+  it('grants get-parks read-only DynamoDB permissions on the data table', () => expectReadOnlyTableAccess('dev-hikers-get-parks'))
 
   it('passes TABLE_NAME referencing the data table to the get-trails function', () => {
     const t = template()
@@ -550,4 +552,6 @@ describe('HikersStack', () => {
       Environment: { Variables: { TABLE_NAME: { Ref: tableId } } },
     })
   })
+
+  it('grants get-trails read-only DynamoDB permissions on the data table', () => expectReadOnlyTableAccess('dev-hikers-get-trails'))
 })

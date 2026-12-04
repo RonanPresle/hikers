@@ -7,13 +7,19 @@ const toPark = (item: ParkItem): Park => ({ id: item.id, name: item.name })
 
 export const listParks = async (options?: RepoOptions): Promise<Park[]> => {
   const { client, tableName } = resolveRepo(options)
-  const res = await client.send(
-    new QueryCommand({
-      TableName: tableName,
-      KeyConditionExpression: 'pk = :pk',
-      ExpressionAttributeValues: { ':pk': PARK_PK },
-      ExclusiveStartKey: undefined,
-    }),
-  )
-  return ((res.Items ?? []) as ParkItem[]).map(toPark)
+  const parks: Park[] = []
+  let exclusiveStartKey: Record<string, unknown> | undefined
+  do {
+    const res = await client.send(
+      new QueryCommand({
+        TableName: tableName,
+        KeyConditionExpression: 'pk = :pk',
+        ExpressionAttributeValues: { ':pk': PARK_PK },
+        ExclusiveStartKey: exclusiveStartKey,
+      }),
+    )
+    for (const item of (res.Items ?? []) as ParkItem[]) parks.push(toPark(item))
+    exclusiveStartKey = res.LastEvaluatedKey
+  } while (exclusiveStartKey)
+  return parks
 }

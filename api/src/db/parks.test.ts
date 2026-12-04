@@ -25,3 +25,18 @@ test('listParks queries PARK partition and maps items to Park', async () => {
     ExclusiveStartKey: undefined,
   })
 })
+
+test('listParks paginates using LastEvaluatedKey', async () => {
+  const cursor = { pk: 'PARK', sk: 'ID#p1' }
+  const { send, client } = mockClient(
+    { Items: [{ id: 'p1', name: 'Park 1' }], LastEvaluatedKey: cursor },
+    { Items: [{ id: 'p2', name: 'Park 2' }] },
+  )
+  const parks = await listParks({ client, tableName: 't' })
+  expect(parks).toEqual([
+    { id: 'p1', name: 'Park 1' },
+    { id: 'p2', name: 'Park 2' },
+  ])
+  expect(send).toHaveBeenCalledTimes(2)
+  expect(send.mock.calls[1][0].input.ExclusiveStartKey).toEqual(cursor)
+})

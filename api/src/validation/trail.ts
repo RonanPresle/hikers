@@ -2,7 +2,7 @@ import { z } from 'zod'
 
 export const trailInputSchema = z.object({
   name: z.string().trim().min(1),
-  parkId: z.string(),
+  parkId: z.uuid(),
   lengthKm: z.number(),
   elevationGainM: z.number().nullable(),
 })

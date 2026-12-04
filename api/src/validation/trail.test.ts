@@ -16,3 +16,7 @@ test('parses valid trail input and trims name', () => {
 test('rejects blank name', () => {
   expect(trailInputSchema.safeParse({ ...validInput, name: '   ' }).success).toBe(false)
 })
+
+test('rejects non-UUID parkId', () => {
+  expect(trailInputSchema.safeParse({ ...validInput, parkId: 'not-a-uuid' }).success).toBe(false)
+})

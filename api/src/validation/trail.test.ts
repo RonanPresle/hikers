@@ -20,3 +20,7 @@ test('rejects blank name', () => {
 test('rejects non-UUID parkId', () => {
   expect(trailInputSchema.safeParse({ ...validInput, parkId: 'not-a-uuid' }).success).toBe(false)
 })
+
+test('rejects non-positive lengthKm', () => {
+  expect(trailInputSchema.safeParse({ ...validInput, lengthKm: 0 }).success).toBe(false)
+})

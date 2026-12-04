@@ -56,6 +56,6 @@ export const getTableName = (env: NodeJS.ProcessEnv = process.env): string => {
 export const resolveRepo = (
   options?: RepoOptions,
 ): { client: DynamoClient; tableName: string } => ({
-  client: options?.client ?? ({ send: async () => ({}) } as unknown as DynamoClient),
-  tableName: options?.tableName ?? '',
+  client: options?.client ?? getDefaultClient(),
+  tableName: options?.tableName ?? getTableName(),
 })

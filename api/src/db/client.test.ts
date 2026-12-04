@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import {
   getDefaultClient,
   getTableName,
@@ -64,4 +64,13 @@ test('resolveRepo returns provided client and tableName overrides', () => {
     client,
     tableName: 'custom-table',
   })
+})
+
+test('resolveRepo falls back to default client and TABLE_NAME', () => {
+  vi.stubEnv('TABLE_NAME', 'env-table')
+  try {
+    expect(resolveRepo()).toEqual({ client: getDefaultClient(), tableName: 'env-table' })
+  } finally {
+    vi.unstubAllEnvs()
+  }
 })

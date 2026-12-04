@@ -52,4 +52,3 @@ export const getTrail = async (id: string, options?: RepoOptions): Promise<Trail
   const park = await getPark(item.parkId, options)
   return toTrail(item, park?.name ?? '')
 }
-

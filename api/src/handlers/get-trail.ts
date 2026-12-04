@@ -23,7 +23,11 @@ export const createHandler =
     if (!hasAnyGroup(event, ALLOWED_GROUPS)) {
       return forbiddenResponse()
     }
-    const trail = await deps.getTrail(event.pathParameters?.id ?? '')
+    const id = event.pathParameters?.id
+    if (!id) {
+      return errorResponse(404, 'Trail not found')
+    }
+    const trail = await deps.getTrail(id)
     return trail ? jsonResponse(200, trail) : errorResponse(404, 'Trail not found')
   }
 

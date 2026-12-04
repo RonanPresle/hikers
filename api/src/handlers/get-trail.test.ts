@@ -69,3 +69,14 @@ test('returns 404 when trail does not exist', async () => {
   })
   expect(getTrail).toHaveBeenCalledWith('missing')
 })
+
+test('returns 404 without calling getTrail when id path parameter is missing', async () => {
+  const getTrail = vi.fn()
+  const response = await createHandler({ getTrail })(eventWith([HIKERS_VIEWER_GROUP]))
+  expect(response).toEqual({
+    statusCode: 404,
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ error: 'Trail not found' }),
+  })
+  expect(getTrail).not.toHaveBeenCalled()
+})

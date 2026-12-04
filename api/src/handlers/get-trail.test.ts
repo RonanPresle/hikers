@@ -32,3 +32,14 @@ test('returns 200 and trail for a hikers-viewer caller', async () => {
   })
   expect(getTrail).toHaveBeenCalledWith('t1')
 })
+
+test('returns 403 when cognito:groups claim is missing', async () => {
+  const getTrail = vi.fn()
+  const response = await createHandler({ getTrail })(eventWith(undefined, 't1'))
+  expect(response).toEqual({
+    statusCode: 403,
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ error: 'Forbidden' }),
+  })
+  expect(getTrail).not.toHaveBeenCalled()
+})

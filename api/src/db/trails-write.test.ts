@@ -188,3 +188,8 @@ test('updateTrail maps Update condition failure to TrailNotFoundError', async ()
   const { client } = mockClient({ Item: trailItem }, { Item: parkItem }, txCanceled(['None', 'ConditionalCheckFailed']))
   await expect(updateTrail('t1', input, { client, tableName: 't' })).rejects.toThrow(TrailNotFoundError)
 })
+
+test('updateTrail maps new lock Put condition failure to TrailConflictError', async () => {
+  const { client } = mockClient({ Item: trailItem }, { Item: parkItem }, txCanceled(['None', 'None', 'None', 'ConditionalCheckFailed']))
+  await expect(updateTrail('t1', { ...input, name: 'Sentier Orignal' }, { client, tableName: 't' })).rejects.toThrow(TrailConflictError)
+})

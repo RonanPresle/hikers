@@ -3,7 +3,10 @@ import {
   idSk,
   normalizeTrailName,
   PARK_PK,
+  ParkNotFoundError,
   TRAIL_PK,
+  TrailConflictError,
+  TrailNotFoundError,
   UNIQUE_TRAIL_PK,
   uniqueTrailSk,
 } from './client.ts'
@@ -21,4 +24,17 @@ test('normalizeTrailName trims, collapses spaces, lowercases, and strips accents
 
 test('uniqueTrailSk combines parkId and normalized trail name', () => {
   expect(uniqueTrailSk('park-1', '  L’Étang   Noir ')).toBe('park-1#l’etang noir')
+})
+
+test('domain error classes extend Error and set their name', () => {
+  for (const [Ctor, name] of [
+    [TrailNotFoundError, 'TrailNotFoundError'],
+    [ParkNotFoundError, 'ParkNotFoundError'],
+    [TrailConflictError, 'TrailConflictError'],
+  ] as const) {
+    const err = new Ctor('boom')
+    expect(err).toBeInstanceOf(Error)
+    expect(err.name).toBe(name)
+    expect(err.message).toBe('boom')
+  }
 })

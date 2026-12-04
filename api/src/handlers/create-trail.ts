@@ -5,6 +5,7 @@ import type {
 import { forbiddenResponse, hasAnyGroup, HIKERS_EDITOR_GROUP } from '../auth/groups.ts'
 import { createTrail } from '../db/trails.ts'
 import { errorResponse, jsonResponse } from '../http/responses.ts'
+import { formatZodIssues, trailInputSchema } from '../validation/trail.ts'
 
 const ALLOWED_GROUPS = [HIKERS_EDITOR_GROUP] as const
 
@@ -30,7 +31,11 @@ export const createHandler =
     } catch {
       return errorResponse(400, 'Invalid JSON body')
     }
-    return jsonResponse(201, await deps.createTrail(body as Parameters<typeof createTrail>[0]))
+    const parsed = trailInputSchema.safeParse(body)
+    if (!parsed.success) {
+      return errorResponse(400, 'Invalid trail', formatZodIssues(parsed.error))
+    }
+    return jsonResponse(201, await deps.createTrail(parsed.data))
   }
 
 export const handler = createHandler()

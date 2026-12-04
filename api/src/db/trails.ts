@@ -135,5 +135,6 @@ export const deleteTrail = async (id: string, options?: RepoOptions): Promise<vo
     if (cancellationReasons(err)?.[0]?.Code === 'ConditionalCheckFailed') {
       throw new TrailNotFoundError(`Trail ${id} not found`)
     }
+    throw err
   }
 }

@@ -112,3 +112,9 @@ test('deleteTrail maps Delete condition failure to TrailNotFoundError', async ()
   const { client } = mockClient({ Item: trailItem }, txCanceled(['ConditionalCheckFailed', 'None']))
   await expect(deleteTrail('t1', { client, tableName: 't' })).rejects.toThrow(TrailNotFoundError)
 })
+
+test('deleteTrail rethrows unexpected transaction errors', async () => {
+  const boom = new Error('Dynamo unavailable')
+  const { client } = mockClient({ Item: trailItem }, boom)
+  await expect(deleteTrail('t1', { client, tableName: 't' })).rejects.toBe(boom)
+})

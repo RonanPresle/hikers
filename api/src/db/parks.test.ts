@@ -41,6 +41,11 @@ test('listParks paginates using LastEvaluatedKey', async () => {
   expect(send.mock.calls[1][0].input.ExclusiveStartKey).toEqual(cursor)
 })
 
+test('listParks returns empty array when no items are returned', async () => {
+  const { client } = mockClient({})
+  expect(await listParks({ client, tableName: 't' })).toEqual([])
+})
+
 test('getPark fetches park by pk and ID#id sk', async () => {
   const { send, client } = mockClient({ Item: { pk: 'PARK', sk: 'ID#p1', id: 'p1', name: 'Oka' } })
   expect(await getPark('p1', { client, tableName: 't' })).toEqual({ id: 'p1', name: 'Oka' })

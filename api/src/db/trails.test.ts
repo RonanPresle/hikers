@@ -71,4 +71,14 @@ test('listTrails returns empty array without querying parks when no trails exist
   expect(send).toHaveBeenCalledTimes(1)
 })
 
+test('listTrails falls back to empty parkName when park is missing', async () => {
+  const { client } = mockClient(
+    { Items: [{ id: 't1', name: 'Trail 1', parkId: 'missing', lengthKm: 2, elevationGainM: 0 }] },
+    { Items: [] },
+  )
+  const trails = await listTrails({ client, tableName: 't' })
+  expect(trails[0]?.parkName).toBe('')
+})
+
+
 

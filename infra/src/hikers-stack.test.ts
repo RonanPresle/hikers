@@ -476,4 +476,10 @@ describe('HikersStack', () => {
       BillingMode: 'PAY_PER_REQUEST',
     })
   })
+
+  it('disables point-in-time recovery on the DynamoDB table', () => {
+    template().hasResourceProperties('AWS::DynamoDB::Table', {
+      PointInTimeRecoverySpecification: { PointInTimeRecoveryEnabled: false },
+    })
+  })
 })

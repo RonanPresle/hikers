@@ -58,3 +58,14 @@ test('returns 200 and trail for a hikers-editor caller', async () => {
   expect(response.statusCode).toBe(200)
   expect(JSON.parse(response.body ?? 'null')).toEqual(sampleTrail)
 })
+
+test('returns 404 when trail does not exist', async () => {
+  const getTrail = vi.fn().mockResolvedValue(null)
+  const response = await createHandler({ getTrail })(eventWith([HIKERS_VIEWER_GROUP], 'missing'))
+  expect(response).toEqual({
+    statusCode: 404,
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ error: 'Trail not found' }),
+  })
+  expect(getTrail).toHaveBeenCalledWith('missing')
+})

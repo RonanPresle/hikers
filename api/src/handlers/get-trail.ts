@@ -9,7 +9,7 @@ import {
   HIKERS_VIEWER_GROUP,
 } from '../auth/groups.ts'
 import { getTrail } from '../db/trails.ts'
-import { jsonResponse } from '../http/responses.ts'
+import { errorResponse, jsonResponse } from '../http/responses.ts'
 
 const ALLOWED_GROUPS = [HIKERS_VIEWER_GROUP, HIKERS_EDITOR_GROUP] as const
 
@@ -23,7 +23,8 @@ export const createHandler =
     if (!hasAnyGroup(event, ALLOWED_GROUPS)) {
       return forbiddenResponse()
     }
-    return jsonResponse(200, await deps.getTrail(event.pathParameters?.id ?? ''))
+    const trail = await deps.getTrail(event.pathParameters?.id ?? '')
+    return trail ? jsonResponse(200, trail) : errorResponse(404, 'Trail not found')
   }
 
 export const handler = createHandler()

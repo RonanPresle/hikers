@@ -9,7 +9,7 @@ import {
   HIKERS_VIEWER_GROUP,
 } from '../auth/groups.ts'
 import { listParks } from '../db/parks.ts'
-import { jsonResponse } from '../http/responses.ts'
+import { errorResponse, jsonResponse } from '../http/responses.ts'
 
 const ALLOWED_GROUPS = [HIKERS_VIEWER_GROUP, HIKERS_EDITOR_GROUP] as const
 
@@ -25,7 +25,12 @@ export const createHandler =
     if (!hasAnyGroup(event, ALLOWED_GROUPS)) {
       return forbiddenResponse()
     }
-    return jsonResponse(200, await deps.listParks())
+    try {
+      return jsonResponse(200, await deps.listParks())
+    } catch (error) {
+      console.error('Failed to list parks', error)
+      return errorResponse(500, 'Internal server error')
+    }
   }
 
 export const handler = createHandler()

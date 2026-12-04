@@ -59,3 +59,19 @@ test('returns 200 and parks list for a hikers-editor caller', async () => {
   expect(response.statusCode).toBe(200)
   expect(JSON.parse(response.body ?? 'null')).toEqual(parks)
 })
+
+test('returns 500 without leaking internals when listParks throws', async () => {
+  const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+  try {
+    const listParks = vi.fn().mockRejectedValue(new Error('DynamoDB throttle details'))
+    const response = await createHandler({ listParks })(eventWithGroups([HIKERS_VIEWER_GROUP]))
+    expect(response).toEqual({
+      statusCode: 500,
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ error: 'Internal server error' }),
+    })
+    expect(errSpy).toHaveBeenCalledTimes(1)
+  } finally {
+    errSpy.mockRestore()
+  }
+})

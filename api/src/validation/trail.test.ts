@@ -12,3 +12,7 @@ const validInput = {
 test('parses valid trail input and trims name', () => {
   expect(trailInputSchema.parse({ ...validInput, name: '  Le Centenaire  ' })).toEqual(validInput)
 })
+
+test('rejects blank name', () => {
+  expect(trailInputSchema.safeParse({ ...validInput, name: '   ' }).success).toBe(false)
+})

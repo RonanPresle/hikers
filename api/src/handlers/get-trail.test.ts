@@ -43,3 +43,11 @@ test('returns 403 when cognito:groups claim is missing', async () => {
   })
   expect(getTrail).not.toHaveBeenCalled()
 })
+
+test('returns 403 for a caller in an unrelated group', async () => {
+  const getTrail = vi.fn()
+  const response = await createHandler({ getTrail })(eventWith(['other-app-admin'], 't1'))
+  expect(response.statusCode).toBe(403)
+  expect(JSON.parse(response.body ?? 'null')).toEqual({ error: 'Forbidden' })
+  expect(getTrail).not.toHaveBeenCalled()
+})

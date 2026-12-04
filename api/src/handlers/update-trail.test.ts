@@ -19,6 +19,12 @@ const expectedJson = (statusCode: number, body: unknown) => ({
   statusCode, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
 })
 
+const expectRejected = async (event: APIGatewayProxyEventV2WithJWTAuthorizer, status: number, error: string) => {
+  const updateTrail = vi.fn()
+  expect(await createHandler({ updateTrail })(event)).toEqual(expectedJson(status, { error }))
+  expect(updateTrail).not.toHaveBeenCalled()
+}
+
 test('returns 200 and updated trail for a hikers-editor caller', async () => {
   const updateTrail = vi.fn().mockResolvedValue(updatedTrail)
   const response = await createHandler({ updateTrail })(eventWith([HIKERS_EDITOR_GROUP], 't1', validBody))
@@ -26,47 +32,23 @@ test('returns 200 and updated trail for a hikers-editor caller', async () => {
   expect(updateTrail).toHaveBeenCalledWith('t1', validInput)
 })
 
-test('returns 403 when cognito:groups claim is missing', async () => {
-  const updateTrail = vi.fn()
-  const response = await createHandler({ updateTrail })(eventWith(undefined, 't1', validBody))
-  expect(response).toEqual(expectedJson(403, { error: 'Forbidden' }))
-  expect(updateTrail).not.toHaveBeenCalled()
-})
+test('returns 403 when cognito:groups claim is missing', () =>
+  expectRejected(eventWith(undefined, 't1', validBody), 403, 'Forbidden'))
 
-test('returns 403 for a hikers-viewer caller', async () => {
-  const updateTrail = vi.fn()
-  const response = await createHandler({ updateTrail })(eventWith([HIKERS_VIEWER_GROUP], 't1', validBody))
-  expect(response).toEqual(expectedJson(403, { error: 'Forbidden' }))
-  expect(updateTrail).not.toHaveBeenCalled()
-})
+test('returns 403 for a hikers-viewer caller', () =>
+  expectRejected(eventWith([HIKERS_VIEWER_GROUP], 't1', validBody), 403, 'Forbidden'))
 
-test('returns 404 when id path parameter is missing', async () => {
-  const updateTrail = vi.fn()
-  const response = await createHandler({ updateTrail })(eventWith([HIKERS_EDITOR_GROUP], undefined, validBody))
-  expect(response).toEqual(expectedJson(404, { error: 'Trail not found' }))
-  expect(updateTrail).not.toHaveBeenCalled()
-})
+test('returns 404 when id path parameter is missing', () =>
+  expectRejected(eventWith([HIKERS_EDITOR_GROUP], undefined, validBody), 404, 'Trail not found'))
 
-test('returns 404 when id path parameter is blank', async () => {
-  const updateTrail = vi.fn()
-  const response = await createHandler({ updateTrail })(eventWith([HIKERS_EDITOR_GROUP], '   ', validBody))
-  expect(response).toEqual(expectedJson(404, { error: 'Trail not found' }))
-  expect(updateTrail).not.toHaveBeenCalled()
-})
+test('returns 404 when id path parameter is blank', () =>
+  expectRejected(eventWith([HIKERS_EDITOR_GROUP], '   ', validBody), 404, 'Trail not found'))
 
-test('returns 400 when request body is missing', async () => {
-  const updateTrail = vi.fn()
-  const response = await createHandler({ updateTrail })(eventWith([HIKERS_EDITOR_GROUP], 't1'))
-  expect(response).toEqual(expectedJson(400, { error: 'Invalid JSON body' }))
-  expect(updateTrail).not.toHaveBeenCalled()
-})
+test('returns 400 when request body is missing', () =>
+  expectRejected(eventWith([HIKERS_EDITOR_GROUP], 't1'), 400, 'Invalid JSON body'))
 
-test('returns 400 when request body is malformed JSON', async () => {
-  const updateTrail = vi.fn()
-  const response = await createHandler({ updateTrail })(eventWith([HIKERS_EDITOR_GROUP], 't1', '{not-json'))
-  expect(response).toEqual(expectedJson(400, { error: 'Invalid JSON body' }))
-  expect(updateTrail).not.toHaveBeenCalled()
-})
+test('returns 400 when request body is malformed JSON', () =>
+  expectRejected(eventWith([HIKERS_EDITOR_GROUP], 't1', '{not-json'), 400, 'Invalid JSON body'))
 
 test('decodes base64-encoded request body', async () => {
   const updateTrail = vi.fn().mockResolvedValue(updatedTrail)

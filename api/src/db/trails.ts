@@ -3,8 +3,8 @@ import { GetCommand, QueryCommand, TransactWriteCommand } from '@aws-sdk/lib-dyn
 import type { Trail } from '../types/trail.ts'
 import type { TrailInput } from '../validation/trail.ts'
 import {
-  idSk, PARK_PK, ParkNotFoundError, resolveRepo, TRAIL_PK, TrailConflictError, UNIQUE_TRAIL_PK,
-  uniqueTrailSk, type RepoOptions,
+  idSk, PARK_PK, ParkNotFoundError, resolveRepo, TRAIL_PK, TrailConflictError, TrailNotFoundError,
+  UNIQUE_TRAIL_PK, uniqueTrailSk, type RepoOptions,
 } from './client.ts'
 import { getPark, listParks } from './parks.ts'
 
@@ -120,7 +120,7 @@ export const deleteTrail = async (id: string, options?: RepoOptions): Promise<vo
   const res = await client.send(
     new GetCommand({ TableName: tableName, Key: { pk: TRAIL_PK, sk: idSk(id) } }),
   )
-  if (!res.Item) return
+  if (!res.Item) throw new TrailNotFoundError(`Trail ${id} not found`)
   const existing = res.Item as TrailItem
   await client.send(
     new TransactWriteCommand({

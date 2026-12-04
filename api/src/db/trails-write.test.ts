@@ -1,6 +1,6 @@
 import { GetCommand, TransactWriteCommand } from '@aws-sdk/lib-dynamodb'
 import { expect, test, vi } from 'vitest'
-import { ParkNotFoundError, TrailConflictError, type DynamoClient } from './client.ts'
+import { ParkNotFoundError, TrailConflictError, TrailNotFoundError, type DynamoClient } from './client.ts'
 import { createTrail, deleteTrail } from './trails.ts'
 
 const mockClient = (...responses: unknown[]) => {
@@ -100,4 +100,10 @@ test('deleteTrail reads raw trail and deletes trail and uniqueness lock in a tra
     { Delete: { TableName: 't', Key: { pk: 'TRAIL', sk: 'ID#t1' }, ConditionExpression: 'attribute_exists(pk)' } },
     { Delete: { TableName: 't', Key: { pk: 'UNIQUE#TRAIL', sk: 'p1#sentier elan' } } },
   ])
+})
+
+test('deleteTrail throws TrailNotFoundError without writing when trail is missing', async () => {
+  const { send, client } = mockClient({})
+  await expect(deleteTrail('missing', { client, tableName: 't' })).rejects.toThrow(TrailNotFoundError)
+  expect(send).toHaveBeenCalledTimes(1)
 })

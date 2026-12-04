@@ -36,6 +36,7 @@ export const listTrails = async (options?: RepoOptions): Promise<Trail[]> => {
     for (const item of (res.Items ?? []) as TrailItem[]) items.push(item)
     exclusiveStartKey = res.LastEvaluatedKey
   } while (exclusiveStartKey)
+  if (items.length === 0) return []
   const parks = await listParks(options)
   const parkNames = new Map(parks.map((p) => [p.id, p.name]))
   return items.map((item) => toTrail(item, parkNames.get(item.parkId) as string))

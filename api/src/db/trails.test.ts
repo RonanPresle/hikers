@@ -65,3 +65,10 @@ test('listTrails paginates across LastEvaluatedKey pages', async () => {
   expect(send.mock.calls[1][0].input.ExclusiveStartKey).toEqual(cursor)
 })
 
+test('listTrails returns empty array without querying parks when no trails exist', async () => {
+  const { send, client } = mockClient({}, {})
+  expect(await listTrails({ client, tableName: 't' })).toEqual([])
+  expect(send).toHaveBeenCalledTimes(1)
+})
+
+

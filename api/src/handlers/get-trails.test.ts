@@ -12,18 +12,12 @@ const eventWithGroups = (groups?: unknown) =>
     },
   }) as unknown as APIGatewayProxyEventV2WithJWTAuthorizer
 
-const sampleTrails = [
-  { id: 't1', name: 'La Roche', parkId: 'mont-tremblant', parkName: 'Mont-Tremblant', lengthKm: 5.4, elevationGainM: 340 },
-]
+const sampleTrails = [{ id: 't1', name: 'La Roche', parkId: 'mont-tremblant', parkName: 'Mont-Tremblant', lengthKm: 5.4, elevationGainM: 340 }]
 
 test('returns 200 and empty array when no trails exist', async () => {
   const listTrails = vi.fn().mockResolvedValue([])
   const response = await createHandler({ listTrails })(eventWithGroups([HIKERS_VIEWER_GROUP]))
-  expect(response).toEqual({
-    statusCode: 200,
-    headers: { 'content-type': 'application/json' },
-    body: '[]',
-  })
+  expect(response).toEqual({ statusCode: 200, headers: { 'content-type': 'application/json' }, body: '[]' })
 })
 
 test('returns 200 and populated trail list for a hikers-viewer caller', async () => {
@@ -64,11 +58,7 @@ test('returns 500 without leaking internals when listTrails throws', async () =>
   try {
     const listTrails = vi.fn().mockRejectedValue(new Error('DynamoDB throttle details'))
     const response = await createHandler({ listTrails })(eventWithGroups([HIKERS_VIEWER_GROUP]))
-    expect(response).toEqual({
-      statusCode: 500,
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ error: 'Internal server error' }),
-    })
+    expect(response).toEqual({ statusCode: 500, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ error: 'Internal server error' }) })
     expect(errSpy).toHaveBeenCalledTimes(1)
   } finally {
     errSpy.mockRestore()

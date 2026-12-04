@@ -541,4 +541,13 @@ describe('HikersStack', () => {
     expect(actions).not.toContain('dynamodb:DeleteItem')
     expect(resources).toContainEqual({ 'Fn::GetAtt': [tableId, 'Arn'] })
   })
+
+  it('passes TABLE_NAME referencing the data table to the get-trails function', () => {
+    const t = template()
+    const [tableId] = Object.keys(t.findResources('AWS::DynamoDB::Table'))
+    t.hasResourceProperties('AWS::Lambda::Function', {
+      FunctionName: 'dev-hikers-get-trails',
+      Environment: { Variables: { TABLE_NAME: { Ref: tableId } } },
+    })
+  })
 })

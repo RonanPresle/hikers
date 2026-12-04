@@ -1,6 +1,6 @@
 import type { APIGatewayProxyEventV2WithJWTAuthorizer } from 'aws-lambda'
 import { expect, test, vi } from 'vitest'
-import { HIKERS_VIEWER_GROUP } from '../auth/groups.ts'
+import { HIKERS_EDITOR_GROUP, HIKERS_VIEWER_GROUP } from '../auth/groups.ts'
 import { createHandler } from './get-parks.ts'
 
 const eventWithGroups = (groups?: unknown) =>
@@ -50,4 +50,12 @@ test('returns 403 for a caller in an unrelated group', async () => {
   expect(response.statusCode).toBe(403)
   expect(JSON.parse(response.body ?? 'null')).toEqual({ error: 'Forbidden' })
   expect(listParks).not.toHaveBeenCalled()
+})
+
+test('returns 200 and parks list for a hikers-editor caller', async () => {
+  const parks = [{ id: 'oka', name: 'Oka' }]
+  const listParks = vi.fn().mockResolvedValue(parks)
+  const response = await createHandler({ listParks })(eventWithGroups([HIKERS_EDITOR_GROUP]))
+  expect(response.statusCode).toBe(200)
+  expect(JSON.parse(response.body ?? 'null')).toEqual(parks)
 })

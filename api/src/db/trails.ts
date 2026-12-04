@@ -127,3 +127,33 @@ export const deleteTrail = async (id: string, options?: RepoOptions): Promise<vo
     throw err
   }
 }
+
+export const updateTrail = async (id: string, input: TrailInput, options?: RepoOptions): Promise<Trail> => {
+  const { client, tableName } = resolveRepo(options)
+  await client.send(
+    new GetCommand({ TableName: tableName, Key: { pk: TRAIL_PK, sk: idSk(id) } }),
+  )
+  const park = await getPark(input.parkId, options)
+  const now = new Date().toISOString()
+  const { name, parkId, lengthKm, elevationGainM } = input
+  await client.send(
+    new TransactWriteCommand({
+      TransactItems: [
+        { ConditionCheck: { TableName: tableName, Key: { pk: PARK_PK, sk: idSk(parkId) }, ConditionExpression: 'attribute_exists(pk)' } },
+        {
+          Update: {
+            TableName: tableName,
+            Key: { pk: TRAIL_PK, sk: idSk(id) },
+            ConditionExpression: 'attribute_exists(pk)',
+            UpdateExpression: 'SET #name = :name, parkId = :parkId, lengthKm = :lengthKm, elevationGainM = :elevationGainM, updatedAt = :updatedAt',
+            ExpressionAttributeNames: { '#name': 'name' },
+            ExpressionAttributeValues: {
+              ':name': name, ':parkId': parkId, ':lengthKm': lengthKm, ':elevationGainM': elevationGainM, ':updatedAt': now,
+            },
+          },
+        },
+      ],
+    }),
+  )
+  return toTrail({ id, name, parkId, lengthKm, elevationGainM }, park!.name)
+}

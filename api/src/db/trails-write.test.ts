@@ -1,7 +1,7 @@
 import { GetCommand, TransactWriteCommand } from '@aws-sdk/lib-dynamodb'
 import { expect, test, vi } from 'vitest'
 import { ParkNotFoundError, TrailConflictError, TrailNotFoundError, type DynamoClient } from './client.ts'
-import { createTrail, deleteTrail } from './trails.ts'
+import { createTrail, deleteTrail, updateTrail } from './trails.ts'
 
 const mockClient = (...responses: unknown[]) => {
   const send = vi.fn()
@@ -101,4 +101,36 @@ test('deleteTrail rethrows unexpected transaction errors', async () => {
   const boom = new Error('Dynamo unavailable')
   const { client } = mockClient({ Item: trailItem }, boom)
   await expect(deleteTrail('t1', { client, tableName: 't' })).rejects.toBe(boom)
+})
+
+test('updateTrail updates trail in place with park check and returns updated trail', async () => {
+  const updatedInput = { name: 'Sentier Élan', parkId: 'p1', lengthKm: 7.5, elevationGainM: 250 }
+  const { send, client } = mockClient({ Item: trailItem }, { Item: parkItem }, {})
+  const updated = await updateTrail('t1', updatedInput, { client, tableName: 't' })
+
+  expect(updated).toEqual({
+    id: 't1', name: 'Sentier Élan', parkId: 'p1', parkName: 'Mont-Tremblant', lengthKm: 7.5, elevationGainM: 250,
+  })
+  expect(send).toHaveBeenCalledTimes(3)
+  expect(send.mock.calls[0][0]).toBeInstanceOf(GetCommand)
+  expect(send.mock.calls[0][0].input).toEqual({ TableName: 't', Key: { pk: 'TRAIL', sk: 'ID#t1' } })
+  expect(send.mock.calls[1][0]).toBeInstanceOf(GetCommand)
+  expect(send.mock.calls[1][0].input).toEqual({ TableName: 't', Key: { pk: 'PARK', sk: 'ID#p1' } })
+  expect(send.mock.calls[2][0]).toBeInstanceOf(TransactWriteCommand)
+  expect(send.mock.calls[2][0].input.TransactItems).toEqual([
+    { ConditionCheck: { TableName: 't', Key: { pk: 'PARK', sk: 'ID#p1' }, ConditionExpression: 'attribute_exists(pk)' } },
+    {
+      Update: {
+        TableName: 't',
+        Key: { pk: 'TRAIL', sk: 'ID#t1' },
+        ConditionExpression: 'attribute_exists(pk)',
+        UpdateExpression: 'SET #name = :name, parkId = :parkId, lengthKm = :lengthKm, elevationGainM = :elevationGainM, updatedAt = :updatedAt',
+        ExpressionAttributeNames: { '#name': 'name' },
+        ExpressionAttributeValues: {
+          ':name': 'Sentier Élan', ':parkId': 'p1', ':lengthKm': 7.5, ':elevationGainM': 250,
+          ':updatedAt': expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
+        },
+      },
+    },
+  ])
 })

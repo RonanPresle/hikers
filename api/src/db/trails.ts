@@ -142,28 +142,33 @@ export const updateTrail = async (id: string, input: TrailInput, options?: RepoO
   const oldLockSk = uniqueTrailSk(existing.parkId, existing.name)
   const newLockSk = uniqueTrailSk(parkId, name)
   const lockChanged = oldLockSk !== newLockSk
-  await client.send(
-    new TransactWriteCommand({
-      TransactItems: [
-        { ConditionCheck: { TableName: tableName, Key: { pk: PARK_PK, sk: idSk(parkId) }, ConditionExpression: 'attribute_exists(pk)' } },
-        {
-          Update: {
-            TableName: tableName,
-            Key: { pk: TRAIL_PK, sk: idSk(id) },
-            ConditionExpression: 'attribute_exists(pk)',
-            UpdateExpression: 'SET #name = :name, parkId = :parkId, lengthKm = :lengthKm, elevationGainM = :elevationGainM, updatedAt = :updatedAt',
-            ExpressionAttributeNames: { '#name': 'name' },
-            ExpressionAttributeValues: {
-              ':name': name, ':parkId': parkId, ':lengthKm': lengthKm, ':elevationGainM': elevationGainM, ':updatedAt': now,
+  try {
+    await client.send(
+      new TransactWriteCommand({
+        TransactItems: [
+          { ConditionCheck: { TableName: tableName, Key: { pk: PARK_PK, sk: idSk(parkId) }, ConditionExpression: 'attribute_exists(pk)' } },
+          {
+            Update: {
+              TableName: tableName,
+              Key: { pk: TRAIL_PK, sk: idSk(id) },
+              ConditionExpression: 'attribute_exists(pk)',
+              UpdateExpression: 'SET #name = :name, parkId = :parkId, lengthKm = :lengthKm, elevationGainM = :elevationGainM, updatedAt = :updatedAt',
+              ExpressionAttributeNames: { '#name': 'name' },
+              ExpressionAttributeValues: {
+                ':name': name, ':parkId': parkId, ':lengthKm': lengthKm, ':elevationGainM': elevationGainM, ':updatedAt': now,
+              },
             },
           },
-        },
-        ...(lockChanged ? [
-          { Delete: { TableName: tableName, Key: { pk: UNIQUE_TRAIL_PK, sk: oldLockSk }, ConditionExpression: 'trailId = :id', ExpressionAttributeValues: { ':id': id } } },
-          { Put: { TableName: tableName, Item: { pk: UNIQUE_TRAIL_PK, sk: newLockSk, entityType: 'UNIQUE_TRAIL', trailId: id }, ConditionExpression: 'attribute_not_exists(pk)' } },
-        ] : []),
-      ],
-    }),
-  )
+          ...(lockChanged ? [
+            { Delete: { TableName: tableName, Key: { pk: UNIQUE_TRAIL_PK, sk: oldLockSk }, ConditionExpression: 'trailId = :id', ExpressionAttributeValues: { ':id': id } } },
+            { Put: { TableName: tableName, Item: { pk: UNIQUE_TRAIL_PK, sk: newLockSk, entityType: 'UNIQUE_TRAIL', trailId: id }, ConditionExpression: 'attribute_not_exists(pk)' } },
+          ] : []),
+        ],
+      }),
+    )
+  } catch (err) {
+    const reasons = cancellationReasons(err)
+    if (reasons?.[0]?.Code === 'ConditionalCheckFailed') throw new ParkNotFoundError(`Park ${parkId} not found`)
+  }
   return toTrail({ id, name, parkId, lengthKm, elevationGainM }, park.name)
 }

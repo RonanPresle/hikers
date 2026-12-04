@@ -178,3 +178,8 @@ test('updateTrail skips lock swap when normalized uniqueness key is unchanged', 
   await updateTrail('t1', { ...input, name: 'sentier elan' }, { client, tableName: 't' })
   expect(send.mock.calls[2][0].input.TransactItems).toHaveLength(2)
 })
+
+test('updateTrail maps park ConditionCheck failure to ParkNotFoundError', async () => {
+  const { client } = mockClient({ Item: trailItem }, { Item: parkItem }, txCanceled(['ConditionalCheckFailed', 'None']))
+  await expect(updateTrail('t1', input, { client, tableName: 't' })).rejects.toThrow(ParkNotFoundError)
+})

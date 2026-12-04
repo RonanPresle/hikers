@@ -1,6 +1,16 @@
-import { GetCommand, QueryCommand } from '@aws-sdk/lib-dynamodb'
+import { randomUUID } from 'node:crypto'
+import { GetCommand, QueryCommand, TransactWriteCommand } from '@aws-sdk/lib-dynamodb'
 import type { Trail } from '../types/trail.ts'
-import { idSk, resolveRepo, TRAIL_PK, type RepoOptions } from './client.ts'
+import type { TrailInput } from '../validation/trail.ts'
+import {
+  idSk,
+  PARK_PK,
+  resolveRepo,
+  TRAIL_PK,
+  UNIQUE_TRAIL_PK,
+  uniqueTrailSk,
+  type RepoOptions,
+} from './client.ts'
 import { getPark, listParks } from './parks.ts'
 
 type TrailItem = {
@@ -51,4 +61,62 @@ export const getTrail = async (id: string, options?: RepoOptions): Promise<Trail
   const item = res.Item as TrailItem
   const park = await getPark(item.parkId, options)
   return toTrail(item, park?.name ?? '')
+}
+
+export const createTrail = async (input: TrailInput, options?: RepoOptions): Promise<Trail> => {
+  const { client, tableName } = resolveRepo(options)
+  const park = await getPark(input.parkId, options)
+  const id = randomUUID()
+  const now = new Date().toISOString()
+  await client.send(
+    new TransactWriteCommand({
+      TransactItems: [
+        {
+          ConditionCheck: {
+            TableName: tableName,
+            Key: { pk: PARK_PK, sk: idSk(input.parkId) },
+            ConditionExpression: 'attribute_exists(pk)',
+          },
+        },
+        {
+          Put: {
+            TableName: tableName,
+            Item: {
+              pk: TRAIL_PK,
+              sk: idSk(id),
+              entityType: 'TRAIL',
+              id,
+              name: input.name,
+              parkId: input.parkId,
+              lengthKm: input.lengthKm,
+              elevationGainM: input.elevationGainM,
+              createdAt: now,
+              updatedAt: now,
+            },
+            ConditionExpression: 'attribute_not_exists(pk)',
+          },
+        },
+        {
+          Put: {
+            TableName: tableName,
+            Item: {
+              pk: UNIQUE_TRAIL_PK,
+              sk: uniqueTrailSk(input.parkId, input.name),
+              entityType: 'UNIQUE_TRAIL',
+              trailId: id,
+            },
+            ConditionExpression: 'attribute_not_exists(pk)',
+          },
+        },
+      ],
+    }),
+  )
+  return {
+    id,
+    name: input.name,
+    parkId: input.parkId,
+    parkName: park?.name ?? '',
+    lengthKm: input.lengthKm,
+    elevationGainM: input.elevationGainM,
+  }
 }

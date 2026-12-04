@@ -13,3 +13,9 @@ export const jsonResponse = (
   headers: { 'content-type': 'application/json' },
   body: JSON.stringify(body),
 })
+
+export const errorResponse = (
+  statusCode: number,
+  message: string,
+  _issues?: readonly ValidationIssue[],
+): APIGatewayProxyStructuredResultV2 => jsonResponse(statusCode, { error: message })

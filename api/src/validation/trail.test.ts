@@ -1,0 +1,14 @@
+import { expect, test } from 'vitest'
+import { trailInputSchema } from './trail.ts'
+
+const VALID_PARK_ID = '550e8400-e29b-41d4-a716-446655440000'
+const validInput = {
+  name: 'Le Centenaire',
+  parkId: VALID_PARK_ID,
+  lengthKm: 9.6,
+  elevationGainM: 634,
+}
+
+test('parses valid trail input and trims name', () => {
+  expect(trailInputSchema.parse({ ...validInput, name: '  Le Centenaire  ' })).toEqual(validInput)
+})

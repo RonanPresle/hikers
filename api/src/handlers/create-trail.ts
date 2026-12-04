@@ -3,6 +3,7 @@ import type {
   APIGatewayProxyStructuredResultV2,
 } from 'aws-lambda'
 import { forbiddenResponse, hasAnyGroup, HIKERS_EDITOR_GROUP } from '../auth/groups.ts'
+import { ParkNotFoundError } from '../db/client.ts'
 import { createTrail } from '../db/trails.ts'
 import { errorResponse, jsonResponse } from '../http/responses.ts'
 import { formatZodIssues, trailInputSchema } from '../validation/trail.ts'
@@ -35,7 +36,16 @@ export const createHandler =
     if (!parsed.success) {
       return errorResponse(400, 'Invalid trail', formatZodIssues(parsed.error))
     }
-    return jsonResponse(201, await deps.createTrail(parsed.data))
+    try {
+      return jsonResponse(201, await deps.createTrail(parsed.data))
+    } catch (error) {
+      if (error instanceof ParkNotFoundError) {
+        return errorResponse(400, 'Park not found', [
+          { path: 'parkId', message: 'Park does not exist' },
+        ])
+      }
+      throw error
+    }
   }
 
 export const handler = createHandler()

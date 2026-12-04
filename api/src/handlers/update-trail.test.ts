@@ -1,7 +1,7 @@
 import type { APIGatewayProxyEventV2WithJWTAuthorizer } from 'aws-lambda'
 import { expect, test, vi } from 'vitest'
 import { HIKERS_EDITOR_GROUP, HIKERS_VIEWER_GROUP } from '../auth/groups.ts'
-import { ParkNotFoundError, TrailNotFoundError } from '../db/client.ts'
+import { ParkNotFoundError, TrailConflictError, TrailNotFoundError } from '../db/client.ts'
 import { createHandler } from './update-trail.ts'
 
 const validInput = { name: 'La Roche', parkId: '550e8400-e29b-41d4-a716-446655440000', lengthKm: 5.4, elevationGainM: 340 }
@@ -98,4 +98,10 @@ test('returns 400 with parkId issue when updateTrail throws ParkNotFoundError', 
   const updateTrail = vi.fn().mockRejectedValue(new ParkNotFoundError('missing'))
   const response = await createHandler({ updateTrail })(eventWith([HIKERS_EDITOR_GROUP], 't1', validBody))
   expect(response).toEqual(expectedJson(400, { error: 'Park not found', issues: [{ path: 'parkId', message: 'Park does not exist' }] }))
+})
+
+test('returns 409 when updateTrail throws TrailConflictError', async () => {
+  const updateTrail = vi.fn().mockRejectedValue(new TrailConflictError('duplicate'))
+  const response = await createHandler({ updateTrail })(eventWith([HIKERS_EDITOR_GROUP], 't1', validBody))
+  expect(response).toEqual(expectedJson(409, { error: 'A trail with this name already exists in this park' }))
 })

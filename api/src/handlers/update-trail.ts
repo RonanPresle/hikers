@@ -1,6 +1,6 @@
 import type { APIGatewayProxyEventV2WithJWTAuthorizer, APIGatewayProxyStructuredResultV2 } from 'aws-lambda'
 import { forbiddenResponse, hasAnyGroup, HIKERS_EDITOR_GROUP } from '../auth/groups.ts'
-import { ParkNotFoundError, TrailNotFoundError } from '../db/client.ts'
+import { ParkNotFoundError, TrailConflictError, TrailNotFoundError } from '../db/client.ts'
 import { updateTrail } from '../db/trails.ts'
 import { errorResponse, jsonResponse } from '../http/responses.ts'
 import { formatZodIssues, trailInputSchema } from '../validation/trail.ts'
@@ -31,6 +31,9 @@ export const createHandler =
       if (error instanceof TrailNotFoundError) return errorResponse(404, 'Trail not found')
       if (error instanceof ParkNotFoundError) {
         return errorResponse(400, 'Park not found', [{ path: 'parkId', message: 'Park does not exist' }])
+      }
+      if (error instanceof TrailConflictError) {
+        return errorResponse(409, 'A trail with this name already exists in this park')
       }
       throw error
     }

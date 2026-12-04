@@ -1,0 +1,32 @@
+import type { APIGatewayProxyEventV2WithJWTAuthorizer } from 'aws-lambda'
+import { expect, test, vi } from 'vitest'
+import { HIKERS_EDITOR_GROUP } from '../auth/groups.ts'
+import { createHandler } from './create-trail.ts'
+
+const PARK_ID = '550e8400-e29b-41d4-a716-446655440000'
+const validInput = { name: 'La Roche', parkId: PARK_ID, lengthKm: 5.4, elevationGainM: 340 }
+const createdTrail = { id: 't1', ...validInput, parkName: 'Mont-Tremblant' }
+
+const eventWith = (groups?: unknown, body?: string, isBase64Encoded = false) =>
+  ({
+    body,
+    isBase64Encoded,
+    requestContext: {
+      authorizer: {
+        jwt: { claims: groups === undefined ? {} : { 'cognito:groups': groups } },
+      },
+    },
+  }) as unknown as APIGatewayProxyEventV2WithJWTAuthorizer
+
+test('returns 201 and created trail for a hikers-editor caller', async () => {
+  const createTrail = vi.fn().mockResolvedValue(createdTrail)
+  const response = await createHandler({ createTrail })(
+    eventWith([HIKERS_EDITOR_GROUP], JSON.stringify(validInput)),
+  )
+  expect(response).toEqual({
+    statusCode: 201,
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(createdTrail),
+  })
+  expect(createTrail).toHaveBeenCalledWith(validInput)
+})

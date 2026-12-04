@@ -1,6 +1,6 @@
 import { GetCommand, TransactWriteCommand } from '@aws-sdk/lib-dynamodb'
 import { expect, test, vi } from 'vitest'
-import type { DynamoClient } from './client.ts'
+import { ParkNotFoundError, type DynamoClient } from './client.ts'
 import { createTrail } from './trails.ts'
 
 const mockClient = (...responses: unknown[]) => {
@@ -73,4 +73,10 @@ test('createTrail writes park check, trail, and uniqueness lock in one transacti
       ConditionExpression: 'attribute_not_exists(pk)',
     },
   })
+})
+
+test('createTrail throws ParkNotFoundError without writing when park is missing', async () => {
+  const { send, client } = mockClient({})
+  await expect(createTrail(input, { client, tableName: 't' })).rejects.toThrow(ParkNotFoundError)
+  expect(send).toHaveBeenCalledTimes(1)
 })

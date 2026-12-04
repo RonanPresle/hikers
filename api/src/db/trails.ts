@@ -3,12 +3,7 @@ import { GetCommand, QueryCommand, TransactWriteCommand } from '@aws-sdk/lib-dyn
 import type { Trail } from '../types/trail.ts'
 import type { TrailInput } from '../validation/trail.ts'
 import {
-  idSk,
-  PARK_PK,
-  resolveRepo,
-  TRAIL_PK,
-  UNIQUE_TRAIL_PK,
-  uniqueTrailSk,
+  idSk, PARK_PK, ParkNotFoundError, resolveRepo, TRAIL_PK, UNIQUE_TRAIL_PK, uniqueTrailSk,
   type RepoOptions,
 } from './client.ts'
 import { getPark, listParks } from './parks.ts'
@@ -66,6 +61,7 @@ export const getTrail = async (id: string, options?: RepoOptions): Promise<Trail
 export const createTrail = async (input: TrailInput, options?: RepoOptions): Promise<Trail> => {
   const { client, tableName } = resolveRepo(options)
   const park = await getPark(input.parkId, options)
+  if (!park) throw new ParkNotFoundError(`Park ${input.parkId} not found`)
   const id = randomUUID()
   const now = new Date().toISOString()
   await client.send(
@@ -115,7 +111,7 @@ export const createTrail = async (input: TrailInput, options?: RepoOptions): Pro
     id,
     name: input.name,
     parkId: input.parkId,
-    parkName: park?.name ?? '',
+    parkName: park.name,
     lengthKm: input.lengthKm,
     elevationGainM: input.elevationGainM,
   }

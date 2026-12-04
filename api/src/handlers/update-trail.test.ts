@@ -52,3 +52,10 @@ test('returns 404 when id path parameter is blank', async () => {
   expect(response).toEqual(expectedJson(404, { error: 'Trail not found' }))
   expect(updateTrail).not.toHaveBeenCalled()
 })
+
+test('returns 400 when request body is missing', async () => {
+  const updateTrail = vi.fn()
+  const response = await createHandler({ updateTrail })(eventWith([HIKERS_EDITOR_GROUP], 't1'))
+  expect(response).toEqual(expectedJson(400, { error: 'Invalid JSON body' }))
+  expect(updateTrail).not.toHaveBeenCalled()
+})

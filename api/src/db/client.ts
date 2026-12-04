@@ -28,5 +28,10 @@ export class TrailConflictError extends Error {
   }
 }
 
-export const getTableName = (env: NodeJS.ProcessEnv = process.env): string =>
-  env.TABLE_NAME?.trim() ?? ''
+export const getTableName = (env: NodeJS.ProcessEnv = process.env): string => {
+  const tableName = env.TABLE_NAME?.trim()
+  if (!tableName) {
+    throw new Error('TABLE_NAME environment variable is required')
+  }
+  return tableName
+}

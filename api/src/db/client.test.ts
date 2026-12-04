@@ -43,3 +43,8 @@ test('domain error classes extend Error and set their name', () => {
 test('getTableName returns trimmed TABLE_NAME from env', () => {
   expect(getTableName({ TABLE_NAME: '  hikers-table  ' })).toBe('hikers-table')
 })
+
+test('getTableName throws when TABLE_NAME is missing or blank', () => {
+  expect(() => getTableName({})).toThrow(/TABLE_NAME/)
+  expect(() => getTableName({ TABLE_NAME: '   ' })).toThrow(/TABLE_NAME/)
+})

@@ -500,4 +500,13 @@ describe('HikersStack', () => {
       FunctionName: 'dev-hikers-get-parks',
     })
   })
+
+  it('passes TABLE_NAME referencing the data table to the get-parks function', () => {
+    const t = template()
+    const [tableId] = Object.keys(t.findResources('AWS::DynamoDB::Table'))
+    t.hasResourceProperties('AWS::Lambda::Function', {
+      FunctionName: 'dev-hikers-get-parks',
+      Environment: { Variables: { TABLE_NAME: { Ref: tableId } } },
+    })
+  })
 })

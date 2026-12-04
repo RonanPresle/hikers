@@ -47,7 +47,7 @@ export class HikersStack extends Stack {
       commandHooks: webCommandHooks(props.webAssetPath),
     })
     const getTrailsFunction = this.createFunction('GetTrails', 'get-trails', 'api/src/handlers/get-trails.ts')
-    this.createFunction('GetParks', 'get-parks', 'api/src/handlers/get-parks.ts')
+    const getParksFunction = this.createFunction('GetParks', 'get-parks', 'api/src/handlers/get-parks.ts')
     const api = new HttpApi(this, 'Api', {
       apiName: resourceName(props.config, 'api'),
       defaultIntegration: new HttpLambdaIntegration('WebIntegration', webFunction),
@@ -113,7 +113,7 @@ export class HikersStack extends Stack {
       integration: new HttpLambdaIntegration('GetTrailsIntegration', getTrailsFunction),
       authorizer,
     })
-    new Table(this, 'DataTable', {
+    const dataTable = new Table(this, 'DataTable', {
       tableName: resourceName(props.config, 'data'),
       partitionKey: { name: 'pk', type: AttributeType.STRING },
       sortKey: { name: 'sk', type: AttributeType.STRING },
@@ -122,6 +122,7 @@ export class HikersStack extends Stack {
       removalPolicy:
         props.config.env === 'rpesandbox' ? RemovalPolicy.DESTROY : RemovalPolicy.RETAIN,
     })
+    getParksFunction.addEnvironment('TABLE_NAME', dataTable.tableName)
   }
 
   /** Creates a `<env>-hikers-<purpose>` function with a one-month log group. */

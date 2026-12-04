@@ -582,4 +582,6 @@ describe('HikersStack', () => {
       },
     })
   })
+
+  it('grants get-trail read-only DynamoDB permissions on the data table', () => expectReadOnlyTableAccess('dev-hikers-get-trail'))
 })

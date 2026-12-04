@@ -25,3 +25,11 @@ test('errorResponse includes issues when provided', () => {
     body: JSON.stringify({ error: 'Invalid trail', issues }),
   })
 })
+
+test('errorResponse omits issues when given an empty array', () => {
+  expect(errorResponse(400, 'Invalid trail', [])).toEqual({
+    statusCode: 400,
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ error: 'Invalid trail' }),
+  })
+})

@@ -17,5 +17,6 @@ export const jsonResponse = (
 export const errorResponse = (
   statusCode: number,
   message: string,
-  _issues?: readonly ValidationIssue[],
-): APIGatewayProxyStructuredResultV2 => jsonResponse(statusCode, { error: message })
+  issues?: readonly ValidationIssue[],
+): APIGatewayProxyStructuredResultV2 =>
+  jsonResponse(statusCode, issues ? { error: message, issues } : { error: message })

@@ -16,3 +16,12 @@ test('errorResponse returns error body when issues are omitted', () => {
     body: JSON.stringify({ error: 'Not found' }),
   })
 })
+
+test('errorResponse includes issues when provided', () => {
+  const issues = [{ path: 'name', message: 'Required' }]
+  expect(errorResponse(400, 'Invalid trail', issues)).toEqual({
+    statusCode: 400,
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ error: 'Invalid trail', issues }),
+  })
+})

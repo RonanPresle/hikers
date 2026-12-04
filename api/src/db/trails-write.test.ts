@@ -101,3 +101,9 @@ test('createTrail maps lock Put condition failure to TrailConflictError', async 
   )
   await expect(createTrail(input, { client, tableName: 't' })).rejects.toThrow(TrailConflictError)
 })
+
+test('createTrail rethrows unexpected transaction errors', async () => {
+  const boom = new Error('Dynamo unavailable')
+  const { client } = mockClient({ Item: parkItem }, boom)
+  await expect(createTrail(input, { client, tableName: 't' })).rejects.toBe(boom)
+})

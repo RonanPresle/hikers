@@ -123,6 +123,7 @@ export const createTrail = async (input: TrailInput, options?: RepoOptions): Pro
     if (reasons?.[2]?.Code === 'ConditionalCheckFailed') {
       throw new TrailConflictError(`Trail ${input.name} already exists in park ${input.parkId}`)
     }
+    throw err
   }
   return {
     id,

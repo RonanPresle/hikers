@@ -105,3 +105,15 @@ test('returns 409 when updateTrail throws TrailConflictError', async () => {
   const response = await createHandler({ updateTrail })(eventWith([HIKERS_EDITOR_GROUP], 't1', validBody))
   expect(response).toEqual(expectedJson(409, { error: 'A trail with this name already exists in this park' }))
 })
+
+test('returns 500 without leaking internals when updateTrail throws', async () => {
+  const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+  try {
+    const updateTrail = vi.fn().mockRejectedValue(new Error('DynamoDB throttle details'))
+    const response = await createHandler({ updateTrail })(eventWith([HIKERS_EDITOR_GROUP], 't1', validBody))
+    expect(response).toEqual(expectedJson(500, { error: 'Internal server error' }))
+    expect(errSpy).toHaveBeenCalledTimes(1)
+  } finally {
+    errSpy.mockRestore()
+  }
+})

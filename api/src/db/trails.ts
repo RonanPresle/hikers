@@ -58,55 +58,68 @@ export const getTrail = async (id: string, options?: RepoOptions): Promise<Trail
   return toTrail(item, park?.name ?? '')
 }
 
+type TransactionCanceledLike = Error & { CancellationReasons?: Array<{ Code?: string }> }
+
+const cancellationReasons = (err: unknown): Array<{ Code?: string }> | null =>
+  err instanceof Error && err.name === 'TransactionCanceledException'
+    ? ((err as TransactionCanceledLike).CancellationReasons ?? [])
+    : null
+
 export const createTrail = async (input: TrailInput, options?: RepoOptions): Promise<Trail> => {
   const { client, tableName } = resolveRepo(options)
   const park = await getPark(input.parkId, options)
   if (!park) throw new ParkNotFoundError(`Park ${input.parkId} not found`)
   const id = randomUUID()
   const now = new Date().toISOString()
-  await client.send(
-    new TransactWriteCommand({
-      TransactItems: [
-        {
-          ConditionCheck: {
-            TableName: tableName,
-            Key: { pk: PARK_PK, sk: idSk(input.parkId) },
-            ConditionExpression: 'attribute_exists(pk)',
-          },
-        },
-        {
-          Put: {
-            TableName: tableName,
-            Item: {
-              pk: TRAIL_PK,
-              sk: idSk(id),
-              entityType: 'TRAIL',
-              id,
-              name: input.name,
-              parkId: input.parkId,
-              lengthKm: input.lengthKm,
-              elevationGainM: input.elevationGainM,
-              createdAt: now,
-              updatedAt: now,
+  try {
+    await client.send(
+      new TransactWriteCommand({
+        TransactItems: [
+          {
+            ConditionCheck: {
+              TableName: tableName,
+              Key: { pk: PARK_PK, sk: idSk(input.parkId) },
+              ConditionExpression: 'attribute_exists(pk)',
             },
-            ConditionExpression: 'attribute_not_exists(pk)',
           },
-        },
-        {
-          Put: {
-            TableName: tableName,
-            Item: {
-              pk: UNIQUE_TRAIL_PK,
-              sk: uniqueTrailSk(input.parkId, input.name),
-              entityType: 'UNIQUE_TRAIL',
-              trailId: id,
+          {
+            Put: {
+              TableName: tableName,
+              Item: {
+                pk: TRAIL_PK,
+                sk: idSk(id),
+                entityType: 'TRAIL',
+                id,
+                name: input.name,
+                parkId: input.parkId,
+                lengthKm: input.lengthKm,
+                elevationGainM: input.elevationGainM,
+                createdAt: now,
+                updatedAt: now,
+              },
+              ConditionExpression: 'attribute_not_exists(pk)',
             },
-            ConditionExpression: 'attribute_not_exists(pk)',
           },
-        },
-      ],
-    }),
-  )
+          {
+            Put: {
+              TableName: tableName,
+              Item: {
+                pk: UNIQUE_TRAIL_PK,
+                sk: uniqueTrailSk(input.parkId, input.name),
+                entityType: 'UNIQUE_TRAIL',
+                trailId: id,
+              },
+              ConditionExpression: 'attribute_not_exists(pk)',
+            },
+          },
+        ],
+      }),
+    )
+  } catch (err) {
+    if (cancellationReasons(err)?.[0]?.Code === 'ConditionalCheckFailed') {
+      throw new ParkNotFoundError(`Park ${input.parkId} not found`)
+    }
+  }
   return {
     id,
     name: input.name,

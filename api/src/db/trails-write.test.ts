@@ -14,6 +14,11 @@ const mockClient = (...responses: unknown[]) => {
 
 const input = { name: 'Sentier Élan', parkId: 'p1', lengthKm: 5.2, elevationGainM: 180 }
 const parkItem = { pk: 'PARK', sk: 'ID#p1', id: 'p1', name: 'Mont-Tremblant' }
+const txCanceled = (codes: string[]) =>
+  Object.assign(new Error('Transaction cancelled'), {
+    name: 'TransactionCanceledException',
+    CancellationReasons: codes.map((Code) => ({ Code })),
+  })
 
 test('createTrail writes park check, trail, and uniqueness lock in one transaction', async () => {
   const { send, client } = mockClient({ Item: parkItem }, {})
@@ -79,4 +84,12 @@ test('createTrail throws ParkNotFoundError without writing when park is missing'
   const { send, client } = mockClient({})
   await expect(createTrail(input, { client, tableName: 't' })).rejects.toThrow(ParkNotFoundError)
   expect(send).toHaveBeenCalledTimes(1)
+})
+
+test('createTrail maps park ConditionCheck failure to ParkNotFoundError', async () => {
+  const { client } = mockClient(
+    { Item: parkItem },
+    txCanceled(['ConditionalCheckFailed', 'None', 'None']),
+  )
+  await expect(createTrail(input, { client, tableName: 't' })).rejects.toThrow(ParkNotFoundError)
 })

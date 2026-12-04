@@ -146,3 +146,29 @@ test('updateTrail throws ParkNotFoundError without writing when target park is m
   await expect(updateTrail('t1', input, { client, tableName: 't' })).rejects.toThrow(ParkNotFoundError)
   expect(send).toHaveBeenCalledTimes(2)
 })
+
+test('updateTrail swaps uniqueness locks when trail name or park changes', async () => {
+  const movedInput = { name: 'Sentier Orignal', parkId: 'p2', lengthKm: 5.2, elevationGainM: null }
+  const park2 = { pk: 'PARK', sk: 'ID#p2', id: 'p2', name: 'Jacques-Cartier' }
+  const { send, client } = mockClient({ Item: trailItem }, { Item: park2 }, {})
+  const updated = await updateTrail('t1', movedInput, { client, tableName: 't' })
+
+  expect(updated).toEqual({
+    id: 't1', name: 'Sentier Orignal', parkId: 'p2', parkName: 'Jacques-Cartier', lengthKm: 5.2, elevationGainM: null,
+  })
+  const items = send.mock.calls[2][0].input.TransactItems
+  expect(items).toHaveLength(4)
+  expect(items[2]).toEqual({
+    Delete: {
+      TableName: 't', Key: { pk: 'UNIQUE#TRAIL', sk: 'p1#sentier elan' },
+      ConditionExpression: 'trailId = :id', ExpressionAttributeValues: { ':id': 't1' },
+    },
+  })
+  expect(items[3]).toEqual({
+    Put: {
+      TableName: 't',
+      Item: { pk: 'UNIQUE#TRAIL', sk: 'p2#sentier orignal', entityType: 'UNIQUE_TRAIL', trailId: 't1' },
+      ConditionExpression: 'attribute_not_exists(pk)',
+    },
+  })
+})

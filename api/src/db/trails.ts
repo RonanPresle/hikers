@@ -134,10 +134,14 @@ export const updateTrail = async (id: string, input: TrailInput, options?: RepoO
     new GetCommand({ TableName: tableName, Key: { pk: TRAIL_PK, sk: idSk(id) } }),
   )
   if (!res.Item) throw new TrailNotFoundError(`Trail ${id} not found`)
+  const existing = res.Item as TrailItem
   const park = await getPark(input.parkId, options)
   if (!park) throw new ParkNotFoundError(`Park ${input.parkId} not found`)
   const now = new Date().toISOString()
   const { name, parkId, lengthKm, elevationGainM } = input
+  const oldLockSk = uniqueTrailSk(existing.parkId, existing.name)
+  const newLockSk = uniqueTrailSk(parkId, name)
+  const lockChanged = existing.parkId !== parkId || existing.name !== name
   await client.send(
     new TransactWriteCommand({
       TransactItems: [
@@ -154,6 +158,10 @@ export const updateTrail = async (id: string, input: TrailInput, options?: RepoO
             },
           },
         },
+        ...(lockChanged ? [
+          { Delete: { TableName: tableName, Key: { pk: UNIQUE_TRAIL_PK, sk: oldLockSk }, ConditionExpression: 'trailId = :id', ExpressionAttributeValues: { ':id': id } } },
+          { Put: { TableName: tableName, Item: { pk: UNIQUE_TRAIL_PK, sk: newLockSk, entityType: 'UNIQUE_TRAIL', trailId: id }, ConditionExpression: 'attribute_not_exists(pk)' } },
+        ] : []),
       ],
     }),
   )

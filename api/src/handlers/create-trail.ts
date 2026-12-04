@@ -4,7 +4,7 @@ import type {
 } from 'aws-lambda'
 import { forbiddenResponse, hasAnyGroup, HIKERS_EDITOR_GROUP } from '../auth/groups.ts'
 import { createTrail } from '../db/trails.ts'
-import { jsonResponse } from '../http/responses.ts'
+import { errorResponse, jsonResponse } from '../http/responses.ts'
 
 const ALLOWED_GROUPS = [HIKERS_EDITOR_GROUP] as const
 
@@ -18,7 +18,10 @@ export const createHandler =
     if (!hasAnyGroup(event, ALLOWED_GROUPS)) {
       return forbiddenResponse()
     }
-    return jsonResponse(201, await deps.createTrail(JSON.parse(event.body ?? '{}')))
+    if (!event.body) {
+      return errorResponse(400, 'Invalid JSON body')
+    }
+    return jsonResponse(201, await deps.createTrail(JSON.parse(event.body)))
   }
 
 export const handler = createHandler()

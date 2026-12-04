@@ -51,3 +51,14 @@ test('returns 403 for a hikers-viewer caller', async () => {
   expect(JSON.parse(response.body ?? 'null')).toEqual({ error: 'Forbidden' })
   expect(createTrail).not.toHaveBeenCalled()
 })
+
+test('returns 400 when request body is missing', async () => {
+  const createTrail = vi.fn()
+  const response = await createHandler({ createTrail })(eventWith([HIKERS_EDITOR_GROUP]))
+  expect(response).toEqual({
+    statusCode: 400,
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ error: 'Invalid JSON body' }),
+  })
+  expect(createTrail).not.toHaveBeenCalled()
+})

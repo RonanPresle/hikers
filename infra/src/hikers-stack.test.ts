@@ -457,4 +457,17 @@ describe('HikersStack', () => {
       TableName: 'dev-hikers-data',
     })
   })
+
+  it('uses pk and sk string keys on the DynamoDB table', () => {
+    template().hasResourceProperties('AWS::DynamoDB::Table', {
+      KeySchema: [
+        { AttributeName: 'pk', KeyType: 'HASH' },
+        { AttributeName: 'sk', KeyType: 'RANGE' },
+      ],
+      AttributeDefinitions: [
+        { AttributeName: 'pk', AttributeType: 'S' },
+        { AttributeName: 'sk', AttributeType: 'S' },
+      ],
+    })
+  })
 })

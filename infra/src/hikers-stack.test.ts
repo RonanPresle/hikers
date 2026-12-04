@@ -451,4 +451,10 @@ describe('HikersStack', () => {
       },
     })
   })
+
+  it('creates a DynamoDB table named <env>-hikers-data', () => {
+    template().hasResourceProperties('AWS::DynamoDB::Table', {
+      TableName: 'dev-hikers-data',
+    })
+  })
 })

@@ -13,6 +13,7 @@ import {
   UserPool,
   UserPoolClientIdentityProvider,
 } from 'aws-cdk-lib/aws-cognito'
+import { AttributeType, Table } from 'aws-cdk-lib/aws-dynamodb'
 import { StringParameter } from 'aws-cdk-lib/aws-ssm'
 import type { Construct } from 'constructs'
 import type { HikersConfig } from './types/config.ts'
@@ -110,6 +111,10 @@ export class HikersStack extends Stack {
       methods: [HttpMethod.GET],
       integration: new HttpLambdaIntegration('GetTrailsIntegration', getTrailsFunction),
       authorizer,
+    })
+    new Table(this, 'DataTable', {
+      tableName: resourceName(props.config, 'data'),
+      partitionKey: { name: 'pk', type: AttributeType.STRING },
     })
   }
 

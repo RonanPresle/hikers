@@ -470,4 +470,10 @@ describe('HikersStack', () => {
       ],
     })
   })
+
+  it('uses on-demand billing for the DynamoDB table', () => {
+    template().hasResourceProperties('AWS::DynamoDB::Table', {
+      BillingMode: 'PAY_PER_REQUEST',
+    })
+  })
 })

@@ -623,4 +623,13 @@ describe('HikersStack', () => {
   it('creates an update-trail function named <env>-hikers-update-trail', () => {
     template().hasResourceProperties('AWS::Lambda::Function', { FunctionName: 'dev-hikers-update-trail' })
   })
+
+  it('passes TABLE_NAME referencing the data table to the update-trail function', () => {
+    const t = template()
+    const [tableId] = Object.keys(t.findResources('AWS::DynamoDB::Table'))
+    t.hasResourceProperties('AWS::Lambda::Function', {
+      FunctionName: 'dev-hikers-update-trail',
+      Environment: { Variables: { TABLE_NAME: { Ref: tableId } } },
+    })
+  })
 })

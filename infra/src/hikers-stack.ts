@@ -49,7 +49,7 @@ export class HikersStack extends Stack {
     const getTrailsFunction = this.createFunction('GetTrails', 'get-trails', 'api/src/handlers/get-trails.ts')
     const getTrailFunction = this.createFunction('GetTrail', 'get-trail', 'api/src/handlers/get-trail.ts')
     const createTrailFunction = this.createFunction('CreateTrail', 'create-trail', 'api/src/handlers/create-trail.ts')
-    this.createFunction('UpdateTrail', 'update-trail', 'api/src/handlers/update-trail.ts')
+    const updateTrailFunction = this.createFunction('UpdateTrail', 'update-trail', 'api/src/handlers/update-trail.ts')
     const getParksFunction = this.createFunction('GetParks', 'get-parks', 'api/src/handlers/get-parks.ts')
     const api = new HttpApi(this, 'Api', {
       apiName: resourceName(props.config, 'api'),
@@ -151,6 +151,7 @@ export class HikersStack extends Stack {
     dataTable.grantReadData(getTrailFunction)
     createTrailFunction.addEnvironment('TABLE_NAME', dataTable.tableName)
     dataTable.grantReadWriteData(createTrailFunction)
+    updateTrailFunction.addEnvironment('TABLE_NAME', dataTable.tableName)
   }
 
   /** Creates a `<env>-hikers-<purpose>` function with a one-month log group. */

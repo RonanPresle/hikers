@@ -34,3 +34,6 @@ test('returns 403 for a hikers-viewer caller', () =>
 
 test('returns 404 when id path parameter is missing', () =>
   expectRejected(eventWith([HIKERS_EDITOR_GROUP]), 404, 'Trail not found'))
+
+test('returns 404 when id path parameter is blank', () =>
+  expectRejected(eventWith([HIKERS_EDITOR_GROUP], '   '), 404, 'Trail not found'))

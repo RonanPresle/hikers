@@ -10,15 +10,12 @@ const createdTrail = { id: 't1', ...validInput, parkName: 'Mont-Tremblant' }
 
 const eventWith = (groups?: unknown, body?: string, isBase64Encoded = false) =>
   ({
-    body,
-    isBase64Encoded,
+    body, isBase64Encoded,
     requestContext: { authorizer: { jwt: { claims: groups === undefined ? {} : { 'cognito:groups': groups } } } },
   }) as unknown as APIGatewayProxyEventV2WithJWTAuthorizer
 
 const expectedJson = (statusCode: number, body: unknown) => ({
-  statusCode,
-  headers: { 'content-type': 'application/json' },
-  body: JSON.stringify(body),
+  statusCode, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
 })
 
 test('returns 201 and created trail for a hikers-editor caller', async () => {
@@ -72,13 +69,7 @@ test('returns 400 with issues when trail payload is invalid', async () => {
   expect(response.statusCode).toBe(400)
   const payload = JSON.parse(response.body ?? 'null')
   expect(payload.error).toBe('Invalid trail')
-  expect(payload.issues).toEqual(
-    expect.arrayContaining([
-      expect.objectContaining({ path: 'name' }),
-      expect.objectContaining({ path: 'parkId' }),
-      expect.objectContaining({ path: 'lengthKm' }),
-    ]),
-  )
+  expect(payload.issues.map((i: { path: string }) => i.path)).toEqual(expect.arrayContaining(['name', 'parkId', 'lengthKm']))
   expect(createTrail).not.toHaveBeenCalled()
 })
 

@@ -488,4 +488,10 @@ describe('HikersStack', () => {
       DeletionPolicy: 'Delete',
     })
   })
+
+  it('retains the DynamoDB table on stack deletion in dev', () => {
+    template({ env: 'dev' }).hasResource('AWS::DynamoDB::Table', {
+      DeletionPolicy: 'Retain',
+    })
+  })
 })

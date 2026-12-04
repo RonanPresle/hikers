@@ -172,3 +172,9 @@ test('updateTrail swaps uniqueness locks when trail name or park changes', async
     },
   })
 })
+
+test('updateTrail skips lock swap when normalized uniqueness key is unchanged', async () => {
+  const { send, client } = mockClient({ Item: trailItem }, { Item: parkItem }, {})
+  await updateTrail('t1', { ...input, name: 'sentier elan' }, { client, tableName: 't' })
+  expect(send.mock.calls[2][0].input.TransactItems).toHaveLength(2)
+})

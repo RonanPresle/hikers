@@ -141,7 +141,7 @@ export const updateTrail = async (id: string, input: TrailInput, options?: RepoO
   const { name, parkId, lengthKm, elevationGainM } = input
   const oldLockSk = uniqueTrailSk(existing.parkId, existing.name)
   const newLockSk = uniqueTrailSk(parkId, name)
-  const lockChanged = existing.parkId !== parkId || existing.name !== name
+  const lockChanged = oldLockSk !== newLockSk
   await client.send(
     new TransactWriteCommand({
       TransactItems: [

@@ -135,6 +135,7 @@ export const updateTrail = async (id: string, input: TrailInput, options?: RepoO
   )
   if (!res.Item) throw new TrailNotFoundError(`Trail ${id} not found`)
   const park = await getPark(input.parkId, options)
+  if (!park) throw new ParkNotFoundError(`Park ${input.parkId} not found`)
   const now = new Date().toISOString()
   const { name, parkId, lengthKm, elevationGainM } = input
   await client.send(
@@ -156,5 +157,5 @@ export const updateTrail = async (id: string, input: TrailInput, options?: RepoO
       ],
     }),
   )
-  return toTrail({ id, name, parkId, lengthKm, elevationGainM }, park!.name)
+  return toTrail({ id, name, parkId, lengthKm, elevationGainM }, park.name)
 }

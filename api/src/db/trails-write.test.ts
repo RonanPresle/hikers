@@ -140,3 +140,9 @@ test('updateTrail throws TrailNotFoundError without writing when trail is missin
   await expect(updateTrail('missing', input, { client, tableName: 't' })).rejects.toThrow(TrailNotFoundError)
   expect(send).toHaveBeenCalledTimes(1)
 })
+
+test('updateTrail throws ParkNotFoundError without writing when target park is missing', async () => {
+  const { send, client } = mockClient({ Item: trailItem }, {})
+  await expect(updateTrail('t1', input, { client, tableName: 't' })).rejects.toThrow(ParkNotFoundError)
+  expect(send).toHaveBeenCalledTimes(2)
+})

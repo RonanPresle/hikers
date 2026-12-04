@@ -129,6 +129,12 @@ export class HikersStack extends Stack {
       authorizer,
     })
     api.addRoutes({
+      path: '/api/trails/{id}',
+      methods: [HttpMethod.PUT],
+      integration: new HttpLambdaIntegration('UpdateTrailIntegration', updateTrailFunction),
+      authorizer,
+    })
+    api.addRoutes({
       path: '/api/parks',
       methods: [HttpMethod.GET],
       integration: new HttpLambdaIntegration('GetParksIntegration', getParksFunction),

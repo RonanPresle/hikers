@@ -1,6 +1,7 @@
 import type { APIGatewayProxyEventV2WithJWTAuthorizer } from 'aws-lambda'
 import { expect, test, vi } from 'vitest'
 import { HIKERS_EDITOR_GROUP, HIKERS_VIEWER_GROUP } from '../auth/groups.ts'
+import { TrailNotFoundError } from '../db/client.ts'
 import { createHandler } from './update-trail.ts'
 
 const validInput = { name: 'La Roche', parkId: '550e8400-e29b-41d4-a716-446655440000', lengthKm: 5.4, elevationGainM: 340 }
@@ -85,4 +86,10 @@ test('returns 400 with issues when trail payload is invalid', async () => {
   expect(payload.error).toBe('Invalid trail')
   expect(payload.issues.map((i: { path: string }) => i.path)).toEqual(expect.arrayContaining(['name', 'parkId', 'lengthKm']))
   expect(updateTrail).not.toHaveBeenCalled()
+})
+
+test('returns 404 when updateTrail throws TrailNotFoundError', async () => {
+  const updateTrail = vi.fn().mockRejectedValue(new TrailNotFoundError('missing'))
+  const response = await createHandler({ updateTrail })(eventWith([HIKERS_EDITOR_GROUP], 't1', validBody))
+  expect(response).toEqual(expectedJson(404, { error: 'Trail not found' }))
 })

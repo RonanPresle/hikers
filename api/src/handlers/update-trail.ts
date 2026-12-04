@@ -1,5 +1,6 @@
 import type { APIGatewayProxyEventV2WithJWTAuthorizer, APIGatewayProxyStructuredResultV2 } from 'aws-lambda'
 import { forbiddenResponse, hasAnyGroup, HIKERS_EDITOR_GROUP } from '../auth/groups.ts'
+import { TrailNotFoundError } from '../db/client.ts'
 import { updateTrail } from '../db/trails.ts'
 import { errorResponse, jsonResponse } from '../http/responses.ts'
 import { formatZodIssues, trailInputSchema } from '../validation/trail.ts'
@@ -24,7 +25,12 @@ export const createHandler =
     }
     const parsed = trailInputSchema.safeParse(body)
     if (!parsed.success) return errorResponse(400, 'Invalid trail', formatZodIssues(parsed.error))
-    return jsonResponse(200, await deps.updateTrail(id, parsed.data))
+    try {
+      return jsonResponse(200, await deps.updateTrail(id, parsed.data))
+    } catch (error) {
+      if (error instanceof TrailNotFoundError) return errorResponse(404, 'Trail not found')
+      throw error
+    }
   }
 
 export const handler = createHandler()

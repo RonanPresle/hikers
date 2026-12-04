@@ -48,3 +48,8 @@ test('getPark fetches park by pk and ID#id sk', async () => {
   expect(cmd).toBeInstanceOf(GetCommand)
   expect(cmd.input).toEqual({ TableName: 't', Key: { pk: 'PARK', sk: 'ID#p1' } })
 })
+
+test('getPark returns null when item is missing', async () => {
+  const { client } = mockClient({})
+  expect(await getPark('missing', { client, tableName: 't' })).toBeNull()
+})

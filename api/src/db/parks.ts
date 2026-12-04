@@ -29,5 +29,5 @@ export const getPark = async (id: string, options?: RepoOptions): Promise<Park |
   const res = await client.send(
     new GetCommand({ TableName: tableName, Key: { pk: PARK_PK, sk: idSk(id) } }),
   )
-  return toPark(res.Item as ParkItem)
+  return res.Item ? toPark(res.Item as ParkItem) : null
 }

@@ -1,6 +1,6 @@
 import type { APIGatewayProxyEventV2WithJWTAuthorizer } from 'aws-lambda'
 import { expect, test, vi } from 'vitest'
-import { HIKERS_EDITOR_GROUP } from '../auth/groups.ts'
+import { HIKERS_EDITOR_GROUP, HIKERS_VIEWER_GROUP } from '../auth/groups.ts'
 import { createHandler } from './create-trail.ts'
 
 const PARK_ID = '550e8400-e29b-41d4-a716-446655440000'
@@ -39,5 +39,15 @@ test('returns 403 when cognito:groups claim is missing', async () => {
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ error: 'Forbidden' }),
   })
+  expect(createTrail).not.toHaveBeenCalled()
+})
+
+test('returns 403 for a hikers-viewer caller', async () => {
+  const createTrail = vi.fn()
+  const response = await createHandler({ createTrail })(
+    eventWith([HIKERS_VIEWER_GROUP], JSON.stringify(validInput)),
+  )
+  expect(response.statusCode).toBe(403)
+  expect(JSON.parse(response.body ?? 'null')).toEqual({ error: 'Forbidden' })
   expect(createTrail).not.toHaveBeenCalled()
 })

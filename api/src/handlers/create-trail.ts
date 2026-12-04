@@ -2,9 +2,11 @@ import type {
   APIGatewayProxyEventV2WithJWTAuthorizer,
   APIGatewayProxyStructuredResultV2,
 } from 'aws-lambda'
-import { forbiddenResponse, getGroups } from '../auth/groups.ts'
+import { forbiddenResponse, hasAnyGroup, HIKERS_EDITOR_GROUP } from '../auth/groups.ts'
 import { createTrail } from '../db/trails.ts'
 import { jsonResponse } from '../http/responses.ts'
+
+const ALLOWED_GROUPS = [HIKERS_EDITOR_GROUP] as const
 
 export type CreateTrailDeps = { createTrail: typeof createTrail }
 
@@ -13,7 +15,7 @@ export const createHandler =
   async (
     event: APIGatewayProxyEventV2WithJWTAuthorizer,
   ): Promise<APIGatewayProxyStructuredResultV2> => {
-    if (getGroups(event).length === 0) {
+    if (!hasAnyGroup(event, ALLOWED_GROUPS)) {
       return forbiddenResponse()
     }
     return jsonResponse(201, await deps.createTrail(JSON.parse(event.body ?? '{}')))

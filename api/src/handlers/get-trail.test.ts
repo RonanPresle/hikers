@@ -80,3 +80,11 @@ test('returns 404 without calling getTrail when id path parameter is missing', a
   })
   expect(getTrail).not.toHaveBeenCalled()
 })
+
+test('returns 404 without calling getTrail when id path parameter is blank', async () => {
+  const getTrail = vi.fn()
+  const response = await createHandler({ getTrail })(eventWith([HIKERS_VIEWER_GROUP], '   '))
+  expect(response.statusCode).toBe(404)
+  expect(JSON.parse(response.body ?? 'null')).toEqual({ error: 'Trail not found' })
+  expect(getTrail).not.toHaveBeenCalled()
+})

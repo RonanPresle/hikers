@@ -130,9 +130,10 @@ export const deleteTrail = async (id: string, options?: RepoOptions): Promise<vo
 
 export const updateTrail = async (id: string, input: TrailInput, options?: RepoOptions): Promise<Trail> => {
   const { client, tableName } = resolveRepo(options)
-  await client.send(
+  const res = await client.send(
     new GetCommand({ TableName: tableName, Key: { pk: TRAIL_PK, sk: idSk(id) } }),
   )
+  if (!res.Item) throw new TrailNotFoundError(`Trail ${id} not found`)
   const park = await getPark(input.parkId, options)
   const now = new Date().toISOString()
   const { name, parkId, lengthKm, elevationGainM } = input

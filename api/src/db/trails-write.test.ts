@@ -134,3 +134,9 @@ test('updateTrail updates trail in place with park check and returns updated tra
     },
   ])
 })
+
+test('updateTrail throws TrailNotFoundError without writing when trail is missing', async () => {
+  const { send, client } = mockClient({})
+  await expect(updateTrail('missing', input, { client, tableName: 't' })).rejects.toThrow(TrailNotFoundError)
+  expect(send).toHaveBeenCalledTimes(1)
+})

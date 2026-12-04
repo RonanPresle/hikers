@@ -494,4 +494,10 @@ describe('HikersStack', () => {
       DeletionPolicy: 'Retain',
     })
   })
+
+  it('creates a get-parks function named <env>-hikers-get-parks', () => {
+    template().hasResourceProperties('AWS::Lambda::Function', {
+      FunctionName: 'dev-hikers-get-parks',
+    })
+  })
 })

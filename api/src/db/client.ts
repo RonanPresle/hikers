@@ -11,32 +11,17 @@ export const uniqueTrailSk = (parkId: string, name: string): string =>
   `${parkId}#${normalizeTrailName(name)}`
 
 export class TrailNotFoundError extends Error {
-  constructor(message = 'Trail not found') {
-    super(message)
-    this.name = 'TrailNotFoundError'
-  }
+  override readonly name = 'TrailNotFoundError'
 }
-
 export class ParkNotFoundError extends Error {
-  constructor(message = 'Park not found') {
-    super(message)
-    this.name = 'ParkNotFoundError'
-  }
+  override readonly name = 'ParkNotFoundError'
 }
-
 export class TrailConflictError extends Error {
-  constructor(message = 'Trail already exists') {
-    super(message)
-    this.name = 'TrailConflictError'
-  }
+  override readonly name = 'TrailConflictError'
 }
 
 export type DynamoClient = Pick<DynamoDBDocumentClient, 'send'>
-
-export type RepoOptions = {
-  client?: DynamoClient
-  tableName?: string
-}
+export type RepoOptions = { client?: DynamoClient; tableName?: string }
 
 let defaultClient: DynamoDBDocumentClient | undefined
 
@@ -47,15 +32,11 @@ export const getDefaultClient = (): DynamoDBDocumentClient => {
 
 export const getTableName = (env: NodeJS.ProcessEnv = process.env): string => {
   const tableName = env.TABLE_NAME?.trim()
-  if (!tableName) {
-    throw new Error('TABLE_NAME environment variable is required')
-  }
+  if (!tableName) throw new Error('TABLE_NAME environment variable is required')
   return tableName
 }
 
-export const resolveRepo = (
-  options?: RepoOptions,
-): { client: DynamoClient; tableName: string } => ({
+export const resolveRepo = (options?: RepoOptions): { client: DynamoClient; tableName: string } => ({
   client: options?.client ?? getDefaultClient(),
   tableName: options?.tableName ?? getTableName(),
 })

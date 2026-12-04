@@ -1,17 +1,7 @@
 import { expect, test, vi } from 'vitest'
 import {
-  getDefaultClient,
-  getTableName,
-  idSk,
-  normalizeTrailName,
-  PARK_PK,
-  ParkNotFoundError,
-  resolveRepo,
-  TRAIL_PK,
-  TrailConflictError,
-  TrailNotFoundError,
-  UNIQUE_TRAIL_PK,
-  uniqueTrailSk,
+  getDefaultClient, getTableName, idSk, normalizeTrailName, PARK_PK, ParkNotFoundError,
+  resolveRepo, TRAIL_PK, TrailConflictError, TrailNotFoundError, UNIQUE_TRAIL_PK, uniqueTrailSk,
   type DynamoClient,
 } from './client.ts'
 
@@ -60,10 +50,7 @@ test('getDefaultClient returns a cached DynamoDBDocumentClient', () => {
 
 test('resolveRepo returns provided client and tableName overrides', () => {
   const client = { send: async () => ({}) } as unknown as DynamoClient
-  expect(resolveRepo({ client, tableName: 'custom-table' })).toEqual({
-    client,
-    tableName: 'custom-table',
-  })
+  expect(resolveRepo({ client, tableName: 'custom-table' })).toEqual({ client, tableName: 'custom-table' })
 })
 
 test('resolveRepo falls back to default client and TABLE_NAME', () => {

@@ -107,3 +107,8 @@ test('deleteTrail throws TrailNotFoundError without writing when trail is missin
   await expect(deleteTrail('missing', { client, tableName: 't' })).rejects.toThrow(TrailNotFoundError)
   expect(send).toHaveBeenCalledTimes(1)
 })
+
+test('deleteTrail maps Delete condition failure to TrailNotFoundError', async () => {
+  const { client } = mockClient({ Item: trailItem }, txCanceled(['ConditionalCheckFailed', 'None']))
+  await expect(deleteTrail('t1', { client, tableName: 't' })).rejects.toThrow(TrailNotFoundError)
+})

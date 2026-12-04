@@ -122,12 +122,18 @@ export const deleteTrail = async (id: string, options?: RepoOptions): Promise<vo
   )
   if (!res.Item) throw new TrailNotFoundError(`Trail ${id} not found`)
   const existing = res.Item as TrailItem
-  await client.send(
-    new TransactWriteCommand({
-      TransactItems: [
-        { Delete: { TableName: tableName, Key: { pk: TRAIL_PK, sk: idSk(id) }, ConditionExpression: 'attribute_exists(pk)' } },
-        { Delete: { TableName: tableName, Key: { pk: UNIQUE_TRAIL_PK, sk: uniqueTrailSk(existing.parkId, existing.name) } } },
-      ],
-    }),
-  )
+  try {
+    await client.send(
+      new TransactWriteCommand({
+        TransactItems: [
+          { Delete: { TableName: tableName, Key: { pk: TRAIL_PK, sk: idSk(id) }, ConditionExpression: 'attribute_exists(pk)' } },
+          { Delete: { TableName: tableName, Key: { pk: UNIQUE_TRAIL_PK, sk: uniqueTrailSk(existing.parkId, existing.name) } } },
+        ],
+      }),
+    )
+  } catch (err) {
+    if (cancellationReasons(err)?.[0]?.Code === 'ConditionalCheckFailed') {
+      throw new TrailNotFoundError(`Trail ${id} not found`)
+    }
+  }
 }

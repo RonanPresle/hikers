@@ -70,3 +70,11 @@ test('returns 400 when request body is malformed JSON', async () => {
   expect(JSON.parse(response.body ?? 'null')).toEqual({ error: 'Invalid JSON body' })
   expect(createTrail).not.toHaveBeenCalled()
 })
+
+test('decodes base64-encoded request body', async () => {
+  const createTrail = vi.fn().mockResolvedValue(createdTrail)
+  const encoded = Buffer.from(JSON.stringify(validInput), 'utf8').toString('base64')
+  const response = await createHandler({ createTrail })(eventWith([HIKERS_EDITOR_GROUP], encoded, true))
+  expect(response.statusCode).toBe(201)
+  expect(createTrail).toHaveBeenCalledWith(validInput)
+})

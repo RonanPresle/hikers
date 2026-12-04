@@ -21,9 +21,12 @@ export const createHandler =
     if (!event.body) {
       return errorResponse(400, 'Invalid JSON body')
     }
+    const rawBody = event.isBase64Encoded
+      ? Buffer.from(event.body, 'base64').toString('utf8')
+      : event.body
     let body: unknown
     try {
-      body = JSON.parse(event.body)
+      body = JSON.parse(rawBody)
     } catch {
       return errorResponse(400, 'Invalid JSON body')
     }

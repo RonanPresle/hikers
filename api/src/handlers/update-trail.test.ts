@@ -59,3 +59,10 @@ test('returns 400 when request body is missing', async () => {
   expect(response).toEqual(expectedJson(400, { error: 'Invalid JSON body' }))
   expect(updateTrail).not.toHaveBeenCalled()
 })
+
+test('returns 400 when request body is malformed JSON', async () => {
+  const updateTrail = vi.fn()
+  const response = await createHandler({ updateTrail })(eventWith([HIKERS_EDITOR_GROUP], 't1', '{not-json'))
+  expect(response).toEqual(expectedJson(400, { error: 'Invalid JSON body' }))
+  expect(updateTrail).not.toHaveBeenCalled()
+})

@@ -1,0 +1,26 @@
+import type { APIGatewayProxyEventV2WithJWTAuthorizer } from 'aws-lambda'
+import { expect, test, vi } from 'vitest'
+import { HIKERS_EDITOR_GROUP } from '../auth/groups.ts'
+import { createHandler } from './update-trail.ts'
+
+const validInput = { name: 'La Roche', parkId: '550e8400-e29b-41d4-a716-446655440000', lengthKm: 5.4, elevationGainM: 340 }
+const validBody = JSON.stringify(validInput)
+const updatedTrail = { id: 't1', ...validInput, parkName: 'Mont-Tremblant' }
+
+const eventWith = (groups?: unknown, id?: string, body?: string, isBase64Encoded = false) =>
+  ({
+    pathParameters: id === undefined ? undefined : { id },
+    body, isBase64Encoded,
+    requestContext: { authorizer: { jwt: { claims: groups === undefined ? {} : { 'cognito:groups': groups } } } },
+  }) as unknown as APIGatewayProxyEventV2WithJWTAuthorizer
+
+const expectedJson = (statusCode: number, body: unknown) => ({
+  statusCode, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
+})
+
+test('returns 200 and updated trail for a hikers-editor caller', async () => {
+  const updateTrail = vi.fn().mockResolvedValue(updatedTrail)
+  const response = await createHandler({ updateTrail })(eventWith([HIKERS_EDITOR_GROUP], 't1', validBody))
+  expect(response).toEqual(expectedJson(200, updatedTrail))
+  expect(updateTrail).toHaveBeenCalledWith('t1', validInput)
+})

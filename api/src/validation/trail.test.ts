@@ -36,3 +36,7 @@ test('defaults omitted elevationGainM to null', () => {
 test('rejects negative elevationGainM', () => {
   expect(trailInputSchema.safeParse({ ...validInput, elevationGainM: -1 }).success).toBe(false)
 })
+
+test('rejects unknown extra properties', () => {
+  expect(trailInputSchema.safeParse({ ...validInput, extra: true }).success).toBe(false)
+})

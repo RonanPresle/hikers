@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-export const trailInputSchema = z.object({
+export const trailInputSchema = z.strictObject({
   name: z.string().trim().min(1),
   parkId: z.uuid(),
   lengthKm: z.number().finite().positive(),

@@ -16,10 +16,7 @@ const input = { name: 'Sentier Élan', parkId: 'p1', lengthKm: 5.2, elevationGai
 const parkItem = { pk: 'PARK', sk: 'ID#p1', id: 'p1', name: 'Mont-Tremblant' }
 const trailItem = { pk: 'TRAIL', sk: 'ID#t1', id: 't1', name: 'Sentier Élan', parkId: 'p1', lengthKm: 5.2 }
 const txCanceled = (codes: string[]) =>
-  Object.assign(new Error('Transaction cancelled'), {
-    name: 'TransactionCanceledException',
-    CancellationReasons: codes.map((Code) => ({ Code })),
-  })
+  Object.assign(new Error('Transaction cancelled'), { name: 'TransactionCanceledException', CancellationReasons: codes.map((Code) => ({ Code })) })
 
 test('createTrail writes park check, trail, and uniqueness lock in one transaction', async () => {
   const { send, client } = mockClient({ Item: parkItem }, {})
@@ -44,19 +41,12 @@ test('createTrail writes park check, trail, and uniqueness lock in one transacti
         Item: {
           pk: 'TRAIL', sk: `ID#${created.id}`, entityType: 'TRAIL', id: created.id,
           name: 'Sentier Élan', parkId: 'p1', lengthKm: 5.2, elevationGainM: 180,
-          createdAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
-          updatedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
+          createdAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/), updatedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
         },
         ConditionExpression: 'attribute_not_exists(pk)',
       },
     },
-    {
-      Put: {
-        TableName: 't',
-        Item: { pk: 'UNIQUE#TRAIL', sk: 'p1#sentier elan', entityType: 'UNIQUE_TRAIL', trailId: created.id },
-        ConditionExpression: 'attribute_not_exists(pk)',
-      },
-    },
+    { Put: { TableName: 't', Item: { pk: 'UNIQUE#TRAIL', sk: 'p1#sentier elan', entityType: 'UNIQUE_TRAIL', trailId: created.id }, ConditionExpression: 'attribute_not_exists(pk)' } },
   ])
   expect(items[1].Put.Item.createdAt).toBe(items[1].Put.Item.updatedAt)
 })
@@ -68,18 +58,12 @@ test('createTrail throws ParkNotFoundError without writing when park is missing'
 })
 
 test('createTrail maps park ConditionCheck failure to ParkNotFoundError', async () => {
-  const { client } = mockClient(
-    { Item: parkItem },
-    txCanceled(['ConditionalCheckFailed', 'None', 'None']),
-  )
+  const { client } = mockClient({ Item: parkItem }, txCanceled(['ConditionalCheckFailed', 'None', 'None']))
   await expect(createTrail(input, { client, tableName: 't' })).rejects.toThrow(ParkNotFoundError)
 })
 
 test('createTrail maps lock Put condition failure to TrailConflictError', async () => {
-  const { client } = mockClient(
-    { Item: parkItem },
-    txCanceled(['None', 'None', 'ConditionalCheckFailed']),
-  )
+  const { client } = mockClient({ Item: parkItem }, txCanceled(['None', 'None', 'ConditionalCheckFailed']))
   await expect(createTrail(input, { client, tableName: 't' })).rejects.toThrow(TrailConflictError)
 })
 

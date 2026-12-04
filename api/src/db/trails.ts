@@ -76,13 +76,7 @@ export const createTrail = async (input: TrailInput, options?: RepoOptions): Pro
     await client.send(
       new TransactWriteCommand({
         TransactItems: [
-          {
-            ConditionCheck: {
-              TableName: tableName,
-              Key: { pk: PARK_PK, sk: idSk(parkId) },
-              ConditionExpression: 'attribute_exists(pk)',
-            },
-          },
+          { ConditionCheck: { TableName: tableName, Key: { pk: PARK_PK, sk: idSk(parkId) }, ConditionExpression: 'attribute_exists(pk)' } },
           {
             Put: {
               TableName: tableName,
@@ -96,10 +90,7 @@ export const createTrail = async (input: TrailInput, options?: RepoOptions): Pro
           {
             Put: {
               TableName: tableName,
-              Item: {
-                pk: UNIQUE_TRAIL_PK, sk: uniqueTrailSk(parkId, name),
-                entityType: 'UNIQUE_TRAIL', trailId: id,
-              },
+              Item: { pk: UNIQUE_TRAIL_PK, sk: uniqueTrailSk(parkId, name), entityType: 'UNIQUE_TRAIL', trailId: id },
               ConditionExpression: 'attribute_not_exists(pk)',
             },
           },
@@ -132,9 +123,7 @@ export const deleteTrail = async (id: string, options?: RepoOptions): Promise<vo
       }),
     )
   } catch (err) {
-    if (cancellationReasons(err)?.[0]?.Code === 'ConditionalCheckFailed') {
-      throw new TrailNotFoundError(`Trail ${id} not found`)
-    }
+    if (cancellationReasons(err)?.[0]?.Code === 'ConditionalCheckFailed') throw new TrailNotFoundError(`Trail ${id} not found`)
     throw err
   }
 }

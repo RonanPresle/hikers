@@ -19,7 +19,8 @@ export const createHandler =
       return { statusCode: 204 }
     } catch (error) {
       if (error instanceof TrailNotFoundError) return errorResponse(404, 'Trail not found')
-      throw error
+      console.error('Failed to delete trail', error)
+      return errorResponse(500, 'Internal server error')
     }
   }
 

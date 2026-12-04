@@ -44,3 +44,15 @@ test('returns 404 when deleteTrail throws TrailNotFoundError', async () => {
   const response = await createHandler({ deleteTrail })(eventWith([HIKERS_EDITOR_GROUP], 't1'))
   expect(response).toEqual(expectedJson(404, { error: 'Trail not found' }))
 })
+
+test('returns 500 without leaking internals when deleteTrail throws', async () => {
+  const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+  try {
+    const deleteTrail = vi.fn().mockRejectedValue(new Error('DynamoDB throttle details'))
+    const response = await createHandler({ deleteTrail })(eventWith([HIKERS_EDITOR_GROUP], 't1'))
+    expect(response).toEqual(expectedJson(500, { error: 'Internal server error' }))
+    expect(errSpy).toHaveBeenCalledTimes(1)
+  } finally {
+    errSpy.mockRestore()
+  }
+})

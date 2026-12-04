@@ -71,6 +71,7 @@ export const createTrail = async (input: TrailInput, options?: RepoOptions): Pro
   if (!park) throw new ParkNotFoundError(`Park ${input.parkId} not found`)
   const id = randomUUID()
   const now = new Date().toISOString()
+  const { name, parkId, lengthKm, elevationGainM } = input
   try {
     await client.send(
       new TransactWriteCommand({
@@ -78,7 +79,7 @@ export const createTrail = async (input: TrailInput, options?: RepoOptions): Pro
           {
             ConditionCheck: {
               TableName: tableName,
-              Key: { pk: PARK_PK, sk: idSk(input.parkId) },
+              Key: { pk: PARK_PK, sk: idSk(parkId) },
               ConditionExpression: 'attribute_exists(pk)',
             },
           },
@@ -86,16 +87,8 @@ export const createTrail = async (input: TrailInput, options?: RepoOptions): Pro
             Put: {
               TableName: tableName,
               Item: {
-                pk: TRAIL_PK,
-                sk: idSk(id),
-                entityType: 'TRAIL',
-                id,
-                name: input.name,
-                parkId: input.parkId,
-                lengthKm: input.lengthKm,
-                elevationGainM: input.elevationGainM,
-                createdAt: now,
-                updatedAt: now,
+                pk: TRAIL_PK, sk: idSk(id), entityType: 'TRAIL', id,
+                name, parkId, lengthKm, elevationGainM, createdAt: now, updatedAt: now,
               },
               ConditionExpression: 'attribute_not_exists(pk)',
             },
@@ -104,10 +97,8 @@ export const createTrail = async (input: TrailInput, options?: RepoOptions): Pro
             Put: {
               TableName: tableName,
               Item: {
-                pk: UNIQUE_TRAIL_PK,
-                sk: uniqueTrailSk(input.parkId, input.name),
-                entityType: 'UNIQUE_TRAIL',
-                trailId: id,
+                pk: UNIQUE_TRAIL_PK, sk: uniqueTrailSk(parkId, name),
+                entityType: 'UNIQUE_TRAIL', trailId: id,
               },
               ConditionExpression: 'attribute_not_exists(pk)',
             },
@@ -117,20 +108,9 @@ export const createTrail = async (input: TrailInput, options?: RepoOptions): Pro
     )
   } catch (err) {
     const reasons = cancellationReasons(err)
-    if (reasons?.[0]?.Code === 'ConditionalCheckFailed') {
-      throw new ParkNotFoundError(`Park ${input.parkId} not found`)
-    }
-    if (reasons?.[2]?.Code === 'ConditionalCheckFailed') {
-      throw new TrailConflictError(`Trail ${input.name} already exists in park ${input.parkId}`)
-    }
+    if (reasons?.[0]?.Code === 'ConditionalCheckFailed') throw new ParkNotFoundError(`Park ${parkId} not found`)
+    if (reasons?.[2]?.Code === 'ConditionalCheckFailed') throw new TrailConflictError(`Trail ${name} already exists in park ${parkId}`)
     throw err
   }
-  return {
-    id,
-    name: input.name,
-    parkId: input.parkId,
-    parkName: park.name,
-    lengthKm: input.lengthKm,
-    elevationGainM: input.elevationGainM,
-  }
+  return toTrail({ id, name, parkId, lengthKm, elevationGainM }, park.name)
 }

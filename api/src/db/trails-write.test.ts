@@ -26,11 +26,7 @@ test('createTrail writes park check, trail, and uniqueness lock in one transacti
 
   expect(created).toEqual({
     id: expect.stringMatching(/^[0-9a-f-]{36}$/),
-    name: 'Sentier Élan',
-    parkId: 'p1',
-    parkName: 'Mont-Tremblant',
-    lengthKm: 5.2,
-    elevationGainM: 180,
+    name: 'Sentier Élan', parkId: 'p1', parkName: 'Mont-Tremblant', lengthKm: 5.2, elevationGainM: 180,
   })
   expect(send).toHaveBeenCalledTimes(2)
   expect(send.mock.calls[0][0]).toBeInstanceOf(GetCommand)
@@ -39,45 +35,29 @@ test('createTrail writes park check, trail, and uniqueness lock in one transacti
   const txCmd = send.mock.calls[1][0]
   expect(txCmd).toBeInstanceOf(TransactWriteCommand)
   const items = txCmd.input.TransactItems
-  expect(items).toHaveLength(3)
-  expect(items[0]).toEqual({
-    ConditionCheck: {
-      TableName: 't',
-      Key: { pk: 'PARK', sk: 'ID#p1' },
-      ConditionExpression: 'attribute_exists(pk)',
-    },
-  })
-  expect(items[1]).toEqual({
-    Put: {
-      TableName: 't',
-      Item: {
-        pk: 'TRAIL',
-        sk: `ID#${created.id}`,
-        entityType: 'TRAIL',
-        id: created.id,
-        name: 'Sentier Élan',
-        parkId: 'p1',
-        lengthKm: 5.2,
-        elevationGainM: 180,
-        createdAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
-        updatedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
+  expect(items).toEqual([
+    { ConditionCheck: { TableName: 't', Key: { pk: 'PARK', sk: 'ID#p1' }, ConditionExpression: 'attribute_exists(pk)' } },
+    {
+      Put: {
+        TableName: 't',
+        Item: {
+          pk: 'TRAIL', sk: `ID#${created.id}`, entityType: 'TRAIL', id: created.id,
+          name: 'Sentier Élan', parkId: 'p1', lengthKm: 5.2, elevationGainM: 180,
+          createdAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
+          updatedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
+        },
+        ConditionExpression: 'attribute_not_exists(pk)',
       },
-      ConditionExpression: 'attribute_not_exists(pk)',
     },
-  })
+    {
+      Put: {
+        TableName: 't',
+        Item: { pk: 'UNIQUE#TRAIL', sk: 'p1#sentier elan', entityType: 'UNIQUE_TRAIL', trailId: created.id },
+        ConditionExpression: 'attribute_not_exists(pk)',
+      },
+    },
+  ])
   expect(items[1].Put.Item.createdAt).toBe(items[1].Put.Item.updatedAt)
-  expect(items[2]).toEqual({
-    Put: {
-      TableName: 't',
-      Item: {
-        pk: 'UNIQUE#TRAIL',
-        sk: 'p1#sentier elan',
-        entityType: 'UNIQUE_TRAIL',
-        trailId: created.id,
-      },
-      ConditionExpression: 'attribute_not_exists(pk)',
-    },
-  })
 })
 
 test('createTrail throws ParkNotFoundError without writing when park is missing', async () => {

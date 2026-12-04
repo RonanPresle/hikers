@@ -1,3 +1,6 @@
+import { DynamoDBClient } from '@aws-sdk/client-dynamodb'
+import { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb'
+
 export const PARK_PK = 'PARK'
 export const TRAIL_PK = 'TRAIL'
 export const UNIQUE_TRAIL_PK = 'UNIQUE#TRAIL'
@@ -26,6 +29,20 @@ export class TrailConflictError extends Error {
     super(message)
     this.name = 'TrailConflictError'
   }
+}
+
+export type DynamoClient = Pick<DynamoDBDocumentClient, 'send'>
+
+export type RepoOptions = {
+  client?: DynamoClient
+  tableName?: string
+}
+
+let defaultClient: DynamoDBDocumentClient | undefined
+
+export const getDefaultClient = (): DynamoDBDocumentClient => {
+  defaultClient ??= DynamoDBDocumentClient.from(new DynamoDBClient({}))
+  return defaultClient
 }
 
 export const getTableName = (env: NodeJS.ProcessEnv = process.env): string => {

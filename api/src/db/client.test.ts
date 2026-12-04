@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
 import {
+  getDefaultClient,
   getTableName,
   idSk,
   normalizeTrailName,
@@ -47,4 +48,10 @@ test('getTableName returns trimmed TABLE_NAME from env', () => {
 test('getTableName throws when TABLE_NAME is missing or blank', () => {
   expect(() => getTableName({})).toThrow(/TABLE_NAME/)
   expect(() => getTableName({ TABLE_NAME: '   ' })).toThrow(/TABLE_NAME/)
+})
+
+test('getDefaultClient returns a cached DynamoDBDocumentClient', () => {
+  const first = getDefaultClient()
+  expect(typeof first.send).toBe('function')
+  expect(getDefaultClient()).toBe(first)
 })

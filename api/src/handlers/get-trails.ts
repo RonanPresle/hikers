@@ -8,19 +8,22 @@ import {
   HIKERS_EDITOR_GROUP,
   HIKERS_VIEWER_GROUP,
 } from '../auth/groups.ts'
-import { trails } from '../data/trails.ts'
+import { listTrails } from '../db/trails.ts'
+import { jsonResponse } from '../http/responses.ts'
 
 const ALLOWED_GROUPS = [HIKERS_VIEWER_GROUP, HIKERS_EDITOR_GROUP] as const
 
-export const handler = async (
-  event: APIGatewayProxyEventV2WithJWTAuthorizer,
-): Promise<APIGatewayProxyStructuredResultV2> => {
-  if (!hasAnyGroup(event, ALLOWED_GROUPS)) {
-    return forbiddenResponse()
+export type GetTrailsDeps = { listTrails: typeof listTrails }
+
+export const createHandler =
+  (deps: GetTrailsDeps = { listTrails }) =>
+  async (
+    event: APIGatewayProxyEventV2WithJWTAuthorizer,
+  ): Promise<APIGatewayProxyStructuredResultV2> => {
+    if (!hasAnyGroup(event, ALLOWED_GROUPS)) {
+      return forbiddenResponse()
+    }
+    return jsonResponse(200, await deps.listTrails())
   }
-  return {
-    statusCode: 200,
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(trails),
-  }
-}
+
+export const handler = createHandler()

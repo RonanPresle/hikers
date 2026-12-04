@@ -6,11 +6,13 @@ import {
   normalizeTrailName,
   PARK_PK,
   ParkNotFoundError,
+  resolveRepo,
   TRAIL_PK,
   TrailConflictError,
   TrailNotFoundError,
   UNIQUE_TRAIL_PK,
   uniqueTrailSk,
+  type DynamoClient,
 } from './client.ts'
 
 test('defines key constants and formats entity sort keys', () => {
@@ -54,4 +56,12 @@ test('getDefaultClient returns a cached DynamoDBDocumentClient', () => {
   const first = getDefaultClient()
   expect(typeof first.send).toBe('function')
   expect(getDefaultClient()).toBe(first)
+})
+
+test('resolveRepo returns provided client and tableName overrides', () => {
+  const client = { send: async () => ({}) } as unknown as DynamoClient
+  expect(resolveRepo({ client, tableName: 'custom-table' })).toEqual({
+    client,
+    tableName: 'custom-table',
+  })
 })

@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
 import {
+  getTableName,
   idSk,
   normalizeTrailName,
   PARK_PK,
@@ -37,4 +38,8 @@ test('domain error classes extend Error and set their name', () => {
     expect(err.name).toBe(name)
     expect(err.message).toBe('boom')
   }
+})
+
+test('getTableName returns trimmed TABLE_NAME from env', () => {
+  expect(getTableName({ TABLE_NAME: '  hikers-table  ' })).toBe('hikers-table')
 })

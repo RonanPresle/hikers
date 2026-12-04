@@ -27,3 +27,6 @@ export class TrailConflictError extends Error {
     this.name = 'TrailConflictError'
   }
 }
+
+export const getTableName = (env: NodeJS.ProcessEnv = process.env): string =>
+  env.TABLE_NAME?.trim() ?? ''

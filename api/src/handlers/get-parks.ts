@@ -10,9 +10,9 @@ export type GetParksDeps = {
 }
 
 export const createHandler =
-  (_deps: GetParksDeps = { listParks }) =>
+  (deps: GetParksDeps = { listParks }) =>
   async (
     _event: APIGatewayProxyEventV2WithJWTAuthorizer,
-  ): Promise<APIGatewayProxyStructuredResultV2> => jsonResponse(200, [])
+  ): Promise<APIGatewayProxyStructuredResultV2> => jsonResponse(200, await deps.listParks())
 
 export const handler = createHandler()

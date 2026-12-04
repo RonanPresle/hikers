@@ -21,3 +21,14 @@ test('returns 200 and empty array when no parks exist', async () => {
     body: '[]',
   })
 })
+
+test('returns 200 and populated parks list for a hikers-viewer caller', async () => {
+  const parks = [
+    { id: 'mont-tremblant', name: 'Mont-Tremblant' },
+    { id: 'oka', name: 'Oka' },
+  ]
+  const listParks = vi.fn().mockResolvedValue(parks)
+  const response = await createHandler({ listParks })(eventWithGroups([HIKERS_VIEWER_GROUP]))
+  expect(response.statusCode).toBe(200)
+  expect(JSON.parse(response.body ?? 'null')).toEqual(parks)
+})

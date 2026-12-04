@@ -1,6 +1,7 @@
 import type { APIGatewayProxyEventV2WithJWTAuthorizer } from 'aws-lambda'
 import { expect, test, vi } from 'vitest'
 import { HIKERS_EDITOR_GROUP, HIKERS_VIEWER_GROUP } from '../auth/groups.ts'
+import { TrailNotFoundError } from '../db/client.ts'
 import { createHandler } from './delete-trail.ts'
 
 const eventWith = (groups?: unknown, id?: string) =>
@@ -37,3 +38,9 @@ test('returns 404 when id path parameter is missing', () =>
 
 test('returns 404 when id path parameter is blank', () =>
   expectRejected(eventWith([HIKERS_EDITOR_GROUP], '   '), 404, 'Trail not found'))
+
+test('returns 404 when deleteTrail throws TrailNotFoundError', async () => {
+  const deleteTrail = vi.fn().mockRejectedValue(new TrailNotFoundError('missing'))
+  const response = await createHandler({ deleteTrail })(eventWith([HIKERS_EDITOR_GROUP], 't1'))
+  expect(response).toEqual(expectedJson(404, { error: 'Trail not found' }))
+})

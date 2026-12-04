@@ -1,5 +1,6 @@
 import type { APIGatewayProxyEventV2WithJWTAuthorizer, APIGatewayProxyStructuredResultV2 } from 'aws-lambda'
 import { forbiddenResponse, hasAnyGroup, HIKERS_EDITOR_GROUP } from '../auth/groups.ts'
+import { TrailNotFoundError } from '../db/client.ts'
 import { deleteTrail } from '../db/trails.ts'
 import { errorResponse } from '../http/responses.ts'
 
@@ -13,8 +14,13 @@ export const createHandler =
     if (!hasAnyGroup(event, ALLOWED_GROUPS)) return forbiddenResponse()
     const id = event.pathParameters?.id?.trim()
     if (!id) return errorResponse(404, 'Trail not found')
-    await deps.deleteTrail(id)
-    return { statusCode: 204 }
+    try {
+      await deps.deleteTrail(id)
+      return { statusCode: 204 }
+    } catch (error) {
+      if (error instanceof TrailNotFoundError) return errorResponse(404, 'Trail not found')
+      throw error
+    }
   }
 
 export const handler = createHandler()

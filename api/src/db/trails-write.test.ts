@@ -132,6 +132,7 @@ test('updateTrail updates trail in place with park check and returns updated tra
         },
       },
     },
+    { ConditionCheck: { TableName: 't', Key: { pk: 'UNIQUE#TRAIL', sk: 'p1#sentier elan' }, ConditionExpression: 'trailId = :id', ExpressionAttributeValues: { ':id': 't1' } } },
   ])
 })
 
@@ -176,7 +177,9 @@ test('updateTrail swaps uniqueness locks when trail name or park changes', async
 test('updateTrail skips lock swap when normalized uniqueness key is unchanged', async () => {
   const { send, client } = mockClient({ Item: trailItem }, { Item: parkItem }, {})
   await updateTrail('t1', { ...input, name: 'sentier elan' }, { client, tableName: 't' })
-  expect(send.mock.calls[2][0].input.TransactItems).toHaveLength(2)
+  const items = send.mock.calls[2][0].input.TransactItems
+  expect(items).toHaveLength(3)
+  expect(items[2]).toHaveProperty('ConditionCheck')
 })
 
 test('updateTrail maps park ConditionCheck failure to ParkNotFoundError', async () => {

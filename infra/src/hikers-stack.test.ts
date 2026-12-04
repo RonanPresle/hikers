@@ -523,7 +523,7 @@ describe('HikersStack', () => {
     })
   })
 
-  function expectReadOnlyTableAccess(fnName: string): void {
+  function expectTableAccess(fnName: string, required: string[], forbidden: string[] = []): void {
     const t = template()
     const [tableId] = Object.keys(t.findResources('AWS::DynamoDB::Table'))
     const fn = t.toJSON().Resources[functionId(t, fnName)]
@@ -536,11 +536,13 @@ describe('HikersStack', () => {
     const resources = statements.flatMap((s) =>
       Array.isArray(s.Resource) ? s.Resource : [s.Resource],
     )
-    expect(actions).toEqual(expect.arrayContaining(['dynamodb:Query', 'dynamodb:GetItem']))
-    expect(actions).not.toContain('dynamodb:PutItem')
-    expect(actions).not.toContain('dynamodb:DeleteItem')
+    expect(actions).toEqual(expect.arrayContaining(required))
+    for (const action of forbidden) expect(actions).not.toContain(action)
     expect(resources).toContainEqual({ 'Fn::GetAtt': [tableId, 'Arn'] })
   }
+
+  const expectReadOnlyTableAccess = (fnName: string) =>
+    expectTableAccess(fnName, ['dynamodb:Query', 'dynamodb:GetItem'], ['dynamodb:PutItem', 'dynamodb:DeleteItem'])
 
   it('grants get-parks read-only DynamoDB permissions on the data table', () => expectReadOnlyTableAccess('dev-hikers-get-parks'))
 
@@ -612,4 +614,9 @@ describe('HikersStack', () => {
       },
     })
   })
+
+  it('grants create-trail read-write DynamoDB permissions on the data table', () =>
+    expectTableAccess('dev-hikers-create-trail', [
+      'dynamodb:PutItem', 'dynamodb:UpdateItem', 'dynamodb:DeleteItem', 'dynamodb:GetItem', 'dynamodb:Query',
+    ]))
 })

@@ -17,6 +17,10 @@ test('rejects blank name', () => {
   expect(trailInputSchema.safeParse({ ...validInput, name: '   ' }).success).toBe(false)
 })
 
+test('rejects name longer than 200 characters', () => {
+  expect(trailInputSchema.safeParse({ ...validInput, name: 'a'.repeat(201) }).success).toBe(false)
+})
+
 test('rejects non-UUID parkId', () => {
   expect(trailInputSchema.safeParse({ ...validInput, parkId: 'not-a-uuid' }).success).toBe(false)
 })

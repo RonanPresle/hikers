@@ -1,11 +1,15 @@
-import type { Trail } from '../types/trail.ts'
+type StaticTrail = {
+  name: string
+  lengthKm: number
+  elevationGainM: number | null
+}
 
 // Names and lengths: Sépaq, Parc national du Mont-Tremblant, hiking trails
 // https://www.sepaq.com/pq/mot/annexes/randonnee_pedestre.dot
 // Elevation gain ("Déniv. positif"): Sépaq Guide Découverte, p. 3
 // https://www.sepaq.com/resources/docs/pq/mot/mot_guide_visiteur.pdf
 // elevationGainM is null when the guide has no matching trail.
-export const trails: readonly Trail[] = [
+export const trails: readonly StaticTrail[] = [
   { name: 'Le Malard', lengthKm: 17.6, elevationGainM: null },
   { name: "L'Ours", lengthKm: 17.1, elevationGainM: null },
   { name: 'Le Toit-des-Laurentides', lengthKm: 14.6, elevationGainM: 960 },

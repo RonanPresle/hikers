@@ -584,4 +584,10 @@ describe('HikersStack', () => {
   })
 
   it('grants get-trail read-only DynamoDB permissions on the data table', () => expectReadOnlyTableAccess('dev-hikers-get-trail'))
+
+  it('creates a create-trail function named <env>-hikers-create-trail', () => {
+    template().hasResourceProperties('AWS::Lambda::Function', {
+      FunctionName: 'dev-hikers-create-trail',
+    })
+  })
 })

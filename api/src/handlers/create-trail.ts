@@ -21,7 +21,13 @@ export const createHandler =
     if (!event.body) {
       return errorResponse(400, 'Invalid JSON body')
     }
-    return jsonResponse(201, await deps.createTrail(JSON.parse(event.body)))
+    let body: unknown
+    try {
+      body = JSON.parse(event.body)
+    } catch {
+      return errorResponse(400, 'Invalid JSON body')
+    }
+    return jsonResponse(201, await deps.createTrail(body as Parameters<typeof createTrail>[0]))
   }
 
 export const handler = createHandler()

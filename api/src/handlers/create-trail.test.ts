@@ -62,3 +62,11 @@ test('returns 400 when request body is missing', async () => {
   })
   expect(createTrail).not.toHaveBeenCalled()
 })
+
+test('returns 400 when request body is malformed JSON', async () => {
+  const createTrail = vi.fn()
+  const response = await createHandler({ createTrail })(eventWith([HIKERS_EDITOR_GROUP], '{not-json'))
+  expect(response.statusCode).toBe(400)
+  expect(JSON.parse(response.body ?? 'null')).toEqual({ error: 'Invalid JSON body' })
+  expect(createTrail).not.toHaveBeenCalled()
+})

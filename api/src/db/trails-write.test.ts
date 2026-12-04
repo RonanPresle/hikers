@@ -1,7 +1,7 @@
 import { GetCommand, TransactWriteCommand } from '@aws-sdk/lib-dynamodb'
 import { expect, test, vi } from 'vitest'
 import { ParkNotFoundError, TrailConflictError, type DynamoClient } from './client.ts'
-import { createTrail } from './trails.ts'
+import { createTrail, deleteTrail } from './trails.ts'
 
 const mockClient = (...responses: unknown[]) => {
   const send = vi.fn()
@@ -14,6 +14,7 @@ const mockClient = (...responses: unknown[]) => {
 
 const input = { name: 'Sentier Élan', parkId: 'p1', lengthKm: 5.2, elevationGainM: 180 }
 const parkItem = { pk: 'PARK', sk: 'ID#p1', id: 'p1', name: 'Mont-Tremblant' }
+const trailItem = { pk: 'TRAIL', sk: 'ID#t1', id: 't1', name: 'Sentier Élan', parkId: 'p1', lengthKm: 5.2 }
 const txCanceled = (codes: string[]) =>
   Object.assign(new Error('Transaction cancelled'), {
     name: 'TransactionCanceledException',
@@ -86,4 +87,17 @@ test('createTrail rethrows unexpected transaction errors', async () => {
   const boom = new Error('Dynamo unavailable')
   const { client } = mockClient({ Item: parkItem }, boom)
   await expect(createTrail(input, { client, tableName: 't' })).rejects.toBe(boom)
+})
+
+test('deleteTrail reads raw trail and deletes trail and uniqueness lock in a transaction', async () => {
+  const { send, client } = mockClient({ Item: trailItem }, {})
+  await deleteTrail('t1', { client, tableName: 't' })
+  expect(send).toHaveBeenCalledTimes(2)
+  expect(send.mock.calls[0][0]).toBeInstanceOf(GetCommand)
+  expect(send.mock.calls[0][0].input).toEqual({ TableName: 't', Key: { pk: 'TRAIL', sk: 'ID#t1' } })
+  expect(send.mock.calls[1][0]).toBeInstanceOf(TransactWriteCommand)
+  expect(send.mock.calls[1][0].input.TransactItems).toEqual([
+    { Delete: { TableName: 't', Key: { pk: 'TRAIL', sk: 'ID#t1' }, ConditionExpression: 'attribute_exists(pk)' } },
+    { Delete: { TableName: 't', Key: { pk: 'UNIQUE#TRAIL', sk: 'p1#sentier elan' } } },
+  ])
 })

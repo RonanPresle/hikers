@@ -114,3 +114,20 @@ export const createTrail = async (input: TrailInput, options?: RepoOptions): Pro
   }
   return toTrail({ id, name, parkId, lengthKm, elevationGainM }, park.name)
 }
+
+export const deleteTrail = async (id: string, options?: RepoOptions): Promise<void> => {
+  const { client, tableName } = resolveRepo(options)
+  const res = await client.send(
+    new GetCommand({ TableName: tableName, Key: { pk: TRAIL_PK, sk: idSk(id) } }),
+  )
+  if (!res.Item) return
+  const existing = res.Item as TrailItem
+  await client.send(
+    new TransactWriteCommand({
+      TransactItems: [
+        { Delete: { TableName: tableName, Key: { pk: TRAIL_PK, sk: idSk(id) }, ConditionExpression: 'attribute_exists(pk)' } },
+        { Delete: { TableName: tableName, Key: { pk: UNIQUE_TRAIL_PK, sk: uniqueTrailSk(existing.parkId, existing.name) } } },
+      ],
+    }),
+  )
+}

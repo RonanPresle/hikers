@@ -131,6 +131,22 @@ test('getTrail returns null without fetching park when item is missing', async (
   expect(send).toHaveBeenCalledTimes(1)
 })
 
+test('getTrail falls back to empty parkName when park is missing', async () => {
+  const { client } = mockClient(
+    { Item: { id: 't1', name: 'Lonely', parkId: 'missing', lengthKm: 4 } },
+    {},
+  )
+  expect(await getTrail('t1', { client, tableName: 't' })).toEqual({
+    id: 't1',
+    name: 'Lonely',
+    parkId: 'missing',
+    parkName: '',
+    lengthKm: 4,
+    elevationGainM: null,
+  })
+})
+
+
 
 
 

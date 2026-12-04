@@ -50,6 +50,6 @@ export const getTrail = async (id: string, options?: RepoOptions): Promise<Trail
   if (!res.Item) return null
   const item = res.Item as TrailItem
   const park = await getPark(item.parkId, options)
-  return toTrail(item, park?.name as string)
+  return toTrail(item, park?.name ?? '')
 }
 

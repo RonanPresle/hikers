@@ -27,8 +27,13 @@ export const createHandler =
     if (!id) {
       return errorResponse(404, 'Trail not found')
     }
-    const trail = await deps.getTrail(id)
-    return trail ? jsonResponse(200, trail) : errorResponse(404, 'Trail not found')
+    try {
+      const trail = await deps.getTrail(id)
+      return trail ? jsonResponse(200, trail) : errorResponse(404, 'Trail not found')
+    } catch (error) {
+      console.error('Failed to get trail', error)
+      return errorResponse(500, 'Internal server error')
+    }
   }
 
 export const handler = createHandler()

@@ -88,3 +88,19 @@ test('returns 404 without calling getTrail when id path parameter is blank', asy
   expect(JSON.parse(response.body ?? 'null')).toEqual({ error: 'Trail not found' })
   expect(getTrail).not.toHaveBeenCalled()
 })
+
+test('returns 500 without leaking internals when getTrail throws', async () => {
+  const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+  try {
+    const getTrail = vi.fn().mockRejectedValue(new Error('DynamoDB throttle details'))
+    const response = await createHandler({ getTrail })(eventWith([HIKERS_VIEWER_GROUP], 't1'))
+    expect(response).toEqual({
+      statusCode: 500,
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ error: 'Internal server error' }),
+    })
+    expect(errSpy).toHaveBeenCalledTimes(1)
+  } finally {
+    errSpy.mockRestore()
+  }
+})

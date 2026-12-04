@@ -4,7 +4,7 @@ export const trailInputSchema = z.object({
   name: z.string().trim().min(1),
   parkId: z.uuid(),
   lengthKm: z.number().finite().positive(),
-  elevationGainM: z.number().nullable(),
+  elevationGainM: z.number().nullable().default(null),
 })
 
 export type TrailInput = z.infer<typeof trailInputSchema>

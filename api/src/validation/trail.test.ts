@@ -24,3 +24,11 @@ test('rejects non-UUID parkId', () => {
 test('rejects non-positive lengthKm', () => {
   expect(trailInputSchema.safeParse({ ...validInput, lengthKm: 0 }).success).toBe(false)
 })
+
+test('defaults omitted elevationGainM to null', () => {
+  const { elevationGainM: _, ...withoutElevation } = validInput
+  expect(trailInputSchema.parse(withoutElevation)).toEqual({
+    ...validInput,
+    elevationGainM: null,
+  })
+})

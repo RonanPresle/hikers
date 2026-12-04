@@ -118,7 +118,7 @@ export const deleteTrail = async (id: string, options?: RepoOptions): Promise<vo
       new TransactWriteCommand({
         TransactItems: [
           { Delete: { TableName: tableName, Key: { pk: TRAIL_PK, sk: idSk(id) }, ConditionExpression: 'attribute_exists(pk)' } },
-          { Delete: { TableName: tableName, Key: { pk: UNIQUE_TRAIL_PK, sk: uniqueTrailSk(existing.parkId, existing.name) } } },
+          { Delete: { TableName: tableName, Key: { pk: UNIQUE_TRAIL_PK, sk: uniqueTrailSk(existing.parkId, existing.name) }, ConditionExpression: 'trailId = :id', ExpressionAttributeValues: { ':id': id } } },
         ],
       }),
     )

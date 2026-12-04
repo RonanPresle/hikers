@@ -82,7 +82,7 @@ test('deleteTrail reads raw trail and deletes trail and uniqueness lock in a tra
   expect(send.mock.calls[1][0]).toBeInstanceOf(TransactWriteCommand)
   expect(send.mock.calls[1][0].input.TransactItems).toEqual([
     { Delete: { TableName: 't', Key: { pk: 'TRAIL', sk: 'ID#t1' }, ConditionExpression: 'attribute_exists(pk)' } },
-    { Delete: { TableName: 't', Key: { pk: 'UNIQUE#TRAIL', sk: 'p1#sentier elan' } } },
+    { Delete: { TableName: 't', Key: { pk: 'UNIQUE#TRAIL', sk: 'p1#sentier elan' }, ConditionExpression: 'trailId = :id', ExpressionAttributeValues: { ':id': 't1' } } },
   ])
 })
 

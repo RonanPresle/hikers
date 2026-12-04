@@ -158,6 +158,7 @@ export class HikersStack extends Stack {
     createTrailFunction.addEnvironment('TABLE_NAME', dataTable.tableName)
     dataTable.grantReadWriteData(createTrailFunction)
     updateTrailFunction.addEnvironment('TABLE_NAME', dataTable.tableName)
+    dataTable.grantReadWriteData(updateTrailFunction)
   }
 
   /** Creates a `<env>-hikers-<purpose>` function with a one-month log group. */

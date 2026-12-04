@@ -643,4 +643,9 @@ describe('HikersStack', () => {
       Target: { 'Fn::Join': ['', ['integrations/', { Ref: integrationId(t, 'dev-hikers-update-trail') }]] },
     })
   })
+
+  it('grants update-trail read-write DynamoDB permissions on the data table', () =>
+    expectTableAccess('dev-hikers-update-trail', [
+      'dynamodb:PutItem', 'dynamodb:UpdateItem', 'dynamodb:DeleteItem', 'dynamodb:GetItem', 'dynamodb:Query',
+    ]))
 })

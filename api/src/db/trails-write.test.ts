@@ -193,3 +193,9 @@ test('updateTrail maps new lock Put condition failure to TrailConflictError', as
   const { client } = mockClient({ Item: trailItem }, { Item: parkItem }, txCanceled(['None', 'None', 'None', 'ConditionalCheckFailed']))
   await expect(updateTrail('t1', { ...input, name: 'Sentier Orignal' }, { client, tableName: 't' })).rejects.toThrow(TrailConflictError)
 })
+
+test('updateTrail rethrows unexpected transaction errors', async () => {
+  const boom = new Error('Dynamo unavailable')
+  const { client } = mockClient({ Item: trailItem }, { Item: parkItem }, boom)
+  await expect(updateTrail('t1', input, { client, tableName: 't' })).rejects.toBe(boom)
+})

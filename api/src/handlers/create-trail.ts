@@ -47,7 +47,8 @@ export const createHandler =
       if (error instanceof TrailConflictError) {
         return errorResponse(409, 'A trail with this name already exists in this park')
       }
-      throw error
+      console.error('Failed to create trail', error)
+      return errorResponse(500, 'Internal server error')
     }
   }
 

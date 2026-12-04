@@ -169,6 +169,7 @@ export const updateTrail = async (id: string, input: TrailInput, options?: RepoO
   } catch (err) {
     const reasons = cancellationReasons(err)
     if (reasons?.[0]?.Code === 'ConditionalCheckFailed') throw new ParkNotFoundError(`Park ${parkId} not found`)
+    if (reasons?.[1]?.Code === 'ConditionalCheckFailed') throw new TrailNotFoundError(`Trail ${id} not found`)
   }
   return toTrail({ id, name, parkId, lengthKm, elevationGainM }, park.name)
 }

@@ -1,6 +1,6 @@
 import { GetCommand, TransactWriteCommand } from '@aws-sdk/lib-dynamodb'
 import { expect, test, vi } from 'vitest'
-import { ParkNotFoundError, type DynamoClient } from './client.ts'
+import { ParkNotFoundError, TrailConflictError, type DynamoClient } from './client.ts'
 import { createTrail } from './trails.ts'
 
 const mockClient = (...responses: unknown[]) => {
@@ -92,4 +92,12 @@ test('createTrail maps park ConditionCheck failure to ParkNotFoundError', async 
     txCanceled(['ConditionalCheckFailed', 'None', 'None']),
   )
   await expect(createTrail(input, { client, tableName: 't' })).rejects.toThrow(ParkNotFoundError)
+})
+
+test('createTrail maps lock Put condition failure to TrailConflictError', async () => {
+  const { client } = mockClient(
+    { Item: parkItem },
+    txCanceled(['None', 'None', 'ConditionalCheckFailed']),
+  )
+  await expect(createTrail(input, { client, tableName: 't' })).rejects.toThrow(TrailConflictError)
 })

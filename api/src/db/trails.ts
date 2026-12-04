@@ -3,8 +3,8 @@ import { GetCommand, QueryCommand, TransactWriteCommand } from '@aws-sdk/lib-dyn
 import type { Trail } from '../types/trail.ts'
 import type { TrailInput } from '../validation/trail.ts'
 import {
-  idSk, PARK_PK, ParkNotFoundError, resolveRepo, TRAIL_PK, UNIQUE_TRAIL_PK, uniqueTrailSk,
-  type RepoOptions,
+  idSk, PARK_PK, ParkNotFoundError, resolveRepo, TRAIL_PK, TrailConflictError, UNIQUE_TRAIL_PK,
+  uniqueTrailSk, type RepoOptions,
 } from './client.ts'
 import { getPark, listParks } from './parks.ts'
 
@@ -116,8 +116,12 @@ export const createTrail = async (input: TrailInput, options?: RepoOptions): Pro
       }),
     )
   } catch (err) {
-    if (cancellationReasons(err)?.[0]?.Code === 'ConditionalCheckFailed') {
+    const reasons = cancellationReasons(err)
+    if (reasons?.[0]?.Code === 'ConditionalCheckFailed') {
       throw new ParkNotFoundError(`Park ${input.parkId} not found`)
+    }
+    if (reasons?.[2]?.Code === 'ConditionalCheckFailed') {
+      throw new TrailConflictError(`Trail ${input.name} already exists in park ${input.parkId}`)
     }
   }
   return {

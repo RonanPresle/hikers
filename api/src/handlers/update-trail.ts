@@ -2,6 +2,7 @@ import type { APIGatewayProxyEventV2WithJWTAuthorizer, APIGatewayProxyStructured
 import { forbiddenResponse, hasAnyGroup, HIKERS_EDITOR_GROUP } from '../auth/groups.ts'
 import { updateTrail } from '../db/trails.ts'
 import { errorResponse, jsonResponse } from '../http/responses.ts'
+import { formatZodIssues, trailInputSchema } from '../validation/trail.ts'
 
 const ALLOWED_GROUPS = [HIKERS_EDITOR_GROUP] as const
 
@@ -21,7 +22,9 @@ export const createHandler =
     } catch {
       return errorResponse(400, 'Invalid JSON body')
     }
-    return jsonResponse(200, await deps.updateTrail(id, body as Parameters<typeof updateTrail>[1]))
+    const parsed = trailInputSchema.safeParse(body)
+    if (!parsed.success) return errorResponse(400, 'Invalid trail', formatZodIssues(parsed.error))
+    return jsonResponse(200, await deps.updateTrail(id, parsed.data))
   }
 
 export const handler = createHandler()

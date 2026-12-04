@@ -74,3 +74,15 @@ test('decodes base64-encoded request body', async () => {
   expect(response.statusCode).toBe(200)
   expect(updateTrail).toHaveBeenCalledWith('t1', validInput)
 })
+
+test('returns 400 with issues when trail payload is invalid', async () => {
+  const updateTrail = vi.fn()
+  const response = await createHandler({ updateTrail })(
+    eventWith([HIKERS_EDITOR_GROUP], 't1', JSON.stringify({ name: '', parkId: 'bad', lengthKm: -1 })),
+  )
+  expect(response.statusCode).toBe(400)
+  const payload = JSON.parse(response.body ?? 'null')
+  expect(payload.error).toBe('Invalid trail')
+  expect(payload.issues.map((i: { path: string }) => i.path)).toEqual(expect.arrayContaining(['name', 'parkId', 'lengthKm']))
+  expect(updateTrail).not.toHaveBeenCalled()
+})

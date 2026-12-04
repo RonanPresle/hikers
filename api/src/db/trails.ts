@@ -17,7 +17,7 @@ const toTrail = (item: TrailItem, parkName: string): Trail => ({
   parkId: item.parkId,
   parkName,
   lengthKm: item.lengthKm,
-  elevationGainM: item.elevationGainM as number | null,
+  elevationGainM: item.elevationGainM ?? null,
 })
 
 export const listTrails = async (options?: RepoOptions): Promise<Trail[]> => {

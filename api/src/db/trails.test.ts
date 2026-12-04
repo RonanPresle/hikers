@@ -80,5 +80,15 @@ test('listTrails falls back to empty parkName when park is missing', async () =>
   expect(trails[0]?.parkName).toBe('')
 })
 
+test('listTrails normalizes missing elevationGainM to null', async () => {
+  const { client } = mockClient(
+    { Items: [{ id: 't1', name: 'Flat', parkId: 'p1', lengthKm: 2 }] },
+    { Items: [{ id: 'p1', name: 'Oka' }] },
+  )
+  const trails = await listTrails({ client, tableName: 't' })
+  expect(trails[0]?.elevationGainM).toBeNull()
+})
+
+
 
 

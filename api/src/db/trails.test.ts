@@ -125,6 +125,13 @@ test('getTrail fetches trail by pk and ID#id sk and resolves parkName', async ()
   })
 })
 
+test('getTrail returns null without fetching park when item is missing', async () => {
+  const { send, client } = mockClient({}, {})
+  expect(await getTrail('missing', { client, tableName: 't' })).toBeNull()
+  expect(send).toHaveBeenCalledTimes(1)
+})
+
+
 
 
 

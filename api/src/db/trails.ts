@@ -47,7 +47,8 @@ export const getTrail = async (id: string, options?: RepoOptions): Promise<Trail
   const res = await client.send(
     new GetCommand({ TableName: tableName, Key: { pk: TRAIL_PK, sk: idSk(id) } }),
   )
-  const item = (res.Item ?? {}) as TrailItem
+  if (!res.Item) return null
+  const item = res.Item as TrailItem
   const park = await getPark(item.parkId, options)
   return toTrail(item, park?.name as string)
 }

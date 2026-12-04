@@ -1,6 +1,6 @@
 import type { APIGatewayProxyEventV2WithJWTAuthorizer } from 'aws-lambda'
 import { expect, test, vi } from 'vitest'
-import { HIKERS_EDITOR_GROUP } from '../auth/groups.ts'
+import { HIKERS_EDITOR_GROUP, HIKERS_VIEWER_GROUP } from '../auth/groups.ts'
 import { createHandler } from './update-trail.ts'
 
 const validInput = { name: 'La Roche', parkId: '550e8400-e29b-41d4-a716-446655440000', lengthKm: 5.4, elevationGainM: 340 }
@@ -28,6 +28,13 @@ test('returns 200 and updated trail for a hikers-editor caller', async () => {
 test('returns 403 when cognito:groups claim is missing', async () => {
   const updateTrail = vi.fn()
   const response = await createHandler({ updateTrail })(eventWith(undefined, 't1', validBody))
+  expect(response).toEqual(expectedJson(403, { error: 'Forbidden' }))
+  expect(updateTrail).not.toHaveBeenCalled()
+})
+
+test('returns 403 for a hikers-viewer caller', async () => {
+  const updateTrail = vi.fn()
+  const response = await createHandler({ updateTrail })(eventWith([HIKERS_VIEWER_GROUP], 't1', validBody))
   expect(response).toEqual(expectedJson(403, { error: 'Forbidden' }))
   expect(updateTrail).not.toHaveBeenCalled()
 })

@@ -22,15 +22,20 @@ const toTrail = (item: TrailItem, parkName: string): Trail => ({
 
 export const listTrails = async (options?: RepoOptions): Promise<Trail[]> => {
   const { client, tableName } = resolveRepo(options)
-  const res = await client.send(
-    new QueryCommand({
-      TableName: tableName,
-      KeyConditionExpression: 'pk = :pk',
-      ExpressionAttributeValues: { ':pk': TRAIL_PK },
-      ExclusiveStartKey: undefined,
-    }),
-  )
-  const items = (res.Items ?? []) as TrailItem[]
+  const items: TrailItem[] = []
+  let exclusiveStartKey: Record<string, unknown> | undefined
+  do {
+    const res = await client.send(
+      new QueryCommand({
+        TableName: tableName,
+        KeyConditionExpression: 'pk = :pk',
+        ExpressionAttributeValues: { ':pk': TRAIL_PK },
+        ExclusiveStartKey: exclusiveStartKey,
+      }),
+    )
+    for (const item of (res.Items ?? []) as TrailItem[]) items.push(item)
+    exclusiveStartKey = res.LastEvaluatedKey
+  } while (exclusiveStartKey)
   const parks = await listParks(options)
   const parkNames = new Map(parks.map((p) => [p.id, p.name]))
   return items.map((item) => toTrail(item, parkNames.get(item.parkId) as string))

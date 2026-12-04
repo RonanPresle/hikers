@@ -48,3 +48,20 @@ test('listTrails queries TRAIL partition and resolves parkName via listParks', a
   })
   expect(send.mock.calls[1][0].input.ExpressionAttributeValues).toEqual({ ':pk': 'PARK' })
 })
+
+test('listTrails paginates across LastEvaluatedKey pages', async () => {
+  const cursor = { pk: 'TRAIL', sk: 'ID#t1' }
+  const { send, client } = mockClient(
+    {
+      Items: [{ id: 't1', name: 'Trail 1', parkId: 'p1', lengthKm: 3, elevationGainM: 100 }],
+      LastEvaluatedKey: cursor,
+    },
+    { Items: [{ id: 't2', name: 'Trail 2', parkId: 'p1', lengthKm: 4, elevationGainM: 200 }] },
+    { Items: [{ id: 'p1', name: 'Oka' }] },
+  )
+  const trails = await listTrails({ client, tableName: 't' })
+  expect(trails.map((t) => t.id)).toEqual(['t1', 't2'])
+  expect(send).toHaveBeenCalledTimes(3)
+  expect(send.mock.calls[1][0].input.ExclusiveStartKey).toEqual(cursor)
+})
+

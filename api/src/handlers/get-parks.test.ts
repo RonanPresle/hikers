@@ -32,3 +32,14 @@ test('returns 200 and populated parks list for a hikers-viewer caller', async ()
   expect(response.statusCode).toBe(200)
   expect(JSON.parse(response.body ?? 'null')).toEqual(parks)
 })
+
+test('returns 403 when cognito:groups claim is missing', async () => {
+  const listParks = vi.fn()
+  const response = await createHandler({ listParks })(eventWithGroups())
+  expect(response).toEqual({
+    statusCode: 403,
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ error: 'Forbidden' }),
+  })
+  expect(listParks).not.toHaveBeenCalled()
+})

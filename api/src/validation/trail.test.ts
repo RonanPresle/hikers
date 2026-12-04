@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { trailInputSchema } from './trail.ts'
+import { formatZodIssues, trailInputSchema } from './trail.ts'
 
 const VALID_PARK_ID = '550e8400-e29b-41d4-a716-446655440000'
 const validInput = {
@@ -39,4 +39,15 @@ test('rejects negative elevationGainM', () => {
 
 test('rejects unknown extra properties', () => {
   expect(trailInputSchema.safeParse({ ...validInput, extra: true }).success).toBe(false)
+})
+
+test('formatZodIssues maps Zod issues to path and message', () => {
+  const result = trailInputSchema.safeParse({ ...validInput, name: '', lengthKm: -5 })
+  expect(result.success).toBe(false)
+  if (!result.success) {
+    expect(formatZodIssues(result.error)).toEqual([
+      { path: 'name', message: result.error.issues[0].message },
+      { path: 'lengthKm', message: result.error.issues[1].message },
+    ])
+  }
 })

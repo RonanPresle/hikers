@@ -482,4 +482,10 @@ describe('HikersStack', () => {
       PointInTimeRecoverySpecification: { PointInTimeRecoveryEnabled: false },
     })
   })
+
+  it('destroys the DynamoDB table on stack deletion in rpesandbox', () => {
+    template({ env: 'rpesandbox' }).hasResource('AWS::DynamoDB::Table', {
+      DeletionPolicy: 'Delete',
+    })
+  })
 })

@@ -1,7 +1,7 @@
-import { QueryCommand } from '@aws-sdk/lib-dynamodb'
+import { GetCommand, QueryCommand } from '@aws-sdk/lib-dynamodb'
 import { expect, test, vi } from 'vitest'
 import type { DynamoClient } from './client.ts'
-import { listParks } from './parks.ts'
+import { getPark, listParks } from './parks.ts'
 
 const mockClient = (...responses: unknown[]) => {
   const send = vi.fn()
@@ -39,4 +39,12 @@ test('listParks paginates using LastEvaluatedKey', async () => {
   ])
   expect(send).toHaveBeenCalledTimes(2)
   expect(send.mock.calls[1][0].input.ExclusiveStartKey).toEqual(cursor)
+})
+
+test('getPark fetches park by pk and ID#id sk', async () => {
+  const { send, client } = mockClient({ Item: { pk: 'PARK', sk: 'ID#p1', id: 'p1', name: 'Oka' } })
+  expect(await getPark('p1', { client, tableName: 't' })).toEqual({ id: 'p1', name: 'Oka' })
+  const cmd = send.mock.calls[0][0]
+  expect(cmd).toBeInstanceOf(GetCommand)
+  expect(cmd.input).toEqual({ TableName: 't', Key: { pk: 'PARK', sk: 'ID#p1' } })
 })

@@ -159,3 +159,9 @@ test('closes edit form when deleting the trail being edited', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Confirm delete' }))
   await waitFor(() => expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument())
 })
+test('clears delete error alert when starting another action', async () => {
+  mockApi({ del: 500 }); await confirmDelete()
+  expect(await screen.findByRole('alert')).toHaveTextContent('Could not delete trail. Please try again.')
+  fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+})

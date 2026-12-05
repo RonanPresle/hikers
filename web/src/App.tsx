@@ -144,7 +144,7 @@ function TrailsView() {
         <p role="status">Loading trails…</p>
       ) : (
         <>
-          {canEdit && !formMode && <button type="button" onClick={() => setFormMode({ kind: 'create' })}>Add trail</button>}
+          {canEdit && !formMode && <button type="button" onClick={() => { setDeleteError(null); setFormMode({ kind: 'create' }) }}>Add trail</button>}
           {canEdit && formMode && (
             <TrailForm
               key={formMode.kind === 'edit' ? formMode.trail.id : 'create'} parks={parks}
@@ -160,7 +160,13 @@ function TrailsView() {
               <button type="button" disabled={deleting} onClick={() => setPendingDelete(null)}>Cancel</button>
             </div>
           )}
-          {trails.length === 0 ? <p>No trails yet.</p> : <TrailList trails={trails} onEdit={canEdit ? (trail) => setFormMode({ kind: 'edit', trail }) : undefined} onDelete={canEdit ? (trail) => setPendingDelete(trail) : undefined} />}
+          {trails.length === 0 ? <p>No trails yet.</p> : (
+            <TrailList
+              trails={trails}
+              onEdit={canEdit ? (trail) => { setDeleteError(null); setFormMode({ kind: 'edit', trail }) } : undefined}
+              onDelete={canEdit ? (trail) => { setDeleteError(null); setPendingDelete(trail) } : undefined}
+            />
+          )}
         </>
       )}
     </main>

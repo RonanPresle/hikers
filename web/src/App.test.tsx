@@ -137,3 +137,11 @@ test('shows loading status and hides trail table while fetching trails', async (
   expect(status).toHaveAttribute('role', 'status')
   expect(screen.queryByRole('table')).not.toBeInTheDocument()
 })
+
+test('shows empty catalogue message and hides trail table when api returns no trails', async () => {
+  fetchMock.mockResolvedValue({ ok: true, status: 200, json: () => Promise.resolve([]) })
+  render(<App />)
+
+  expect(await screen.findByText('No trails yet.')).toBeInTheDocument()
+  expect(screen.queryByRole('table')).not.toBeInTheDocument()
+})

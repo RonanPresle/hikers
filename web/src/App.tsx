@@ -70,6 +70,8 @@ function TrailsView() {
         </div>
       ) : status === 'loading' ? (
         <p role="status">Loading trails…</p>
+      ) : trails.length === 0 ? (
+        <p>No trails yet.</p>
       ) : (
         <TrailList trails={trails} />
       )}

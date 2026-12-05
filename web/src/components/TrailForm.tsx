@@ -11,7 +11,7 @@ type TrailFormProps = {
   onCancel: () => void
 }
 
-function TrailForm({ parks, initialTrail }: TrailFormProps) {
+function TrailForm({ parks, initialTrail, onCancel }: TrailFormProps) {
   const [name, setName] = useState(initialTrail?.name ?? '')
   const [parkId, setParkId] = useState(initialTrail?.parkId ?? '')
   const [lengthKm, setLengthKm] = useState(initialTrail ? String(initialTrail.lengthKm) : '')
@@ -43,6 +43,9 @@ function TrailForm({ parks, initialTrail }: TrailFormProps) {
       <div>
         <label htmlFor="trail-elevation">Elevation gain (m)</label>
         <input id="trail-elevation" type="number" step="any" value={elevationGainM} onChange={(e) => setElevationGainM(e.target.value)} />
+      </div>
+      <div>
+        <button type="button" onClick={onCancel}>Cancel</button>
       </div>
     </form>
   )

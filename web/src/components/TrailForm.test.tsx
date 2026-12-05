@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
 import type { Park } from '../types/park.ts'
 import type { Trail } from '../types/trail.ts'
@@ -51,4 +51,14 @@ test('renders Edit trail heading and prefills fields from initialTrail', () => {
   expect(screen.getByLabelText('Park')).toHaveValue('bic')
   expect(screen.getByLabelText('Length (km)')).toHaveValue(5.4)
   expect(screen.getByLabelText('Elevation gain (m)')).toHaveValue(null)
+})
+
+test('calls onCancel when clicking the Cancel button', () => {
+  const onCancel = vi.fn()
+  render(<TrailForm parks={parks} onSubmit={vi.fn().mockResolvedValue(null)} onCancel={onCancel} />)
+
+  const cancel = screen.getByRole('button', { name: 'Cancel' })
+  expect(cancel).toHaveAttribute('type', 'button')
+  fireEvent.click(cancel)
+  expect(onCancel).toHaveBeenCalledTimes(1)
 })

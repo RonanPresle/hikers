@@ -90,3 +90,23 @@ test('creates a trail via POST /api/trails and appends it to the list', async ()
     body: JSON.stringify({ name: 'Le Pic-Champlain', parkId: 'bic', lengthKm: 6, elevationGainM: null }),
   })
 })
+
+test('edits a trail via PUT /api/trails/{id} and updates the row', async () => {
+  const updated: Trail = { ...apiTrails[0], name: 'Mont Royal Summit' }
+  fetchMock.mockImplementation((url: string, init?: RequestInit) => Promise.resolve(
+    init?.method === 'PUT' ? jsonRes(200, updated) : url === '/api/parks' ? jsonRes(200, apiParks) : jsonRes(200, apiTrails),
+  ))
+  render(<App />)
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Edit' }))
+  set('Name', 'Mont Royal Summit')
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+  expect(await screen.findByRole('cell', { name: 'Mont Royal Summit' })).toBeInTheDocument()
+  expect(screen.queryByRole('cell', { name: 'Mont Royal Loop' })).not.toBeInTheDocument()
+  expect(fetchMock).toHaveBeenCalledWith('/api/trails/trail-1', {
+    method: 'PUT',
+    headers: { Authorization: 'Bearer test-token', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: 'Mont Royal Summit', parkId: 'mont-royal', lengthKm: 5.2, elevationGainM: 180 }),
+  })
+})

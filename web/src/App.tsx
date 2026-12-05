@@ -75,15 +75,20 @@ function TrailsView() {
     setAttempt((count) => count + 1)
   }
   const handleSaveTrail = async (input: TrailInput): Promise<TrailFormErrors | null> => {
+    const mode = formMode
+    if (!mode) return null
     const { tokens } = await fetchAuthSession()
     const accessToken = tokens?.accessToken?.toString()
-    const response = await fetch('/api/trails', {
-      method: 'POST',
+    const url = mode.kind === 'edit' ? `/api/trails/${encodeURIComponent(mode.trail.id)}` : '/api/trails'
+    const response = await fetch(url, {
+      method: mode.kind === 'edit' ? 'PUT' : 'POST',
       headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
       body: JSON.stringify(input),
     })
     const saved = (await response.json()) as Trail
-    setTrails((current) => [...current, saved])
+    setTrails((current) =>
+      mode.kind === 'edit' ? current.map((t) => (t.id === saved.id ? saved : t)) : [...current, saved],
+    )
     setFormMode(null)
     return null
   }
@@ -125,7 +130,7 @@ function TrailsView() {
           {trails.length === 0 ? (
             <p>No trails yet.</p>
           ) : (
-            <TrailList trails={trails} onEdit={canEdit ? () => {} : undefined} />
+            <TrailList trails={trails} onEdit={canEdit ? (trail) => setFormMode({ kind: 'edit', trail }) : undefined} />
           )}
         </>
       )}

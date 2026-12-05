@@ -137,3 +137,11 @@ test('deletes park via DELETE /api/parks/{id} on Confirm delete and removes it o
   expect(screen.queryByRole('dialog', { name: 'Confirm deletion' })).not.toBeInTheDocument()
   expect(fetchMock).toHaveBeenCalledWith('/api/parks/bic', { method: 'DELETE', headers: { Authorization: 'Bearer test-token' } })
 })
+test('disables confirmation dialog buttons while delete is in progress', async () => {
+  fetchMock.mockImplementation((_u: string, init?: RequestInit) => init?.method ? new Promise(() => {}) : Promise.resolve(jsonRes(200, apiParks)))
+  render(<ParksPage />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Delete' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm delete' }))
+  expect(screen.getByRole('button', { name: 'Confirm delete' })).toBeDisabled()
+  expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled()
+})

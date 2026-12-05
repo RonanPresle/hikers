@@ -14,6 +14,7 @@ function ParksPage() {
   const [parks, setParks] = useState<Park[]>([])
   const [formMode, setFormMode] = useState<FormMode>(null)
   const [pendingDelete, setPendingDelete] = useState<Park | null>(null)
+  const [deleting, setDeleting] = useState(false)
   const [status, setStatus] = useState<ParksStatus>('loading')
   const [attempt, setAttempt] = useState(0)
 
@@ -63,11 +64,14 @@ function ParksPage() {
 
   const handleConfirmDelete = async () => {
     const park = pendingDelete
-    if (!park) return
-    const accessToken = (await fetchAuthSession()).tokens?.accessToken?.toString()
-    await fetch(`/api/parks/${encodeURIComponent(park.id)}`, { method: 'DELETE', headers: { Authorization: `Bearer ${accessToken}` } })
-    setParks((current) => current.filter((p) => p.id !== park.id))
-    setPendingDelete(null)
+    if (!park || deleting) return
+    setDeleting(true)
+    try {
+      const accessToken = (await fetchAuthSession()).tokens?.accessToken?.toString()
+      await fetch(`/api/parks/${encodeURIComponent(park.id)}`, { method: 'DELETE', headers: { Authorization: `Bearer ${accessToken}` } })
+      setParks((current) => current.filter((p) => p.id !== park.id))
+      setPendingDelete(null)
+    } finally { setDeleting(false) }
   }
 
   return (
@@ -86,8 +90,8 @@ function ParksPage() {
           {pendingDelete && (
             <div role="dialog" aria-label="Confirm deletion">
               <p>{`Delete "${pendingDelete.name}"?`}</p>
-              <button type="button" onClick={() => { void handleConfirmDelete() }}>Confirm delete</button>
-              <button type="button" onClick={() => setPendingDelete(null)}>Cancel</button>
+              <button type="button" disabled={deleting} onClick={() => { void handleConfirmDelete() }}>Confirm delete</button>
+              <button type="button" disabled={deleting} onClick={() => setPendingDelete(null)}>Cancel</button>
             </div>
           )}
           {parks.length === 0 ? <p>No parks yet.</p> : <ParkList parks={parks} onEdit={(park) => setFormMode({ kind: 'edit', park })} onDelete={(park) => setPendingDelete(park)} />}

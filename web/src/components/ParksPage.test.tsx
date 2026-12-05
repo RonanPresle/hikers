@@ -185,3 +185,8 @@ test('transitions to session-expired alert when token is missing on delete', asy
   expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
   expect(fetchMock).not.toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ method: 'DELETE' }))
 })
+test('transitions to session-expired alert on 401 when deleting', async () => {
+  await confirmDelete([401, {}])
+  expect(await screen.findByRole('alert')).toHaveTextContent('Your session has expired. Please sign in again.')
+  expect(screen.queryByRole('dialog', { name: 'Confirm deletion' })).not.toBeInTheDocument()
+})

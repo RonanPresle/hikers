@@ -90,47 +90,32 @@ export const updatePark = async (id: string, input: ParkInput, options?: RepoOpt
   const newLockSk = uniqueParkSk(input.name)
   const lockChanged = oldLockSk !== newLockSk
   const now = new Date().toISOString()
-  await client.send(
-    new TransactWriteCommand({
-      TransactItems: [
-        {
-          Update: {
-            TableName: tableName,
-            Key: { pk: PARK_PK, sk: idSk(id) },
-            ConditionExpression: 'attribute_exists(pk)',
-            UpdateExpression: 'SET #name = :name, updatedAt = :updatedAt',
-            ExpressionAttributeNames: { '#name': 'name' },
-            ExpressionAttributeValues: { ':name': input.name, ':updatedAt': now },
-          },
-        },
-        ...(lockChanged ? [
+  const lockCondition = { ConditionExpression: 'attribute_not_exists(pk) OR parkId = :id', ExpressionAttributeValues: { ':id': id } }
+  try {
+    await client.send(
+      new TransactWriteCommand({
+        TransactItems: [
           {
-            Delete: {
+            Update: {
               TableName: tableName,
-              Key: { pk: UNIQUE_PARK_PK, sk: oldLockSk },
-              ConditionExpression: 'attribute_not_exists(pk) OR parkId = :id',
-              ExpressionAttributeValues: { ':id': id },
+              Key: { pk: PARK_PK, sk: idSk(id) },
+              ConditionExpression: 'attribute_exists(pk)',
+              UpdateExpression: 'SET #name = :name, updatedAt = :updatedAt',
+              ExpressionAttributeNames: { '#name': 'name' },
+              ExpressionAttributeValues: { ':name': input.name, ':updatedAt': now },
             },
           },
-          {
-            Put: {
-              TableName: tableName,
-              Item: { pk: UNIQUE_PARK_PK, sk: newLockSk, entityType: 'UNIQUE_PARK', parkId: id },
-              ConditionExpression: 'attribute_not_exists(pk)',
-            },
-          },
-        ] : [
-          {
-            ConditionCheck: {
-              TableName: tableName,
-              Key: { pk: UNIQUE_PARK_PK, sk: oldLockSk },
-              ConditionExpression: 'attribute_not_exists(pk) OR parkId = :id',
-              ExpressionAttributeValues: { ':id': id },
-            },
-          },
-        ]),
-      ],
-    }),
-  )
+          ...(lockChanged ? [
+            { Delete: { TableName: tableName, Key: { pk: UNIQUE_PARK_PK, sk: oldLockSk }, ...lockCondition } },
+            { Put: { TableName: tableName, Item: { pk: UNIQUE_PARK_PK, sk: newLockSk, entityType: 'UNIQUE_PARK', parkId: id }, ConditionExpression: 'attribute_not_exists(pk)' } },
+          ] : [
+            { ConditionCheck: { TableName: tableName, Key: { pk: UNIQUE_PARK_PK, sk: oldLockSk }, ...lockCondition } },
+          ]),
+        ],
+      }),
+    )
+  } catch (err) {
+    if (cancellationReasons(err)?.[0]?.Code === 'ConditionalCheckFailed') throw new ParkNotFoundError(`Park ${id} not found`)
+  }
   return toPark({ id, name: input.name })
 }

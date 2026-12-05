@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { fetchAuthSession, signInWithRedirect, signOut } from 'aws-amplify/auth'
 import { initAuth } from '../auth/config.ts'
+import { isEditor } from '../auth/groups.ts'
 
 type AuthState =
   | { status: 'loading' | 'config-error' | 'redirecting' }
@@ -36,7 +37,7 @@ function AuthGate({ children }: AuthGateProps) {
         if (tokens?.accessToken) {
           const p = tokens.idToken?.payload
           const email = [p?.email, p?.['cognito:username']].find((v): v is string => typeof v === 'string') ?? ''
-          setState({ status: 'authenticated', email, canEdit: true })
+          setState({ status: 'authenticated', email, canEdit: isEditor(tokens.accessToken.payload) })
           return
         }
         const params = new URLSearchParams(window.location.search)

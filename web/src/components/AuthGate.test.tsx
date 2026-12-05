@@ -90,3 +90,8 @@ test('passes canEdit true to render-prop children for hikers-editor', async () =
   render(<AuthGate>{({ canEdit }) => <p>{canEdit ? 'editor' : 'viewer'}</p>}</AuthGate>)
   expect(await screen.findByText('editor')).toBeInTheDocument()
 })
+test('passes canEdit false to render-prop children for hikers-viewer', async () => {
+  mockSession({ accessToken: { payload: { 'cognito:groups': ['hikers-viewer'] } }, idToken: { payload: { email: 'viewer@example.com' } } })
+  render(<AuthGate>{({ canEdit }) => <p>{canEdit ? 'editor' : 'viewer'}</p>}</AuthGate>)
+  expect(await screen.findByText('viewer')).toBeInTheDocument()
+})

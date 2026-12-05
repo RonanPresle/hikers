@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
 const authMocks = vi.hoisted(() => ({ initAuth: vi.fn(), fetchAuthSession: vi.fn(), signInWithRedirect: vi.fn(), signOut: vi.fn() }))
@@ -37,4 +37,12 @@ test('hides navigation links for hikers-viewer', async () => {
   expect(await screen.findByRole('heading', { name: 'Hikers' })).toBeInTheDocument()
   expect(screen.queryByRole('navigation', { name: 'Main' })).not.toBeInTheDocument()
   expect(screen.queryByRole('link', { name: 'Parks' })).not.toBeInTheDocument()
+})
+test('navigates between Parks and Trails when editor clicks nav links', async () => {
+  render(<App />)
+  fireEvent.click(await screen.findByRole('link', { name: 'Parks' }))
+  expect(await screen.findByRole('heading', { name: 'Parks' })).toBeInTheDocument()
+  expect(await screen.findByRole('cell', { name: 'Parc national du Bic' })).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('link', { name: 'Trails' }))
+  expect(await screen.findByRole('heading', { name: 'Hikers' })).toBeInTheDocument()
 })

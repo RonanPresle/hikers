@@ -1,0 +1,18 @@
+import { render, within } from '@testing-library/react'
+import { expect, test } from 'vitest'
+import type { Park } from '../types/park.ts'
+import ParkList from './ParkList.tsx'
+
+const fixtureParks: readonly Park[] = [
+  { id: 'forillon', name: 'Forillon' },
+  { id: 'etang', name: 'Étang-des-Caps' },
+  { id: 'bic', name: 'Bic' },
+]
+
+test('renders Parks table with Name column and one row per park', () => {
+  const { container } = render(<ParkList parks={fixtureParks} />)
+  expect(within(container).getByRole('table', { name: 'Parks' })).toBeInTheDocument()
+  expect(within(container).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Name'])
+  const [, body] = within(container).getAllByRole('rowgroup')
+  expect(within(body).getAllByRole('row')).toHaveLength(fixtureParks.length)
+})

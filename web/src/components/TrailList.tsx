@@ -3,9 +3,10 @@ import type { Trail } from '../types/trail.ts'
 
 type TrailListProps = {
   trails: readonly Trail[]
+  onEdit?: (trail: Trail) => void
 }
 
-function TrailList({ trails }: TrailListProps) {
+function TrailList({ trails, onEdit }: TrailListProps) {
   const [selectedParkId, setSelectedParkId] = useState('')
   const parks = Array.from(
     new Map(trails.map((trail) => [trail.parkId, trail.parkName])),
@@ -47,6 +48,7 @@ function TrailList({ trails }: TrailListProps) {
             <th scope="col">Park</th>
             <th scope="col">Length</th>
             <th scope="col">Elevation gain</th>
+            {onEdit && <th scope="col">Actions</th>}
           </tr>
         </thead>
         <tbody>
@@ -58,6 +60,11 @@ function TrailList({ trails }: TrailListProps) {
               <td>
                 {trail.elevationGainM === null ? '' : `${trail.elevationGainM} m`}
               </td>
+              {onEdit && (
+                <td>
+                  <button type="button" onClick={() => onEdit(trail)}>Edit</button>
+                </td>
+              )}
             </tr>
           ))}
         </tbody>

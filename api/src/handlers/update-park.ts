@@ -2,6 +2,8 @@ import type { APIGatewayProxyEventV2WithJWTAuthorizer, APIGatewayProxyStructured
 import { forbiddenResponse, hasAnyGroup, HIKERS_EDITOR_GROUP } from '../auth/groups.ts'
 import { updatePark } from '../db/parks.ts'
 import { errorResponse, jsonResponse } from '../http/responses.ts'
+import { parkInputSchema } from '../validation/park.ts'
+import { formatZodIssues } from '../validation/trail.ts'
 
 const ALLOWED_GROUPS = [HIKERS_EDITOR_GROUP] as const
 
@@ -21,7 +23,9 @@ export const createHandler =
     } catch {
       return errorResponse(400, 'Invalid JSON body')
     }
-    return jsonResponse(200, await deps.updatePark(id, body as Parameters<typeof updatePark>[1]))
+    const parsed = parkInputSchema.safeParse(body)
+    if (!parsed.success) return errorResponse(400, 'Invalid park', formatZodIssues(parsed.error))
+    return jsonResponse(200, await deps.updatePark(id, parsed.data))
   }
 
 export const handler = createHandler()

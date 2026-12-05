@@ -9,7 +9,7 @@ type ParkFormProps = {
   onCancel: () => void
 }
 
-function ParkForm({ initialPark }: ParkFormProps) {
+function ParkForm({ initialPark, onCancel }: ParkFormProps) {
   const [name, setName] = useState(initialPark?.name ?? '')
 
   return (
@@ -18,6 +18,9 @@ function ParkForm({ initialPark }: ParkFormProps) {
       <div>
         <label htmlFor="park-name">Name</label>
         <input id="park-name" type="text" value={name} onChange={(e) => setName(e.target.value)} />
+      </div>
+      <div>
+        <button type="button" onClick={onCancel}>Cancel</button>
       </div>
     </form>
   )

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
 import type { Park } from '../types/park.ts'
 import ParkForm, { type ParkFormErrors } from './ParkForm.tsx'
@@ -20,4 +20,11 @@ test('renders Edit park heading and prefills Name from initialPark', () => {
   renderForm({ initialPark: existingPark })
   expect(screen.getByRole('heading', { name: 'Edit park' })).toBeInTheDocument()
   expect(screen.getByLabelText('Name')).toHaveValue('Bic')
+})
+test('calls onCancel when clicking the Cancel button', () => {
+  const { onCancel } = renderForm()
+  const cancel = screen.getByRole('button', { name: 'Cancel' })
+  expect(cancel).toHaveAttribute('type', 'button')
+  fireEvent.click(cancel)
+  expect(onCancel).toHaveBeenCalledTimes(1)
 })

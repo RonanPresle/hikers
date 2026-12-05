@@ -1,5 +1,6 @@
 import type { APIGatewayProxyEventV2WithJWTAuthorizer, APIGatewayProxyStructuredResultV2 } from 'aws-lambda'
 import { forbiddenResponse, hasAnyGroup, HIKERS_EDITOR_GROUP } from '../auth/groups.ts'
+import { ParkNotFoundError } from '../db/client.ts'
 import { updatePark } from '../db/parks.ts'
 import { errorResponse, jsonResponse } from '../http/responses.ts'
 import { parkInputSchema } from '../validation/park.ts'
@@ -25,7 +26,12 @@ export const createHandler =
     }
     const parsed = parkInputSchema.safeParse(body)
     if (!parsed.success) return errorResponse(400, 'Invalid park', formatZodIssues(parsed.error))
-    return jsonResponse(200, await deps.updatePark(id, parsed.data))
+    try {
+      return jsonResponse(200, await deps.updatePark(id, parsed.data))
+    } catch (error) {
+      if (error instanceof ParkNotFoundError) return errorResponse(404, 'Park not found')
+      throw error
+    }
   }
 
 export const handler = createHandler()

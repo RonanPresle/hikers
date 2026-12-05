@@ -1,0 +1,34 @@
+import { render, screen, within } from '@testing-library/react'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+
+const authMocks = vi.hoisted(() => ({ initAuth: vi.fn(), fetchAuthSession: vi.fn(), signInWithRedirect: vi.fn(), signOut: vi.fn() }))
+vi.mock('./auth/config.ts', () => ({ initAuth: authMocks.initAuth }))
+vi.mock('aws-amplify/auth', () => authMocks)
+
+import App from './App.tsx'
+import type { Park } from './types/park.ts'
+import type { Trail } from './types/trail.ts'
+
+const apiParks: Park[] = [{ id: 'bic', name: 'Parc national du Bic' }]
+const apiTrails: Trail[] = [{ id: 'trail-1', name: 'Mont Royal Loop', parkId: 'mont-royal', parkName: 'Parc du Mont-Royal', lengthKm: 5.2, elevationGainM: 180 }]
+const fetchMock = vi.fn()
+const jsonRes = (status: number, body: unknown) => ({ ok: status >= 200 && status < 300, status, json: () => Promise.resolve(body) })
+const mockSession = (groups: string[]) => authMocks.fetchAuthSession.mockResolvedValue({
+  tokens: { accessToken: { toString: () => 'test-token', payload: { 'cognito:groups': groups } }, idToken: { payload: { email: 'user@example.com' } } },
+})
+
+beforeEach(() => {
+  window.history.replaceState({}, '', '/')
+  authMocks.initAuth.mockResolvedValue({}); authMocks.signInWithRedirect.mockResolvedValue(undefined); authMocks.signOut.mockResolvedValue(undefined)
+  mockSession(['hikers-editor'])
+  fetchMock.mockImplementation((url: string) => Promise.resolve(url === '/api/parks' ? jsonRes(200, apiParks) : jsonRes(200, apiTrails)))
+  vi.stubGlobal('fetch', fetchMock)
+})
+afterEach(() => { window.history.replaceState({}, '', '/'); vi.unstubAllGlobals(); vi.clearAllMocks() })
+
+test('shows Trails and Parks navigation links for hikers-editor', async () => {
+  render(<App />)
+  const nav = await screen.findByRole('navigation', { name: 'Main' })
+  expect(within(nav).getByRole('link', { name: 'Trails' })).toHaveAttribute('href', '/')
+  expect(within(nav).getByRole('link', { name: 'Parks' })).toHaveAttribute('href', '/parks')
+})

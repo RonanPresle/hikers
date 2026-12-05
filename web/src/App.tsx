@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { fetchAuthSession, signInWithRedirect, signOut } from 'aws-amplify/auth'
+import { Link, MemoryRouter } from 'react-router-dom'
 import { isEditor } from './auth/groups.ts'
 import AuthGate from './components/AuthGate.tsx'
 import TrailForm, { type TrailFormErrors } from './components/TrailForm.tsx'
@@ -174,7 +175,17 @@ function TrailsView() {
 }
 
 function App() {
-  return <AuthGate><TrailsView /></AuthGate>
+  return (
+    <MemoryRouter>
+      <AuthGate>
+        <nav aria-label="Main">
+          <Link to="/">Trails</Link>
+          <Link to="/parks">Parks</Link>
+        </nav>
+        <TrailsView />
+      </AuthGate>
+    </MemoryRouter>
+  )
 }
 
 export default App

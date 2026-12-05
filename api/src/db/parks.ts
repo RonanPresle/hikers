@@ -135,12 +135,16 @@ export const deletePark = async (id: string, options?: RepoOptions): Promise<voi
     }),
   )
   if ((trailCheck.Items?.length ?? 0) > 0) throw new ParkHasTrailsError(`Park ${id} still has trails`)
-  await client.send(
-    new TransactWriteCommand({
-      TransactItems: [
-        { Delete: { TableName: tableName, Key: { pk: PARK_PK, sk: idSk(id) }, ConditionExpression: 'attribute_exists(pk)' } },
-        { Delete: { TableName: tableName, Key: { pk: UNIQUE_PARK_PK, sk: uniqueParkSk(existing.name) }, ConditionExpression: 'attribute_not_exists(pk) OR parkId = :id', ExpressionAttributeValues: { ':id': id } } },
-      ],
-    }),
-  )
+  try {
+    await client.send(
+      new TransactWriteCommand({
+        TransactItems: [
+          { Delete: { TableName: tableName, Key: { pk: PARK_PK, sk: idSk(id) }, ConditionExpression: 'attribute_exists(pk)' } },
+          { Delete: { TableName: tableName, Key: { pk: UNIQUE_PARK_PK, sk: uniqueParkSk(existing.name) }, ConditionExpression: 'attribute_not_exists(pk) OR parkId = :id', ExpressionAttributeValues: { ':id': id } } },
+        ],
+      }),
+    )
+  } catch (err) {
+    if (cancellationReasons(err)?.[0]?.Code === 'ConditionalCheckFailed') throw new ParkNotFoundError(`Park ${id} not found`)
+  }
 }

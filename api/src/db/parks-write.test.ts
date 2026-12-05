@@ -177,3 +177,8 @@ test('deletePark throws ParkHasTrailsError without writing when park still has t
   await expect(deletePark('p1', { client, tableName: 't' })).rejects.toThrow(ParkHasTrailsError)
   expect(send).toHaveBeenCalledTimes(2)
 })
+
+test('deletePark maps Delete condition failure to ParkNotFoundError', async () => {
+  const { client } = mockClient({ Item: parkItem }, { Items: [] }, txCanceled(['ConditionalCheckFailed', 'None']))
+  await expect(deletePark('p1', { client, tableName: 't' })).rejects.toThrow(ParkNotFoundError)
+})

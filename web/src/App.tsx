@@ -19,6 +19,7 @@ function TrailsView() {
   const [canEdit, setCanEdit] = useState(false)
   const [formMode, setFormMode] = useState<FormMode>(null)
   const [pendingDelete, setPendingDelete] = useState<Trail | null>(null)
+  const [deleting, setDeleting] = useState(false)
   const [status, setStatus] = useState<TrailsStatus>('loading')
   const [attempt, setAttempt] = useState(0)
 
@@ -91,6 +92,23 @@ function TrailsView() {
       return { form: 'Could not save trail. Please try again.' }
     }
   }
+  const handleConfirmDelete = async () => {
+    const trail = pendingDelete
+    if (!trail || deleting) return
+    setDeleting(true)
+    try {
+      const accessToken = (await fetchAuthSession()).tokens?.accessToken?.toString()
+      const response = await fetch(`/api/trails/${encodeURIComponent(trail.id)}`, {
+        method: 'DELETE', headers: { Authorization: `Bearer ${accessToken}` },
+      })
+      if (response.ok) {
+        setTrails((current) => current.filter((t) => t.id !== trail.id))
+        setPendingDelete(null)
+      }
+    } finally {
+      setDeleting(false)
+    }
+  }
 
   return (
     <main>
@@ -125,8 +143,8 @@ function TrailsView() {
           {pendingDelete && (
             <div role="dialog" aria-label="Confirm deletion">
               <p>{`Delete "${pendingDelete.name}"?`}</p>
-              <button type="button">Confirm delete</button>
-              <button type="button" onClick={() => setPendingDelete(null)}>Cancel</button>
+              <button type="button" disabled={deleting} onClick={() => { void handleConfirmDelete() }}>Confirm delete</button>
+              <button type="button" disabled={deleting} onClick={() => setPendingDelete(null)}>Cancel</button>
             </div>
           )}
           {trails.length === 0 ? <p>No trails yet.</p> : <TrailList trails={trails} onEdit={canEdit ? (trail) => setFormMode({ kind: 'edit', trail }) : undefined} onDelete={canEdit ? (trail) => setPendingDelete(trail) : undefined} />}

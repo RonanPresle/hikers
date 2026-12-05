@@ -16,10 +16,12 @@ const jsonRes = (status: number, body: unknown) => ({ ok: status >= 200 && statu
 const mockSession = (groups: string[]) => authMocks.fetchAuthSession.mockResolvedValue({
   tokens: { accessToken: { toString: () => 'test-token', payload: { 'cognito:groups': groups } }, idToken: { payload: { email: 'editor@example.com' } } },
 })
-const mockApi = (opts?: { trails?: Trail[]; save?: [number, unknown] }) =>
-  fetchMock.mockImplementation((url: string, init?: RequestInit) => Promise.resolve(
-    init?.method && opts?.save ? jsonRes(...opts.save) : url === '/api/parks' ? jsonRes(200, apiParks) : jsonRes(200, opts?.trails ?? apiTrails),
-  ))
+const mockApi = (opts?: { trails?: Trail[]; save?: [number, unknown]; del?: number | Error }) =>
+  fetchMock.mockImplementation((url: string, init?: RequestInit) => {
+    if (init?.method === 'DELETE' && opts?.del !== undefined)
+      return opts.del instanceof Error ? Promise.reject(opts.del) : Promise.resolve({ ok: opts.del >= 200 && opts.del < 300, status: opts.del })
+    return Promise.resolve(init?.method && opts?.save ? jsonRes(...opts.save) : url === '/api/parks' ? jsonRes(200, apiParks) : jsonRes(200, opts?.trails ?? apiTrails))
+  })
 const set = (label: string, value: string) =>
   fireEvent.change(within(screen.getByRole('button', { name: 'Save' }).closest('form')!).getByLabelText(label), { target: { value } })
 const submitEdit = async () => {
@@ -121,4 +123,12 @@ test('closes confirmation dialog on Cancel without sending DELETE', async () => 
   fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
   expect(screen.queryByRole('dialog', { name: 'Confirm deletion' })).not.toBeInTheDocument()
   expect(fetchMock).not.toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ method: 'DELETE' }))
+})
+test('deletes trail via DELETE /api/trails/{id} on Confirm delete and removes it on 204', async () => {
+  mockApi({ del: 204 }); render(<App />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Delete' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm delete' }))
+  await waitFor(() => expect(screen.queryByRole('cell', { name: 'Mont Royal Loop' })).not.toBeInTheDocument())
+  expect(screen.queryByRole('dialog', { name: 'Confirm deletion' })).not.toBeInTheDocument()
+  expect(fetchMock).toHaveBeenCalledWith('/api/trails/trail-1', { method: 'DELETE', headers: { Authorization: 'Bearer test-token' } })
 })

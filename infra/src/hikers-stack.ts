@@ -52,7 +52,7 @@ export class HikersStack extends Stack {
     const updateTrailFunction = this.createFunction('UpdateTrail', 'update-trail', 'api/src/handlers/update-trail.ts')
     const deleteTrailFunction = this.createFunction('DeleteTrail', 'delete-trail', 'api/src/handlers/delete-trail.ts')
     const getParksFunction = this.createFunction('GetParks', 'get-parks', 'api/src/handlers/get-parks.ts')
-    this.createFunction('CreatePark', 'create-park', 'api/src/handlers/create-park.ts')
+    const createParkFunction = this.createFunction('CreatePark', 'create-park', 'api/src/handlers/create-park.ts')
     const api = new HttpApi(this, 'Api', {
       apiName: resourceName(props.config, 'api'),
       defaultIntegration: new HttpLambdaIntegration('WebIntegration', webFunction),
@@ -159,6 +159,7 @@ export class HikersStack extends Stack {
     })
     getParksFunction.addEnvironment('TABLE_NAME', dataTable.tableName)
     dataTable.grantReadData(getParksFunction)
+    createParkFunction.addEnvironment('TABLE_NAME', dataTable.tableName)
     getTrailsFunction.addEnvironment('TABLE_NAME', dataTable.tableName)
     dataTable.grantReadData(getTrailsFunction)
     getTrailFunction.addEnvironment('TABLE_NAME', dataTable.tableName)

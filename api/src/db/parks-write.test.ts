@@ -135,3 +135,8 @@ test('updatePark maps Update condition failure to ParkNotFoundError', async () =
   const { client } = mockClient({ Item: parkItem }, txCanceled(['ConditionalCheckFailed', 'None']))
   await expect(updatePark('p1', { name: 'Mont-Élan' }, { client, tableName: 't' })).rejects.toThrow(ParkNotFoundError)
 })
+
+test('updatePark maps new lock Put condition failure to ParkConflictError', async () => {
+  const { client } = mockClient({ Item: parkItem }, txCanceled(['None', 'None', 'ConditionalCheckFailed']))
+  await expect(updatePark('p1', { name: 'Mont-Orignal' }, { client, tableName: 't' })).rejects.toThrow(ParkConflictError)
+})

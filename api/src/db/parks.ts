@@ -115,7 +115,9 @@ export const updatePark = async (id: string, input: ParkInput, options?: RepoOpt
       }),
     )
   } catch (err) {
-    if (cancellationReasons(err)?.[0]?.Code === 'ConditionalCheckFailed') throw new ParkNotFoundError(`Park ${id} not found`)
+    const reasons = cancellationReasons(err)
+    if (reasons?.[0]?.Code === 'ConditionalCheckFailed') throw new ParkNotFoundError(`Park ${id} not found`)
+    if (lockChanged && reasons?.[2]?.Code === 'ConditionalCheckFailed') throw new ParkConflictError(`Park ${input.name} already exists`)
   }
   return toPark({ id, name: input.name })
 }

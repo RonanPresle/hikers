@@ -25,7 +25,7 @@ function ParksPage() {
   return (
     <main>
       <h1>Parks</h1>
-      {status === 'loading' ? <p role="status">Loading parks…</p> : <ParkList parks={parks} />}
+      {status === 'loading' ? <p role="status">Loading parks…</p> : parks.length === 0 ? <p>No parks yet.</p> : <ParkList parks={parks} />}
     </main>
   )
 }

@@ -31,3 +31,9 @@ test('fetches /api/parks with Bearer token and renders parks', async () => {
   expect(await screen.findByRole('cell', { name: 'Parc national du Bic' })).toBeInTheDocument()
   expect(fetchMock).toHaveBeenCalledWith('/api/parks', { headers: { Authorization: 'Bearer test-token' } })
 })
+test('shows empty message when no parks are returned', async () => {
+  fetchMock.mockResolvedValue(jsonRes(200, []))
+  render(<ParksPage />)
+  expect(await screen.findByText('No parks yet.')).toBeInTheDocument()
+  expect(screen.queryByRole('table')).not.toBeInTheDocument()
+})

@@ -56,3 +56,12 @@ test('shows forbidden alert with Sign out on 403 when loading parks', async () =
   fireEvent.click(within(alert).getByRole('button', { name: 'Sign out' }))
   expect(authMocks.signOut).toHaveBeenCalledTimes(1)
 })
+test('shows error alert on 500 and retries when clicking Retry', async () => {
+  fetchMock.mockResolvedValueOnce(jsonRes(500, {})).mockResolvedValueOnce(jsonRes(200, apiParks))
+  render(<ParksPage />)
+  const alert = await screen.findByRole('alert')
+  expect(alert).toHaveTextContent('Could not load parks. Please try again.')
+  fireEvent.click(within(alert).getByRole('button', { name: 'Retry' }))
+  expect(await screen.findByRole('cell', { name: 'Parc national du Bic' })).toBeInTheDocument()
+  expect(fetchMock).toHaveBeenCalledTimes(2)
+})

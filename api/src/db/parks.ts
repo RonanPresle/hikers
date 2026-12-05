@@ -64,6 +64,7 @@ export const createPark = async (input: ParkInput, options?: RepoOptions): Promi
     if (err instanceof Error && err.name === 'TransactionCanceledException') {
       throw new ParkConflictError(`Park ${name} already exists`)
     }
+    throw err
   }
   return toPark({ id, name })
 }

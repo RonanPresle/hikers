@@ -55,3 +55,9 @@ test('createPark maps lock Put condition failure to ParkConflictError', async ()
   const { client } = mockClient(txCanceled(['None', 'ConditionalCheckFailed']))
   await expect(createPark({ name: 'Mont-Élan' }, { client, tableName: 't' })).rejects.toThrow(ParkConflictError)
 })
+
+test('createPark rethrows unexpected transaction errors', async () => {
+  const boom = new Error('Dynamo unavailable')
+  const { client } = mockClient(boom)
+  await expect(createPark({ name: 'Mont-Élan' }, { client, tableName: 't' })).rejects.toBe(boom)
+})

@@ -23,3 +23,10 @@ test('returns 201 and created park for a hikers-editor caller', async () => {
   expect(response).toEqual(expectedJson(201, createdPark))
   expect(createPark).toHaveBeenCalledWith(validInput)
 })
+
+test('returns 403 when cognito:groups claim is missing', async () => {
+  const createPark = vi.fn()
+  const response = await createHandler({ createPark })(eventWith(undefined, validBody))
+  expect(response).toEqual(expectedJson(403, { error: 'Forbidden' }))
+  expect(createPark).not.toHaveBeenCalled()
+})

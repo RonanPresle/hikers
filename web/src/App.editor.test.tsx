@@ -147,3 +147,8 @@ test('keeps trail and shows error alert on rejected fetch when deleting', async 
   expect(screen.queryByRole('dialog', { name: 'Confirm deletion' })).not.toBeInTheDocument()
   expect(screen.getByRole('cell', { name: 'Mont Royal Loop' })).toBeInTheDocument()
 })
+test('transitions to session-expired alert on 401 when deleting', async () => {
+  mockApi({ del: 401 }); await confirmDelete()
+  expect(await screen.findByRole('alert')).toHaveTextContent('Your session has expired. Please sign in again.')
+  expect(screen.queryByRole('dialog', { name: 'Confirm deletion' })).not.toBeInTheDocument()
+})

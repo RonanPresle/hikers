@@ -99,9 +99,13 @@ function TrailsView() {
     setDeleting(true)
     try {
       const accessToken = (await fetchAuthSession()).tokens?.accessToken?.toString()
+      if (!accessToken) { setStatus('unauthorized'); setPendingDelete(null); setFormMode(null); return }
       const response = await fetch(`/api/trails/${encodeURIComponent(trail.id)}`, {
         method: 'DELETE', headers: { Authorization: `Bearer ${accessToken}` },
       })
+      if (response.status === 401 || response.status === 403) {
+        setStatus(response.status === 401 ? 'unauthorized' : 'forbidden'); setPendingDelete(null); setFormMode(null); return
+      }
       if (!response.ok) {
         setPendingDelete(null)
         setDeleteError('Could not delete trail. Please try again.')

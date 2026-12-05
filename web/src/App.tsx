@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { fetchAuthSession, signInWithRedirect, signOut } from 'aws-amplify/auth'
-import { Link, MemoryRouter, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Link, Route, Routes } from 'react-router-dom'
 import { isEditor } from './auth/groups.ts'
 import AuthGate from './components/AuthGate.tsx'
 import ParksPage from './components/ParksPage.tsx'
@@ -177,7 +177,7 @@ function TrailsView() {
 
 function App() {
   return (
-    <MemoryRouter>
+    <BrowserRouter>
       <AuthGate>
         {({ canEdit }) => (
           <>
@@ -194,7 +194,7 @@ function App() {
           </>
         )}
       </AuthGate>
-    </MemoryRouter>
+    </BrowserRouter>
   )
 }
 

@@ -1,8 +1,9 @@
 import { expect, test, vi } from 'vitest'
 import {
   getDefaultClient, getTableName, idSk, normalizeTrailName, PARK_PK, ParkConflictError,
-  ParkNotFoundError, resolveRepo, TRAIL_PK, TrailConflictError, TrailNotFoundError, UNIQUE_PARK_PK,
-  UNIQUE_TRAIL_PK, uniqueParkSk, uniqueTrailSk, type DynamoClient,
+  ParkHasTrailsError, ParkNotFoundError, resolveRepo, TRAIL_PK, TrailConflictError,
+  TrailNotFoundError, UNIQUE_PARK_PK, UNIQUE_TRAIL_PK, uniqueParkSk, uniqueTrailSk,
+  type DynamoClient,
 } from './client.ts'
 
 test('defines key constants and formats entity sort keys', () => {
@@ -46,6 +47,13 @@ test('ParkConflictError extends Error and sets its name', () => {
   expect(err).toBeInstanceOf(Error)
   expect(err.name).toBe('ParkConflictError')
   expect(err.message).toBe('duplicate')
+})
+
+test('ParkHasTrailsError extends Error and sets its name', () => {
+  const err = new ParkHasTrailsError('has trails')
+  expect(err).toBeInstanceOf(Error)
+  expect(err.name).toBe('ParkHasTrailsError')
+  expect(err.message).toBe('has trails')
 })
 
 test('getTableName returns trimmed TABLE_NAME from env', () => {

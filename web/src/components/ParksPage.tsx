@@ -15,6 +15,7 @@ function ParksPage() {
   const [formMode, setFormMode] = useState<FormMode>(null)
   const [pendingDelete, setPendingDelete] = useState<Park | null>(null)
   const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
   const [status, setStatus] = useState<ParksStatus>('loading')
   const [attempt, setAttempt] = useState(0)
 
@@ -68,7 +69,11 @@ function ParksPage() {
     setDeleting(true)
     try {
       const accessToken = (await fetchAuthSession()).tokens?.accessToken?.toString()
-      await fetch(`/api/parks/${encodeURIComponent(park.id)}`, { method: 'DELETE', headers: { Authorization: `Bearer ${accessToken}` } })
+      const response = await fetch(`/api/parks/${encodeURIComponent(park.id)}`, { method: 'DELETE', headers: { Authorization: `Bearer ${accessToken}` } })
+      if (response.status === 409) {
+        const data = (await response.json().catch(() => ({}))) as { error?: string }
+        setPendingDelete(null); setDeleteError(data.error ?? ''); return
+      }
       setParks((current) => current.filter((p) => p.id !== park.id))
       setPendingDelete(null)
       setFormMode((current) => current?.kind === 'edit' && current.park.id === park.id ? null : current)
@@ -88,6 +93,7 @@ function ParksPage() {
         <>
           {!formMode && <button type="button" onClick={() => setFormMode({ kind: 'create' })}>Add park</button>}
           {formMode && <ParkForm key={formMode.kind === 'edit' ? formMode.park.id : 'create'} initialPark={formMode.kind === 'edit' ? formMode.park : undefined} onSubmit={handleSavePark} onCancel={() => setFormMode(null)} />}
+          {deleteError && <div role="alert">{deleteError}</div>}
           {pendingDelete && (
             <div role="dialog" aria-label="Confirm deletion">
               <p>{`Delete "${pendingDelete.name}"?`}</p>

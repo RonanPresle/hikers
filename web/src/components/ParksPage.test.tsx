@@ -152,3 +152,9 @@ test('closes edit form when deleting the park being edited', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Confirm delete' }))
   await waitFor(() => expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument())
 })
+test('keeps park and shows conflict alert on 409 when deleting', async () => {
+  await confirmDelete([409, { error: 'Park still has trails' }])
+  expect(await screen.findByRole('alert')).toHaveTextContent('Park still has trails')
+  expect(screen.queryByRole('dialog', { name: 'Confirm deletion' })).not.toBeInTheDocument()
+  expect(screen.getByRole('cell', { name: 'Parc national du Bic' })).toBeInTheDocument()
+})

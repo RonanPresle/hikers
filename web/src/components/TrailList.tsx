@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import type { Trail } from '../types/trail.ts'
 
 type TrailListProps = {
@@ -5,6 +6,7 @@ type TrailListProps = {
 }
 
 function TrailList({ trails }: TrailListProps) {
+  const [selectedParkId, setSelectedParkId] = useState<string | null>(null)
   const parks = Array.from(
     new Map(trails.map((trail) => [trail.parkId, trail.parkName])),
     ([id, name]) => ({ id, name }),
@@ -13,12 +15,20 @@ function TrailList({ trails }: TrailListProps) {
   const sortedTrails = [...trails].sort((a, b) =>
     a.name.localeCompare(b.name, 'fr-CA'),
   )
+  const visibleTrails =
+    selectedParkId === null
+      ? sortedTrails
+      : sortedTrails.filter((trail) => trail.parkId === selectedParkId)
 
   return (
     <>
       <div>
         <label htmlFor="park-filter">Park</label>
-        <select id="park-filter">
+        <select
+          id="park-filter"
+          value={selectedParkId ?? ''}
+          onChange={(e) => setSelectedParkId(e.target.value)}
+        >
           <option value="">All parks</option>
           {parks.map((park) => (
             <option key={park.id} value={park.id}>
@@ -38,7 +48,7 @@ function TrailList({ trails }: TrailListProps) {
           </tr>
         </thead>
         <tbody>
-          {sortedTrails.map((trail) => (
+          {visibleTrails.map((trail) => (
             <tr key={trail.id}>
               <td>{trail.name}</td>
               <td>{trail.parkName}</td>

@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
 import type { Trail } from '../types/trail.ts'
 import TrailList from './TrailList.tsx'
@@ -113,4 +113,16 @@ test('renders a Park filter with "All parks" and unique parks sorted in fr-CA lo
     ['etang', 'Étang-des-Caps'],
     ['forillon', 'Forillon'],
   ])
+})
+
+function bodyRowNames(container: HTMLElement) {
+  const [, body] = within(container).getAllByRole('rowgroup')
+  return (within(body).getAllByRole('row') as HTMLTableRowElement[]).map((r) => r.cells[0].textContent)
+}
+
+test('filters trails to the selected park', () => {
+  const { container } = render(<TrailList trails={fixtureTrails} />)
+  fireEvent.change(screen.getByLabelText('Park'), { target: { value: 'mont-tremblant' } })
+
+  expect(bodyRowNames(container)).toEqual(['La Roche', 'Le Malard'])
 })

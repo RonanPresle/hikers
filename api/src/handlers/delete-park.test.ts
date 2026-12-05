@@ -1,7 +1,7 @@
 import type { APIGatewayProxyEventV2WithJWTAuthorizer } from 'aws-lambda'
 import { expect, test, vi } from 'vitest'
 import { HIKERS_EDITOR_GROUP, HIKERS_VIEWER_GROUP } from '../auth/groups.ts'
-import { ParkNotFoundError } from '../db/client.ts'
+import { ParkHasTrailsError, ParkNotFoundError } from '../db/client.ts'
 import { createHandler } from './delete-park.ts'
 
 const eventWith = (groups?: unknown, id?: string) =>
@@ -43,4 +43,10 @@ test('returns 404 when deletePark throws ParkNotFoundError', async () => {
   const deletePark = vi.fn().mockRejectedValue(new ParkNotFoundError('missing'))
   const response = await createHandler({ deletePark })(eventWith([HIKERS_EDITOR_GROUP], 'p1'))
   expect(response).toEqual(expectedJson(404, { error: 'Park not found' }))
+})
+
+test('returns 409 when deletePark throws ParkHasTrailsError', async () => {
+  const deletePark = vi.fn().mockRejectedValue(new ParkHasTrailsError('has trails'))
+  const response = await createHandler({ deletePark })(eventWith([HIKERS_EDITOR_GROUP], 'p1'))
+  expect(response).toEqual(expectedJson(409, { error: 'Cannot delete a park that still has trails' }))
 })

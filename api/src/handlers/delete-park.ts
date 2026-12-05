@@ -1,6 +1,6 @@
 import type { APIGatewayProxyEventV2WithJWTAuthorizer, APIGatewayProxyStructuredResultV2 } from 'aws-lambda'
 import { forbiddenResponse, hasAnyGroup, HIKERS_EDITOR_GROUP } from '../auth/groups.ts'
-import { ParkNotFoundError } from '../db/client.ts'
+import { ParkHasTrailsError, ParkNotFoundError } from '../db/client.ts'
 import { deletePark } from '../db/parks.ts'
 import { errorResponse } from '../http/responses.ts'
 
@@ -19,6 +19,9 @@ export const createHandler =
       return { statusCode: 204 }
     } catch (error) {
       if (error instanceof ParkNotFoundError) return errorResponse(404, 'Park not found')
+      if (error instanceof ParkHasTrailsError) {
+        return errorResponse(409, 'Cannot delete a park that still has trails')
+      }
       throw error
     }
   }

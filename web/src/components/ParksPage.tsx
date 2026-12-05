@@ -69,6 +69,7 @@ function ParksPage() {
     setDeleting(true)
     try {
       const accessToken = (await fetchAuthSession()).tokens?.accessToken?.toString()
+      if (!accessToken) { setStatus('unauthorized'); setPendingDelete(null); setFormMode(null); return }
       const response = await fetch(`/api/parks/${encodeURIComponent(park.id)}`, { method: 'DELETE', headers: { Authorization: `Bearer ${accessToken}` } })
       if (response.status === 409) {
         const data = (await response.json().catch(() => ({}))) as { error?: string }

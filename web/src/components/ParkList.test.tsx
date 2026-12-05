@@ -31,3 +31,12 @@ test('renders Actions column with Edit button calling onEdit', () => {
   fireEvent.click(editButton)
   expect(onEdit).toHaveBeenCalledWith(fixtureParks[2])
 })
+test('renders Actions column with Delete button calling onDelete', () => {
+  const onDelete = vi.fn()
+  const { container } = render(<ParkList parks={[fixtureParks[2]]} onDelete={onDelete} />)
+  expect(within(container).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Name', 'Actions'])
+  const deleteButton = within(container).getByRole('button', { name: 'Delete' })
+  expect(deleteButton).toHaveAttribute('type', 'button')
+  fireEvent.click(deleteButton)
+  expect(onDelete).toHaveBeenCalledWith(fixtureParks[2])
+})

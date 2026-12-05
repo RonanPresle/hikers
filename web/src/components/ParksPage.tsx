@@ -96,7 +96,7 @@ function ParksPage() {
         <div role="alert"><p>Could not load parks. Please try again.</p><button type="button" onClick={() => { setStatus('loading'); setAttempt((c) => c + 1) }}>Retry</button></div>
       ) : status === 'loading' ? <p role="status">Loading parks…</p> : (
         <>
-          {!formMode && <button type="button" onClick={() => setFormMode({ kind: 'create' })}>Add park</button>}
+          {!formMode && <button type="button" onClick={() => { setDeleteError(null); setFormMode({ kind: 'create' }) }}>Add park</button>}
           {formMode && <ParkForm key={formMode.kind === 'edit' ? formMode.park.id : 'create'} initialPark={formMode.kind === 'edit' ? formMode.park : undefined} onSubmit={handleSavePark} onCancel={() => setFormMode(null)} />}
           {deleteError && <div role="alert">{deleteError}</div>}
           {pendingDelete && (

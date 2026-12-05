@@ -3,8 +3,8 @@ import { GetCommand, QueryCommand, TransactWriteCommand } from '@aws-sdk/lib-dyn
 import type { Park } from '../types/park.ts'
 import type { ParkInput } from '../validation/park.ts'
 import {
-  idSk, PARK_PK, ParkConflictError, ParkNotFoundError, resolveRepo, UNIQUE_PARK_PK, uniqueParkSk,
-  type RepoOptions,
+  idSk, PARK_PK, ParkConflictError, ParkNotFoundError, resolveRepo, UNIQUE_PARK_PK, UNIQUE_TRAIL_PK,
+  uniqueParkSk, type RepoOptions,
 } from './client.ts'
 
 type ParkItem = { id: string; name: string }
@@ -121,4 +121,24 @@ export const updatePark = async (id: string, input: ParkInput, options?: RepoOpt
     throw err
   }
   return toPark({ id, name: input.name })
+}
+
+export const deletePark = async (id: string, options?: RepoOptions): Promise<void> => {
+  const { client, tableName } = resolveRepo(options)
+  const res = await client.send(new GetCommand({ TableName: tableName, Key: { pk: PARK_PK, sk: idSk(id) } }))
+  const existing = res.Item as ParkItem
+  await client.send(
+    new QueryCommand({
+      TableName: tableName, KeyConditionExpression: 'pk = :pk AND begins_with(sk, :prefix)',
+      ExpressionAttributeValues: { ':pk': UNIQUE_TRAIL_PK, ':prefix': `${id}#` }, Limit: 1, ProjectionExpression: 'pk',
+    }),
+  )
+  await client.send(
+    new TransactWriteCommand({
+      TransactItems: [
+        { Delete: { TableName: tableName, Key: { pk: PARK_PK, sk: idSk(id) }, ConditionExpression: 'attribute_exists(pk)' } },
+        { Delete: { TableName: tableName, Key: { pk: UNIQUE_PARK_PK, sk: uniqueParkSk(existing.name) }, ConditionExpression: 'attribute_not_exists(pk) OR parkId = :id', ExpressionAttributeValues: { ':id': id } } },
+      ],
+    }),
+  )
 }

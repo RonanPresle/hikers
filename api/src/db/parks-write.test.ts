@@ -1,7 +1,7 @@
-import { GetCommand, TransactWriteCommand } from '@aws-sdk/lib-dynamodb'
+import { GetCommand, QueryCommand, TransactWriteCommand } from '@aws-sdk/lib-dynamodb'
 import { expect, test, vi } from 'vitest'
 import { ParkConflictError, ParkNotFoundError, type DynamoClient } from './client.ts'
-import { createPark, updatePark } from './parks.ts'
+import { createPark, deletePark, updatePark } from './parks.ts'
 
 const mockClient = (...responses: unknown[]) => {
   const send = vi.fn()
@@ -145,4 +145,23 @@ test('updatePark rethrows unexpected transaction errors', async () => {
   const boom = new Error('Dynamo unavailable')
   const { client } = mockClient({ Item: parkItem }, boom)
   await expect(updatePark('p1', { name: 'Mont-Élan' }, { client, tableName: 't' })).rejects.toBe(boom)
+})
+
+test('deletePark checks trails and deletes park and lock in a transaction', async () => {
+  const { send, client } = mockClient({ Item: parkItem }, { Items: [] }, {})
+  await deletePark('p1', { client, tableName: 't' })
+
+  expect(send).toHaveBeenCalledTimes(3)
+  expect(send.mock.calls[0][0]).toBeInstanceOf(GetCommand)
+  expect(send.mock.calls[0][0].input).toEqual({ TableName: 't', Key: { pk: 'PARK', sk: 'ID#p1' } })
+  expect(send.mock.calls[1][0]).toBeInstanceOf(QueryCommand)
+  expect(send.mock.calls[1][0].input).toEqual({
+    TableName: 't', KeyConditionExpression: 'pk = :pk AND begins_with(sk, :prefix)',
+    ExpressionAttributeValues: { ':pk': 'UNIQUE#TRAIL', ':prefix': 'p1#' }, Limit: 1, ProjectionExpression: 'pk',
+  })
+  expect(send.mock.calls[2][0]).toBeInstanceOf(TransactWriteCommand)
+  expect(send.mock.calls[2][0].input.TransactItems).toEqual([
+    { Delete: { TableName: 't', Key: { pk: 'PARK', sk: 'ID#p1' }, ConditionExpression: 'attribute_exists(pk)' } },
+    { Delete: { TableName: 't', Key: { pk: 'UNIQUE#PARK', sk: 'mont-elan' }, ConditionExpression: 'attribute_not_exists(pk) OR parkId = :id', ExpressionAttributeValues: { ':id': 'p1' } } },
+  ])
 })

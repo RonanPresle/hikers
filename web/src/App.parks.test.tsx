@@ -60,3 +60,9 @@ test('redirects hikers-viewer from /parks to / without fetching /api/parks', asy
   expect(window.location.pathname).toBe('/')
   expect(fetchMock).not.toHaveBeenCalledWith('/api/parks', expect.anything())
 })
+test('redirects unknown paths to /', async () => {
+  window.history.replaceState({}, '', '/unknown')
+  render(<App />)
+  expect(await screen.findByRole('heading', { name: 'Hikers' })).toBeInTheDocument()
+  expect(window.location.pathname).toBe('/')
+})

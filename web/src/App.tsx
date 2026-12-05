@@ -190,6 +190,7 @@ function App() {
             <Routes>
               <Route path="/" element={<TrailsView />} />
               <Route path="/parks" element={canEdit ? <ParksPage /> : <Navigate to="/" replace />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </>
         )}

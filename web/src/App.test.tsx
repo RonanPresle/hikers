@@ -128,3 +128,12 @@ test('prompts to sign in again without calling fetch when access token is missin
   expect(screen.queryByRole('table')).not.toBeInTheDocument()
   expect(fetchMock).not.toHaveBeenCalled()
 })
+
+test('shows loading status and hides trail table while fetching trails', async () => {
+  fetchMock.mockReturnValue(new Promise(() => {}))
+  render(<App />)
+
+  const status = await screen.findByText('Loading trails…')
+  expect(status).toHaveAttribute('role', 'status')
+  expect(screen.queryByRole('table')).not.toBeInTheDocument()
+})

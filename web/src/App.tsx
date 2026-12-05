@@ -4,11 +4,11 @@ import AuthGate from './components/AuthGate.tsx'
 import TrailList from './components/TrailList.tsx'
 import type { Trail } from './types/trail.ts'
 
-type TrailsStatus = 'ok' | 'unauthorized' | 'forbidden'
+type TrailsStatus = 'loading' | 'ok' | 'unauthorized' | 'forbidden'
 
 function TrailsView() {
   const [trails, setTrails] = useState<Trail[]>([])
-  const [status, setStatus] = useState<TrailsStatus>('ok')
+  const [status, setStatus] = useState<TrailsStatus>('loading')
 
   useEffect(() => {
     let cancelled = false
@@ -35,7 +35,10 @@ function TrailsView() {
         }
         if (!response.ok) return
         const data = (await response.json()) as Trail[]
-        if (!cancelled) setTrails(data)
+        if (!cancelled) {
+          setTrails(data)
+          setStatus('ok')
+        }
       } catch {
         return
       }
@@ -65,6 +68,8 @@ function TrailsView() {
           <p>You do not have access to Hikers</p>
           <button type="button" onClick={handleSignOut}>Sign out</button>
         </div>
+      ) : status === 'loading' ? (
+        <p role="status">Loading trails…</p>
       ) : (
         <TrailList trails={trails} />
       )}

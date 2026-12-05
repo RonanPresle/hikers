@@ -3,6 +3,7 @@ import { expect, test, vi } from 'vitest'
 import type { Park } from '../types/park.ts'
 import ParkForm, { type ParkFormErrors } from './ParkForm.tsx'
 
+const existingPark: Park = { id: 'bic', name: 'Bic' }
 const renderForm = (opts?: { initialPark?: Park; onSubmit?: (i: unknown) => Promise<ParkFormErrors | null> }) => {
   const onSubmit = opts?.onSubmit ?? vi.fn().mockResolvedValue(null)
   const onCancel = vi.fn()
@@ -14,4 +15,9 @@ test('renders Add park heading and labeled Name input in a noValidate form', () 
   expect(container.querySelector('form')).toHaveAttribute('novalidate')
   expect(screen.getByRole('heading', { name: 'Add park' })).toBeInTheDocument()
   expect(screen.getByLabelText('Name')).toHaveAttribute('type', 'text')
+})
+test('renders Edit park heading and prefills Name from initialPark', () => {
+  renderForm({ initialPark: existingPark })
+  expect(screen.getByRole('heading', { name: 'Edit park' })).toBeInTheDocument()
+  expect(screen.getByLabelText('Name')).toHaveValue('Bic')
 })

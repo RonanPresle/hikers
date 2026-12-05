@@ -9,12 +9,12 @@ type ParkFormProps = {
   onCancel: () => void
 }
 
-function ParkForm(_props: ParkFormProps) {
-  const [name, setName] = useState('')
+function ParkForm({ initialPark }: ParkFormProps) {
+  const [name, setName] = useState(initialPark?.name ?? '')
 
   return (
     <form noValidate>
-      <h2>Add park</h2>
+      <h2>{initialPark ? 'Edit park' : 'Add park'}</h2>
       <div>
         <label htmlFor="park-name">Name</label>
         <input id="park-name" type="text" value={name} onChange={(e) => setName(e.target.value)} />

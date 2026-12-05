@@ -1,7 +1,7 @@
 import type { APIGatewayProxyEventV2WithJWTAuthorizer } from 'aws-lambda'
 import { expect, test, vi } from 'vitest'
 import { HIKERS_EDITOR_GROUP, HIKERS_VIEWER_GROUP } from '../auth/groups.ts'
-import { ParkNotFoundError } from '../db/client.ts'
+import { ParkConflictError, ParkNotFoundError } from '../db/client.ts'
 import { createHandler } from './update-park.ts'
 
 const validInput = { name: 'Mont-Tremblant' }
@@ -74,4 +74,10 @@ test('returns 404 when updatePark throws ParkNotFoundError', async () => {
   const updatePark = vi.fn().mockRejectedValue(new ParkNotFoundError('missing'))
   const response = await createHandler({ updatePark })(eventWith([HIKERS_EDITOR_GROUP], 'p1', validBody))
   expect(response).toEqual(expectedJson(404, { error: 'Park not found' }))
+})
+
+test('returns 409 when updatePark throws ParkConflictError', async () => {
+  const updatePark = vi.fn().mockRejectedValue(new ParkConflictError('duplicate'))
+  const response = await createHandler({ updatePark })(eventWith([HIKERS_EDITOR_GROUP], 'p1', validBody))
+  expect(response).toEqual(expectedJson(409, { error: 'A park with this name already exists' }))
 })

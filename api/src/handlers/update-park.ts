@@ -1,6 +1,6 @@
 import type { APIGatewayProxyEventV2WithJWTAuthorizer, APIGatewayProxyStructuredResultV2 } from 'aws-lambda'
 import { forbiddenResponse, hasAnyGroup, HIKERS_EDITOR_GROUP } from '../auth/groups.ts'
-import { ParkNotFoundError } from '../db/client.ts'
+import { ParkConflictError, ParkNotFoundError } from '../db/client.ts'
 import { updatePark } from '../db/parks.ts'
 import { errorResponse, jsonResponse } from '../http/responses.ts'
 import { parkInputSchema } from '../validation/park.ts'
@@ -30,6 +30,9 @@ export const createHandler =
       return jsonResponse(200, await deps.updatePark(id, parsed.data))
     } catch (error) {
       if (error instanceof ParkNotFoundError) return errorResponse(404, 'Park not found')
+      if (error instanceof ParkConflictError) {
+        return errorResponse(409, 'A park with this name already exists')
+      }
       throw error
     }
   }

@@ -49,3 +49,10 @@ test('shows session-expired alert on 401 when loading parks', async () => {
   fetchMock.mockResolvedValue(jsonRes(401, {})); render(<ParksPage />)
   expect(await screen.findByRole('alert')).toHaveTextContent('Your session has expired. Please sign in again.')
 })
+test('shows forbidden alert with Sign out on 403 when loading parks', async () => {
+  fetchMock.mockResolvedValue(jsonRes(403, {})); render(<ParksPage />)
+  const alert = await screen.findByRole('alert')
+  expect(alert).toHaveTextContent('You do not have access to Hikers')
+  fireEvent.click(within(alert).getByRole('button', { name: 'Sign out' }))
+  expect(authMocks.signOut).toHaveBeenCalledTimes(1)
+})

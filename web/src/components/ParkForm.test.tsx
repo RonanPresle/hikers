@@ -41,3 +41,12 @@ test('shows inline error for blank name without calling onSubmit', () => {
   expect(screen.getByText('Name is required.')).toBeInTheDocument()
   expect(onSubmit).not.toHaveBeenCalled()
 })
+test('disables Save button while onSubmit is pending', async () => {
+  let resolveSubmit!: (v: ParkFormErrors | null) => void
+  renderForm({ initialPark: existingPark, onSubmit: () => new Promise((r) => { resolveSubmit = r }) })
+  const save = screen.getByRole('button', { name: 'Save' })
+  fireEvent.click(save)
+  expect(save).toBeDisabled()
+  resolveSubmit(null)
+  await waitFor(() => expect(save).toBeEnabled())
+})

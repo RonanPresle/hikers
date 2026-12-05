@@ -12,13 +12,17 @@ type ParkFormProps = {
 function ParkForm({ initialPark, onSubmit, onCancel }: ParkFormProps) {
   const [name, setName] = useState(initialPark?.name ?? '')
   const [errors, setErrors] = useState<ParkFormErrors>({})
+  const [submitting, setSubmitting] = useState(false)
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     const trimmedName = name.trim()
     if (!trimmedName) { setErrors({ fields: { name: 'Name is required.' } }); return }
     setErrors({})
-    await onSubmit({ name: trimmedName })
+    setSubmitting(true)
+    try {
+      await onSubmit({ name: trimmedName })
+    } finally { setSubmitting(false) }
   }
 
   return (
@@ -30,7 +34,7 @@ function ParkForm({ initialPark, onSubmit, onCancel }: ParkFormProps) {
         {errors.fields?.name && <p>{errors.fields.name}</p>}
       </div>
       <div>
-        <button type="submit">Save</button>
+        <button type="submit" disabled={submitting}>Save</button>
         <button type="button" onClick={onCancel}>Cancel</button>
       </div>
     </form>

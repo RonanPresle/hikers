@@ -90,14 +90,7 @@ test('updatePark updates park in place with lock ConditionCheck when normalized 
         ExpressionAttributeValues: { ':name': 'mont-elan', ':updatedAt': expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/) },
       },
     },
-    {
-      ConditionCheck: {
-        TableName: 't',
-        Key: { pk: 'UNIQUE#PARK', sk: 'mont-elan' },
-        ConditionExpression: 'attribute_not_exists(pk) OR parkId = :id',
-        ExpressionAttributeValues: { ':id': 'p1' },
-      },
-    },
+    { ConditionCheck: { TableName: 't', Key: { pk: 'UNIQUE#PARK', sk: 'mont-elan' }, ConditionExpression: 'attribute_not_exists(pk) OR parkId = :id', ExpressionAttributeValues: { ':id': 'p1' } } },
   ])
 })
 
@@ -115,19 +108,10 @@ test('updatePark swaps uniqueness locks when normalized name changes', async () 
   const items = send.mock.calls[1][0].input.TransactItems
   expect(items).toHaveLength(3)
   expect(items[1]).toEqual({
-    Delete: {
-      TableName: 't',
-      Key: { pk: 'UNIQUE#PARK', sk: 'mont-elan' },
-      ConditionExpression: 'attribute_not_exists(pk) OR parkId = :id',
-      ExpressionAttributeValues: { ':id': 'p1' },
-    },
+    Delete: { TableName: 't', Key: { pk: 'UNIQUE#PARK', sk: 'mont-elan' }, ConditionExpression: 'attribute_not_exists(pk) OR parkId = :id', ExpressionAttributeValues: { ':id': 'p1' } },
   })
   expect(items[2]).toEqual({
-    Put: {
-      TableName: 't',
-      Item: { pk: 'UNIQUE#PARK', sk: 'mont-orignal', entityType: 'UNIQUE_PARK', parkId: 'p1' },
-      ConditionExpression: 'attribute_not_exists(pk)',
-    },
+    Put: { TableName: 't', Item: { pk: 'UNIQUE#PARK', sk: 'mont-orignal', entityType: 'UNIQUE_PARK', parkId: 'p1' }, ConditionExpression: 'attribute_not_exists(pk)' },
   })
 })
 
@@ -181,4 +165,10 @@ test('deletePark throws ParkHasTrailsError without writing when park still has t
 test('deletePark maps Delete condition failure to ParkNotFoundError', async () => {
   const { client } = mockClient({ Item: parkItem }, { Items: [] }, txCanceled(['ConditionalCheckFailed', 'None']))
   await expect(deletePark('p1', { client, tableName: 't' })).rejects.toThrow(ParkNotFoundError)
+})
+
+test('deletePark rethrows unexpected transaction errors', async () => {
+  const boom = new Error('Dynamo unavailable')
+  const { client } = mockClient({ Item: parkItem }, { Items: [] }, boom)
+  await expect(deletePark('p1', { client, tableName: 't' })).rejects.toBe(boom)
 })

@@ -79,18 +79,20 @@ export const createPark = async (input: ParkInput, options?: RepoOptions): Promi
   return toPark({ id, name })
 }
 
+const parkLockGuard = (id: string) => ({
+  ConditionExpression: 'attribute_not_exists(pk) OR parkId = :id',
+  ExpressionAttributeValues: { ':id': id },
+})
+
 export const updatePark = async (id: string, input: ParkInput, options?: RepoOptions): Promise<Park> => {
   const { client, tableName } = resolveRepo(options)
-  const res = await client.send(
-    new GetCommand({ TableName: tableName, Key: { pk: PARK_PK, sk: idSk(id) } }),
-  )
+  const res = await client.send(new GetCommand({ TableName: tableName, Key: { pk: PARK_PK, sk: idSk(id) } }))
   if (!res.Item) throw new ParkNotFoundError(`Park ${id} not found`)
   const existing = res.Item as ParkItem
   const oldLockSk = uniqueParkSk(existing.name)
   const newLockSk = uniqueParkSk(input.name)
   const lockChanged = oldLockSk !== newLockSk
   const now = new Date().toISOString()
-  const lockCondition = { ConditionExpression: 'attribute_not_exists(pk) OR parkId = :id', ExpressionAttributeValues: { ':id': id } }
   try {
     await client.send(
       new TransactWriteCommand({
@@ -106,10 +108,10 @@ export const updatePark = async (id: string, input: ParkInput, options?: RepoOpt
             },
           },
           ...(lockChanged ? [
-            { Delete: { TableName: tableName, Key: { pk: UNIQUE_PARK_PK, sk: oldLockSk }, ...lockCondition } },
+            { Delete: { TableName: tableName, Key: { pk: UNIQUE_PARK_PK, sk: oldLockSk }, ...parkLockGuard(id) } },
             { Put: { TableName: tableName, Item: { pk: UNIQUE_PARK_PK, sk: newLockSk, entityType: 'UNIQUE_PARK', parkId: id }, ConditionExpression: 'attribute_not_exists(pk)' } },
           ] : [
-            { ConditionCheck: { TableName: tableName, Key: { pk: UNIQUE_PARK_PK, sk: oldLockSk }, ...lockCondition } },
+            { ConditionCheck: { TableName: tableName, Key: { pk: UNIQUE_PARK_PK, sk: oldLockSk }, ...parkLockGuard(id) } },
           ]),
         ],
       }),
@@ -140,11 +142,12 @@ export const deletePark = async (id: string, options?: RepoOptions): Promise<voi
       new TransactWriteCommand({
         TransactItems: [
           { Delete: { TableName: tableName, Key: { pk: PARK_PK, sk: idSk(id) }, ConditionExpression: 'attribute_exists(pk)' } },
-          { Delete: { TableName: tableName, Key: { pk: UNIQUE_PARK_PK, sk: uniqueParkSk(existing.name) }, ConditionExpression: 'attribute_not_exists(pk) OR parkId = :id', ExpressionAttributeValues: { ':id': id } } },
+          { Delete: { TableName: tableName, Key: { pk: UNIQUE_PARK_PK, sk: uniqueParkSk(existing.name) }, ...parkLockGuard(id) } },
         ],
       }),
     )
   } catch (err) {
     if (cancellationReasons(err)?.[0]?.Code === 'ConditionalCheckFailed') throw new ParkNotFoundError(`Park ${id} not found`)
+    throw err
   }
 }

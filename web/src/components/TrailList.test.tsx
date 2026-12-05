@@ -1,5 +1,5 @@
 import { render, within } from '@testing-library/react'
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import type { Trail } from '../types/trail.ts'
 import TrailList from './TrailList.tsx'
 
@@ -75,4 +75,19 @@ test('shows the park name in the Park column between Name and Length', () => {
   const [, body] = within(container).getAllByRole('rowgroup')
   const [row] = within(body).getAllByRole('row') as HTMLTableRowElement[]
   expect(row.cells[1]).toHaveTextContent('Parc national du Mont-Tremblant')
+})
+
+test('renders trails with duplicate names in different parks without key warnings', () => {
+  const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+  try {
+    const rows = renderBodyRows([
+      { id: 'trail-a', name: 'Sentier du Lac', parkId: 'park-a', parkName: 'Parc A', lengthKm: 3, elevationGainM: 50 },
+      { id: 'trail-b', name: 'Sentier du Lac', parkId: 'park-b', parkName: 'Parc B', lengthKm: 4, elevationGainM: 80 },
+    ])
+
+    expect(rows).toHaveLength(2)
+    expect(errorSpy).not.toHaveBeenCalled()
+  } finally {
+    errorSpy.mockRestore()
+  }
 })

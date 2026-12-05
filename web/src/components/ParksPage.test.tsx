@@ -112,3 +112,12 @@ test('shows generic error alert on 500 when saving', async () => {
 test('shows generic error alert when saving park rejects', async () => {
   await submitEdit(new Error('network error')); expect(await screen.findByRole('alert')).toHaveTextContent('Could not save park. Please try again.')
 })
+test('opens confirmation dialog with park name on Delete without sending DELETE', async () => {
+  render(<ParksPage />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Delete' }))
+  const dialog = screen.getByRole('dialog', { name: 'Confirm deletion' })
+  expect(dialog).toHaveTextContent('Delete "Parc national du Bic"?')
+  expect(within(dialog).getByRole('button', { name: 'Confirm delete' })).toHaveAttribute('type', 'button')
+  expect(within(dialog).getByRole('button', { name: 'Cancel' })).toHaveAttribute('type', 'button')
+  expect(fetchMock).not.toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ method: 'DELETE' }))
+})

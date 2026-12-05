@@ -13,6 +13,7 @@ const responseStatus = (res: Response): Exclude<ParksStatus, 'loading' | 'ok'> |
 function ParksPage() {
   const [parks, setParks] = useState<Park[]>([])
   const [formMode, setFormMode] = useState<FormMode>(null)
+  const [pendingDelete, setPendingDelete] = useState<Park | null>(null)
   const [status, setStatus] = useState<ParksStatus>('loading')
   const [attempt, setAttempt] = useState(0)
 
@@ -73,7 +74,14 @@ function ParksPage() {
         <>
           {!formMode && <button type="button" onClick={() => setFormMode({ kind: 'create' })}>Add park</button>}
           {formMode && <ParkForm key={formMode.kind === 'edit' ? formMode.park.id : 'create'} initialPark={formMode.kind === 'edit' ? formMode.park : undefined} onSubmit={handleSavePark} onCancel={() => setFormMode(null)} />}
-          {parks.length === 0 ? <p>No parks yet.</p> : <ParkList parks={parks} onEdit={(park) => setFormMode({ kind: 'edit', park })} />}
+          {pendingDelete && (
+            <div role="dialog" aria-label="Confirm deletion">
+              <p>{`Delete "${pendingDelete.name}"?`}</p>
+              <button type="button">Confirm delete</button>
+              <button type="button">Cancel</button>
+            </div>
+          )}
+          {parks.length === 0 ? <p>No parks yet.</p> : <ParkList parks={parks} onEdit={(park) => setFormMode({ kind: 'edit', park })} onDelete={(park) => setPendingDelete(park)} />}
         </>
       )}
     </main>

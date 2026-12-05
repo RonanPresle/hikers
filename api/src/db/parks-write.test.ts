@@ -1,7 +1,7 @@
-import { TransactWriteCommand } from '@aws-sdk/lib-dynamodb'
+import { GetCommand, TransactWriteCommand } from '@aws-sdk/lib-dynamodb'
 import { expect, test, vi } from 'vitest'
 import { ParkConflictError, type DynamoClient } from './client.ts'
-import { createPark } from './parks.ts'
+import { createPark, updatePark } from './parks.ts'
 
 const mockClient = (...responses: unknown[]) => {
   const send = vi.fn()
@@ -11,6 +11,8 @@ const mockClient = (...responses: unknown[]) => {
   }
   return { send, client: { send } as unknown as DynamoClient }
 }
+
+const parkItem = { pk: 'PARK', sk: 'ID#p1', id: 'p1', name: 'Mont-Élan' }
 
 const txCanceled = (codes: string[]) =>
   Object.assign(new Error('Transaction cancelled'), { name: 'TransactionCanceledException', CancellationReasons: codes.map((Code) => ({ Code })) })
@@ -66,4 +68,35 @@ test('createPark rethrows TransactionCanceledException when lock Put did not fai
   const err = txCanceled(['ConditionalCheckFailed', 'None'])
   const { client } = mockClient(err)
   await expect(createPark({ name: 'Mont-Élan' }, { client, tableName: 't' })).rejects.toBe(err)
+})
+
+test('updatePark updates park in place with lock ConditionCheck when normalized name is unchanged', async () => {
+  const { send, client } = mockClient({ Item: parkItem }, {})
+  const updated = await updatePark('p1', { name: 'mont-elan' }, { client, tableName: 't' })
+
+  expect(updated).toEqual({ id: 'p1', name: 'mont-elan' })
+  expect(send).toHaveBeenCalledTimes(2)
+  expect(send.mock.calls[0][0]).toBeInstanceOf(GetCommand)
+  expect(send.mock.calls[0][0].input).toEqual({ TableName: 't', Key: { pk: 'PARK', sk: 'ID#p1' } })
+  expect(send.mock.calls[1][0]).toBeInstanceOf(TransactWriteCommand)
+  expect(send.mock.calls[1][0].input.TransactItems).toEqual([
+    {
+      Update: {
+        TableName: 't',
+        Key: { pk: 'PARK', sk: 'ID#p1' },
+        ConditionExpression: 'attribute_exists(pk)',
+        UpdateExpression: 'SET #name = :name, updatedAt = :updatedAt',
+        ExpressionAttributeNames: { '#name': 'name' },
+        ExpressionAttributeValues: { ':name': 'mont-elan', ':updatedAt': expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/) },
+      },
+    },
+    {
+      ConditionCheck: {
+        TableName: 't',
+        Key: { pk: 'UNIQUE#PARK', sk: 'mont-elan' },
+        ConditionExpression: 'attribute_not_exists(pk) OR parkId = :id',
+        ExpressionAttributeValues: { ':id': 'p1' },
+      },
+    },
+  ])
 })

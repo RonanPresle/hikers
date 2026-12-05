@@ -75,3 +75,38 @@ export const createPark = async (input: ParkInput, options?: RepoOptions): Promi
   }
   return toPark({ id, name })
 }
+
+export const updatePark = async (id: string, input: ParkInput, options?: RepoOptions): Promise<Park> => {
+  const { client, tableName } = resolveRepo(options)
+  const res = await client.send(
+    new GetCommand({ TableName: tableName, Key: { pk: PARK_PK, sk: idSk(id) } }),
+  )
+  const existing = res.Item as ParkItem
+  const oldLockSk = uniqueParkSk(existing.name)
+  const now = new Date().toISOString()
+  await client.send(
+    new TransactWriteCommand({
+      TransactItems: [
+        {
+          Update: {
+            TableName: tableName,
+            Key: { pk: PARK_PK, sk: idSk(id) },
+            ConditionExpression: 'attribute_exists(pk)',
+            UpdateExpression: 'SET #name = :name, updatedAt = :updatedAt',
+            ExpressionAttributeNames: { '#name': 'name' },
+            ExpressionAttributeValues: { ':name': input.name, ':updatedAt': now },
+          },
+        },
+        {
+          ConditionCheck: {
+            TableName: tableName,
+            Key: { pk: UNIQUE_PARK_PK, sk: oldLockSk },
+            ConditionExpression: 'attribute_not_exists(pk) OR parkId = :id',
+            ExpressionAttributeValues: { ':id': id },
+          },
+        },
+      ],
+    }),
+  )
+  return toPark({ id, name: input.name })
+}

@@ -126,7 +126,7 @@ function TrailsView() {
             <div role="dialog" aria-label="Confirm deletion">
               <p>{`Delete "${pendingDelete.name}"?`}</p>
               <button type="button">Confirm delete</button>
-              <button type="button">Cancel</button>
+              <button type="button" onClick={() => setPendingDelete(null)}>Cancel</button>
             </div>
           )}
           {trails.length === 0 ? <p>No trails yet.</p> : <TrailList trails={trails} onEdit={canEdit ? (trail) => setFormMode({ kind: 'edit', trail }) : undefined} onDelete={canEdit ? (trail) => setPendingDelete(trail) : undefined} />}

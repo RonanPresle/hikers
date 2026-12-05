@@ -106,3 +106,27 @@ test('updatePark throws ParkNotFoundError without writing when park is missing',
   await expect(updatePark('missing', { name: 'Mont-Élan' }, { client, tableName: 't' })).rejects.toThrow(ParkNotFoundError)
   expect(send).toHaveBeenCalledTimes(1)
 })
+
+test('updatePark swaps uniqueness locks when normalized name changes', async () => {
+  const { send, client } = mockClient({ Item: parkItem }, {})
+  const updated = await updatePark('p1', { name: 'Mont-Orignal' }, { client, tableName: 't' })
+
+  expect(updated).toEqual({ id: 'p1', name: 'Mont-Orignal' })
+  const items = send.mock.calls[1][0].input.TransactItems
+  expect(items).toHaveLength(3)
+  expect(items[1]).toEqual({
+    Delete: {
+      TableName: 't',
+      Key: { pk: 'UNIQUE#PARK', sk: 'mont-elan' },
+      ConditionExpression: 'attribute_not_exists(pk) OR parkId = :id',
+      ExpressionAttributeValues: { ':id': 'p1' },
+    },
+  })
+  expect(items[2]).toEqual({
+    Put: {
+      TableName: 't',
+      Item: { pk: 'UNIQUE#PARK', sk: 'mont-orignal', entityType: 'UNIQUE_PARK', parkId: 'p1' },
+      ConditionExpression: 'attribute_not_exists(pk)',
+    },
+  })
+})

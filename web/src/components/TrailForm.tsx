@@ -10,7 +10,9 @@ type TrailFormProps = {
   onCancel: () => void
 }
 
-function TrailForm(_props: TrailFormProps) {
+function TrailForm({ parks }: TrailFormProps) {
+  const sortedParks = [...parks].sort((a, b) => a.name.localeCompare(b.name, 'fr-CA'))
+
   return (
     <form noValidate>
       <h2>Add trail</h2>
@@ -20,7 +22,12 @@ function TrailForm(_props: TrailFormProps) {
       </div>
       <div>
         <label htmlFor="trail-park">Park</label>
-        <select id="trail-park" />
+        <select id="trail-park">
+          <option value="">Select a park</option>
+          {sortedParks.map((park) => (
+            <option key={park.id} value={park.id}>{park.name}</option>
+          ))}
+        </select>
       </div>
       <div>
         <label htmlFor="trail-length">Length (km)</label>

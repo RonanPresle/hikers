@@ -23,3 +23,15 @@ test('renders Add trail heading and labeled fields in a noValidate form', () => 
   expect(screen.getByLabelText('Elevation gain (m)')).toHaveAttribute('type', 'number')
   expect(screen.getByLabelText('Elevation gain (m)')).toHaveAttribute('step', 'any')
 })
+
+test('lists Select a park followed by parks sorted in fr-CA locale', () => {
+  render(<TrailForm parks={parks} onSubmit={vi.fn().mockResolvedValue(null)} onCancel={vi.fn()} />)
+
+  const select = screen.getByLabelText('Park') as HTMLSelectElement
+  expect(Array.from(select.options).map((o) => [o.value, o.textContent])).toEqual([
+    ['', 'Select a park'],
+    ['bic', 'Bic'],
+    ['etang', 'Étang-des-Caps'],
+    ['forillon', 'Forillon'],
+  ])
+})

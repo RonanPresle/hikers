@@ -101,3 +101,8 @@ test('shows Delete button for hikers-editor', async () => {
   render(<App />)
   expect(await screen.findByRole('button', { name: 'Delete' })).toHaveAttribute('type', 'button')
 })
+test('hides Delete button for hikers-viewer', async () => {
+  mockSession(['hikers-viewer']); render(<App />)
+  expect(await screen.findByRole('cell', { name: 'Mont Royal Loop' })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument()
+})

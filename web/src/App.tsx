@@ -121,7 +121,7 @@ function TrailsView() {
               onSubmit={handleSaveTrail} onCancel={() => setFormMode(null)}
             />
           )}
-          {trails.length === 0 ? <p>No trails yet.</p> : <TrailList trails={trails} onEdit={canEdit ? (trail) => setFormMode({ kind: 'edit', trail }) : undefined} onDelete={() => {}} />}
+          {trails.length === 0 ? <p>No trails yet.</p> : <TrailList trails={trails} onEdit={canEdit ? (trail) => setFormMode({ kind: 'edit', trail }) : undefined} onDelete={canEdit ? () => {} : undefined} />}
         </>
       )}
     </main>

@@ -34,15 +34,15 @@ function TrailForm({ parks, initialTrail, onSubmit, onCancel }: TrailFormProps) 
     setErrors({})
     setSubmitting(true)
     try {
-      await onSubmit({ name: trimmedName, parkId, lengthKm: parsedLength, elevationGainM: parsedElevation })
-    } finally {
-      setSubmitting(false)
-    }
+      const result = await onSubmit({ name: trimmedName, parkId, lengthKm: parsedLength, elevationGainM: parsedElevation })
+      if (result) setErrors(result)
+    } finally { setSubmitting(false) }
   }
 
   return (
     <form noValidate onSubmit={(e) => { void handleSubmit(e) }}>
       <h2>{initialTrail ? 'Edit trail' : 'Add trail'}</h2>
+      {errors.form && <p role="alert">{errors.form}</p>}
       <div>
         <label htmlFor="trail-name">Name</label>
         <input id="trail-name" type="text" value={name} onChange={(e) => setName(e.target.value)} />

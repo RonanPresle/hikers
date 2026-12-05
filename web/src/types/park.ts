@@ -1,4 +1,1 @@
-export type Park = {
-  id: string
-  name: string
-}
+export type Park = { id: string; name: string }

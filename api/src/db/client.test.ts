@@ -1,0 +1,63 @@
+import { expect, test, vi } from 'vitest'
+import {
+  getDefaultClient, getTableName, idSk, normalizeTrailName, PARK_PK, ParkNotFoundError,
+  resolveRepo, TRAIL_PK, TrailConflictError, TrailNotFoundError, UNIQUE_TRAIL_PK, uniqueTrailSk,
+  type DynamoClient,
+} from './client.ts'
+
+test('defines key constants and formats entity sort keys', () => {
+  expect(PARK_PK).toBe('PARK')
+  expect(TRAIL_PK).toBe('TRAIL')
+  expect(UNIQUE_TRAIL_PK).toBe('UNIQUE#TRAIL')
+  expect(idSk('abc-123')).toBe('ID#abc-123')
+})
+
+test('normalizeTrailName trims, collapses spaces, lowercases, and strips accents', () => {
+  expect(normalizeTrailName('  Mont   Saint-Élie\t ')).toBe('mont saint-elie')
+})
+
+test('uniqueTrailSk combines parkId and normalized trail name', () => {
+  expect(uniqueTrailSk('park-1', '  L’Étang   Noir ')).toBe('park-1#l’etang noir')
+})
+
+test('domain error classes extend Error and set their name', () => {
+  for (const [Ctor, name] of [
+    [TrailNotFoundError, 'TrailNotFoundError'],
+    [ParkNotFoundError, 'ParkNotFoundError'],
+    [TrailConflictError, 'TrailConflictError'],
+  ] as const) {
+    const err = new Ctor('boom')
+    expect(err).toBeInstanceOf(Error)
+    expect(err.name).toBe(name)
+    expect(err.message).toBe('boom')
+  }
+})
+
+test('getTableName returns trimmed TABLE_NAME from env', () => {
+  expect(getTableName({ TABLE_NAME: '  hikers-table  ' })).toBe('hikers-table')
+})
+
+test('getTableName throws when TABLE_NAME is missing or blank', () => {
+  expect(() => getTableName({})).toThrow(/TABLE_NAME/)
+  expect(() => getTableName({ TABLE_NAME: '   ' })).toThrow(/TABLE_NAME/)
+})
+
+test('getDefaultClient returns a cached DynamoDBDocumentClient', () => {
+  const first = getDefaultClient()
+  expect(typeof first.send).toBe('function')
+  expect(getDefaultClient()).toBe(first)
+})
+
+test('resolveRepo returns provided client and tableName overrides', () => {
+  const client = { send: async () => ({}) } as unknown as DynamoClient
+  expect(resolveRepo({ client, tableName: 'custom-table' })).toEqual({ client, tableName: 'custom-table' })
+})
+
+test('resolveRepo falls back to default client and TABLE_NAME', () => {
+  vi.stubEnv('TABLE_NAME', 'env-table')
+  try {
+    expect(resolveRepo()).toEqual({ client: getDefaultClient(), tableName: 'env-table' })
+  } finally {
+    vi.unstubAllEnvs()
+  }
+})

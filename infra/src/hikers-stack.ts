@@ -1,6 +1,6 @@
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { CfnOutput, Duration, Stack, Tags, type StackProps } from 'aws-cdk-lib'
+import { CfnOutput, Duration, RemovalPolicy, Stack, Tags, type StackProps } from 'aws-cdk-lib'
 import { HttpApi, HttpMethod, HttpStage } from 'aws-cdk-lib/aws-apigatewayv2'
 import { Architecture, Runtime } from 'aws-cdk-lib/aws-lambda'
 import { LogGroup, RetentionDays } from 'aws-cdk-lib/aws-logs'
@@ -13,6 +13,7 @@ import {
   UserPool,
   UserPoolClientIdentityProvider,
 } from 'aws-cdk-lib/aws-cognito'
+import { AttributeType, BillingMode, Table } from 'aws-cdk-lib/aws-dynamodb'
 import { StringParameter } from 'aws-cdk-lib/aws-ssm'
 import type { Construct } from 'constructs'
 import type { HikersConfig } from './types/config.ts'
@@ -46,6 +47,11 @@ export class HikersStack extends Stack {
       commandHooks: webCommandHooks(props.webAssetPath),
     })
     const getTrailsFunction = this.createFunction('GetTrails', 'get-trails', 'api/src/handlers/get-trails.ts')
+    const getTrailFunction = this.createFunction('GetTrail', 'get-trail', 'api/src/handlers/get-trail.ts')
+    const createTrailFunction = this.createFunction('CreateTrail', 'create-trail', 'api/src/handlers/create-trail.ts')
+    const updateTrailFunction = this.createFunction('UpdateTrail', 'update-trail', 'api/src/handlers/update-trail.ts')
+    const deleteTrailFunction = this.createFunction('DeleteTrail', 'delete-trail', 'api/src/handlers/delete-trail.ts')
+    const getParksFunction = this.createFunction('GetParks', 'get-parks', 'api/src/handlers/get-parks.ts')
     const api = new HttpApi(this, 'Api', {
       apiName: resourceName(props.config, 'api'),
       defaultIntegration: new HttpLambdaIntegration('WebIntegration', webFunction),
@@ -111,6 +117,57 @@ export class HikersStack extends Stack {
       integration: new HttpLambdaIntegration('GetTrailsIntegration', getTrailsFunction),
       authorizer,
     })
+    api.addRoutes({
+      path: '/api/trails',
+      methods: [HttpMethod.POST],
+      integration: new HttpLambdaIntegration('CreateTrailIntegration', createTrailFunction),
+      authorizer,
+    })
+    api.addRoutes({
+      path: '/api/trails/{id}',
+      methods: [HttpMethod.GET],
+      integration: new HttpLambdaIntegration('GetTrailIntegration', getTrailFunction),
+      authorizer,
+    })
+    api.addRoutes({
+      path: '/api/trails/{id}',
+      methods: [HttpMethod.PUT],
+      integration: new HttpLambdaIntegration('UpdateTrailIntegration', updateTrailFunction),
+      authorizer,
+    })
+    api.addRoutes({
+      path: '/api/trails/{id}',
+      methods: [HttpMethod.DELETE],
+      integration: new HttpLambdaIntegration('DeleteTrailIntegration', deleteTrailFunction),
+      authorizer,
+    })
+    api.addRoutes({
+      path: '/api/parks',
+      methods: [HttpMethod.GET],
+      integration: new HttpLambdaIntegration('GetParksIntegration', getParksFunction),
+      authorizer,
+    })
+    const dataTable = new Table(this, 'DataTable', {
+      tableName: resourceName(props.config, 'data'),
+      partitionKey: { name: 'pk', type: AttributeType.STRING },
+      sortKey: { name: 'sk', type: AttributeType.STRING },
+      billingMode: BillingMode.PAY_PER_REQUEST,
+      pointInTimeRecoverySpecification: { pointInTimeRecoveryEnabled: false },
+      removalPolicy:
+        props.config.env === 'rpesandbox' ? RemovalPolicy.DESTROY : RemovalPolicy.RETAIN,
+    })
+    getParksFunction.addEnvironment('TABLE_NAME', dataTable.tableName)
+    dataTable.grantReadData(getParksFunction)
+    getTrailsFunction.addEnvironment('TABLE_NAME', dataTable.tableName)
+    dataTable.grantReadData(getTrailsFunction)
+    getTrailFunction.addEnvironment('TABLE_NAME', dataTable.tableName)
+    dataTable.grantReadData(getTrailFunction)
+    createTrailFunction.addEnvironment('TABLE_NAME', dataTable.tableName)
+    dataTable.grantReadWriteData(createTrailFunction)
+    updateTrailFunction.addEnvironment('TABLE_NAME', dataTable.tableName)
+    dataTable.grantReadWriteData(updateTrailFunction)
+    deleteTrailFunction.addEnvironment('TABLE_NAME', dataTable.tableName)
+    dataTable.grantReadWriteData(deleteTrailFunction)
   }
 
   /** Creates a `<env>-hikers-<purpose>` function with a one-month log group. */

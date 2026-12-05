@@ -11,8 +11,8 @@ import App from './App.tsx'
 import type { Trail } from './types/trail.ts'
 
 const apiTrails: Trail[] = [
-  { name: 'Mont Royal Loop', lengthKm: 5.2, elevationGainM: 180 },
-  { name: 'Lachine Canal Path', lengthKm: 13.5, elevationGainM: null },
+  { id: 'trail-1', name: 'Mont Royal Loop', parkId: 'mont-royal', parkName: 'Parc du Mont-Royal', lengthKm: 5.2, elevationGainM: 180 },
+  { id: 'trail-2', name: 'Lachine Canal Path', parkId: 'canal-lachine', parkName: 'Canal de Lachine', lengthKm: 13.5, elevationGainM: null },
 ]
 
 const fetchMock = vi.fn()
@@ -127,4 +127,69 @@ test('prompts to sign in again without calling fetch when access token is missin
   expect(within(alert).getByRole('button', { name: 'Sign in again' })).toBeInTheDocument()
   expect(screen.queryByRole('table')).not.toBeInTheDocument()
   expect(fetchMock).not.toHaveBeenCalled()
+})
+
+test('shows loading status and hides trail table while fetching trails', async () => {
+  fetchMock.mockReturnValue(new Promise(() => {}))
+  render(<App />)
+
+  const status = await screen.findByText('Loading trails…')
+  expect(status).toHaveAttribute('role', 'status')
+  expect(screen.queryByRole('table')).not.toBeInTheDocument()
+})
+
+test('shows empty catalogue message and hides trail table when api returns no trails', async () => {
+  fetchMock.mockResolvedValue({ ok: true, status: 200, json: () => Promise.resolve([]) })
+  render(<App />)
+
+  expect(await screen.findByText('No trails yet.')).toBeInTheDocument()
+  expect(screen.queryByRole('table')).not.toBeInTheDocument()
+})
+
+test('shows error alert with Retry button and hides trail table on 500 response', async () => {
+  fetchMock.mockResolvedValue({ ok: false, status: 500, json: () => Promise.resolve({}) })
+  render(<App />)
+
+  const alert = await screen.findByRole('alert')
+  expect(alert).toHaveTextContent('Could not load trails. Please try again.')
+  expect(within(alert).getByRole('button', { name: 'Retry' })).toHaveAttribute('type', 'button')
+  expect(screen.queryByRole('table')).not.toBeInTheDocument()
+})
+
+test('shows error alert and hides trail table when fetching trails rejects', async () => {
+  fetchMock.mockRejectedValue(new TypeError('Failed to fetch'))
+  render(<App />)
+
+  const alert = await screen.findByRole('alert')
+  expect(alert).toHaveTextContent('Could not load trails. Please try again.')
+  expect(screen.queryByRole('table')).not.toBeInTheDocument()
+})
+
+test('refetches trails and renders them when clicking Retry after an error', async () => {
+  fetchMock
+    .mockResolvedValueOnce({ ok: false, status: 500, json: () => Promise.resolve({}) })
+    .mockResolvedValueOnce({ ok: true, status: 200, json: () => Promise.resolve(apiTrails) })
+  render(<App />)
+
+  const alert = await screen.findByRole('alert')
+  fireEvent.click(within(alert).getByRole('button', { name: 'Retry' }))
+
+  const table = await screen.findByRole('table')
+  expect(within(table).getByRole('cell', { name: apiTrails[0].name })).toBeInTheDocument()
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  expect(fetchMock).toHaveBeenCalledTimes(2)
+})
+
+test('shows loading status while retry request is in flight', async () => {
+  fetchMock
+    .mockResolvedValueOnce({ ok: false, status: 500, json: () => Promise.resolve({}) })
+    .mockReturnValueOnce(new Promise(() => {}))
+  render(<App />)
+
+  const alert = await screen.findByRole('alert')
+  fireEvent.click(within(alert).getByRole('button', { name: 'Retry' }))
+
+  expect(screen.getByRole('status')).toHaveTextContent('Loading trails…')
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))
 })

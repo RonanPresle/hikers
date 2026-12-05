@@ -451,4 +451,230 @@ describe('HikersStack', () => {
       },
     })
   })
+
+  it('creates a DynamoDB table named <env>-hikers-data', () => {
+    template().hasResourceProperties('AWS::DynamoDB::Table', {
+      TableName: 'dev-hikers-data',
+    })
+  })
+
+  it('uses pk and sk string keys on the DynamoDB table', () => {
+    template().hasResourceProperties('AWS::DynamoDB::Table', {
+      KeySchema: [
+        { AttributeName: 'pk', KeyType: 'HASH' },
+        { AttributeName: 'sk', KeyType: 'RANGE' },
+      ],
+      AttributeDefinitions: [
+        { AttributeName: 'pk', AttributeType: 'S' },
+        { AttributeName: 'sk', AttributeType: 'S' },
+      ],
+    })
+  })
+
+  it('uses on-demand billing for the DynamoDB table', () => {
+    template().hasResourceProperties('AWS::DynamoDB::Table', {
+      BillingMode: 'PAY_PER_REQUEST',
+    })
+  })
+
+  it('disables point-in-time recovery on the DynamoDB table', () => {
+    template().hasResourceProperties('AWS::DynamoDB::Table', {
+      PointInTimeRecoverySpecification: { PointInTimeRecoveryEnabled: false },
+    })
+  })
+
+  it('destroys the DynamoDB table on stack deletion in rpesandbox', () => {
+    template({ env: 'rpesandbox' }).hasResource('AWS::DynamoDB::Table', {
+      DeletionPolicy: 'Delete',
+    })
+  })
+
+  it('retains the DynamoDB table on stack deletion in dev', () => {
+    template({ env: 'dev' }).hasResource('AWS::DynamoDB::Table', {
+      DeletionPolicy: 'Retain',
+    })
+  })
+
+  it('creates a get-parks function named <env>-hikers-get-parks', () => {
+    template().hasResourceProperties('AWS::Lambda::Function', {
+      FunctionName: 'dev-hikers-get-parks',
+    })
+  })
+
+  it('passes TABLE_NAME referencing the data table to the get-parks function', () => {
+    const t = template()
+    const [tableId] = Object.keys(t.findResources('AWS::DynamoDB::Table'))
+    t.hasResourceProperties('AWS::Lambda::Function', {
+      FunctionName: 'dev-hikers-get-parks',
+      Environment: { Variables: { TABLE_NAME: { Ref: tableId } } },
+    })
+  })
+
+  it('wires GET /api/parks to the get-parks integration with the JWT authorizer', () => {
+    const t = template()
+    const [authorizerId] = Object.keys(t.findResources('AWS::ApiGatewayV2::Authorizer'))
+    t.hasResourceProperties('AWS::ApiGatewayV2::Route', {
+      RouteKey: 'GET /api/parks',
+      AuthorizationType: 'JWT',
+      AuthorizerId: { Ref: authorizerId },
+      Target: {
+        'Fn::Join': ['', ['integrations/', { Ref: integrationId(t, 'dev-hikers-get-parks') }]],
+      },
+    })
+  })
+
+  function expectTableAccess(fnName: string, required: string[], forbidden: string[] = []): void {
+    const t = template()
+    const [tableId] = Object.keys(t.findResources('AWS::DynamoDB::Table'))
+    const fn = t.toJSON().Resources[functionId(t, fnName)]
+    const roleId = fn.Properties.Role['Fn::GetAtt'][0]
+    const policies = Object.values(
+      t.findResources('AWS::IAM::Policy', { Properties: { Roles: [{ Ref: roleId }] } }),
+    )
+    const statements = policies.flatMap((p) => p.Properties.PolicyDocument.Statement)
+    const actions = statements.flatMap((s) => (Array.isArray(s.Action) ? s.Action : [s.Action]))
+    const resources = statements.flatMap((s) =>
+      Array.isArray(s.Resource) ? s.Resource : [s.Resource],
+    )
+    expect(actions).toEqual(expect.arrayContaining(required))
+    for (const action of forbidden) expect(actions).not.toContain(action)
+    expect(resources).toContainEqual({ 'Fn::GetAtt': [tableId, 'Arn'] })
+  }
+
+  const expectReadOnlyTableAccess = (fnName: string) =>
+    expectTableAccess(fnName, ['dynamodb:Query', 'dynamodb:GetItem'], ['dynamodb:PutItem', 'dynamodb:DeleteItem'])
+
+  it('grants get-parks read-only DynamoDB permissions on the data table', () => expectReadOnlyTableAccess('dev-hikers-get-parks'))
+
+  it('passes TABLE_NAME referencing the data table to the get-trails function', () => {
+    const t = template()
+    const [tableId] = Object.keys(t.findResources('AWS::DynamoDB::Table'))
+    t.hasResourceProperties('AWS::Lambda::Function', {
+      FunctionName: 'dev-hikers-get-trails',
+      Environment: { Variables: { TABLE_NAME: { Ref: tableId } } },
+    })
+  })
+
+  it('grants get-trails read-only DynamoDB permissions on the data table', () => expectReadOnlyTableAccess('dev-hikers-get-trails'))
+
+  it('creates a get-trail function named <env>-hikers-get-trail', () => {
+    template().hasResourceProperties('AWS::Lambda::Function', {
+      FunctionName: 'dev-hikers-get-trail',
+    })
+  })
+
+  it('passes TABLE_NAME referencing the data table to the get-trail function', () => {
+    const t = template()
+    const [tableId] = Object.keys(t.findResources('AWS::DynamoDB::Table'))
+    t.hasResourceProperties('AWS::Lambda::Function', {
+      FunctionName: 'dev-hikers-get-trail',
+      Environment: { Variables: { TABLE_NAME: { Ref: tableId } } },
+    })
+  })
+
+  it('wires GET /api/trails/{id} to the get-trail integration with the JWT authorizer', () => {
+    const t = template()
+    const [authorizerId] = Object.keys(t.findResources('AWS::ApiGatewayV2::Authorizer'))
+    t.hasResourceProperties('AWS::ApiGatewayV2::Route', {
+      RouteKey: 'GET /api/trails/{id}',
+      AuthorizationType: 'JWT',
+      AuthorizerId: { Ref: authorizerId },
+      Target: {
+        'Fn::Join': ['', ['integrations/', { Ref: integrationId(t, 'dev-hikers-get-trail') }]],
+      },
+    })
+  })
+
+  it('grants get-trail read-only DynamoDB permissions on the data table', () => expectReadOnlyTableAccess('dev-hikers-get-trail'))
+
+  it('creates a create-trail function named <env>-hikers-create-trail', () => {
+    template().hasResourceProperties('AWS::Lambda::Function', {
+      FunctionName: 'dev-hikers-create-trail',
+    })
+  })
+
+  it('passes TABLE_NAME referencing the data table to the create-trail function', () => {
+    const t = template()
+    const [tableId] = Object.keys(t.findResources('AWS::DynamoDB::Table'))
+    t.hasResourceProperties('AWS::Lambda::Function', {
+      FunctionName: 'dev-hikers-create-trail',
+      Environment: { Variables: { TABLE_NAME: { Ref: tableId } } },
+    })
+  })
+
+  it('wires POST /api/trails to the create-trail integration with the JWT authorizer', () => {
+    const t = template()
+    const [authorizerId] = Object.keys(t.findResources('AWS::ApiGatewayV2::Authorizer'))
+    t.hasResourceProperties('AWS::ApiGatewayV2::Route', {
+      RouteKey: 'POST /api/trails',
+      AuthorizationType: 'JWT',
+      AuthorizerId: { Ref: authorizerId },
+      Target: {
+        'Fn::Join': ['', ['integrations/', { Ref: integrationId(t, 'dev-hikers-create-trail') }]],
+      },
+    })
+  })
+
+  it('grants create-trail read-write DynamoDB permissions on the data table', () =>
+    expectTableAccess('dev-hikers-create-trail', [
+      'dynamodb:PutItem', 'dynamodb:UpdateItem', 'dynamodb:DeleteItem', 'dynamodb:GetItem', 'dynamodb:Query',
+    ]))
+
+  it('creates an update-trail function named <env>-hikers-update-trail', () => {
+    template().hasResourceProperties('AWS::Lambda::Function', { FunctionName: 'dev-hikers-update-trail' })
+  })
+
+  it('passes TABLE_NAME referencing the data table to the update-trail function', () => {
+    const t = template()
+    const [tableId] = Object.keys(t.findResources('AWS::DynamoDB::Table'))
+    t.hasResourceProperties('AWS::Lambda::Function', {
+      FunctionName: 'dev-hikers-update-trail',
+      Environment: { Variables: { TABLE_NAME: { Ref: tableId } } },
+    })
+  })
+
+  it('wires PUT /api/trails/{id} to the update-trail integration with the JWT authorizer', () => {
+    const t = template()
+    const [authorizerId] = Object.keys(t.findResources('AWS::ApiGatewayV2::Authorizer'))
+    t.hasResourceProperties('AWS::ApiGatewayV2::Route', {
+      RouteKey: 'PUT /api/trails/{id}',
+      AuthorizationType: 'JWT',
+      AuthorizerId: { Ref: authorizerId },
+      Target: { 'Fn::Join': ['', ['integrations/', { Ref: integrationId(t, 'dev-hikers-update-trail') }]] },
+    })
+  })
+
+  it('grants update-trail read-write DynamoDB permissions on the data table', () =>
+    expectTableAccess('dev-hikers-update-trail', [
+      'dynamodb:PutItem', 'dynamodb:UpdateItem', 'dynamodb:DeleteItem', 'dynamodb:GetItem', 'dynamodb:Query',
+    ]))
+
+  it('creates a delete-trail function named <env>-hikers-delete-trail', () => {
+    template().hasResourceProperties('AWS::Lambda::Function', { FunctionName: 'dev-hikers-delete-trail' })
+  })
+
+  it('passes TABLE_NAME referencing the data table to the delete-trail function', () => {
+    const t = template()
+    const [tableId] = Object.keys(t.findResources('AWS::DynamoDB::Table'))
+    t.hasResourceProperties('AWS::Lambda::Function', {
+      FunctionName: 'dev-hikers-delete-trail',
+      Environment: { Variables: { TABLE_NAME: { Ref: tableId } } },
+    })
+  })
+
+  it('wires DELETE /api/trails/{id} to the delete-trail integration with the JWT authorizer', () => {
+    const t = template()
+    const [authorizerId] = Object.keys(t.findResources('AWS::ApiGatewayV2::Authorizer'))
+    t.hasResourceProperties('AWS::ApiGatewayV2::Route', {
+      RouteKey: 'DELETE /api/trails/{id}',
+      AuthorizationType: 'JWT',
+      AuthorizerId: { Ref: authorizerId },
+      Target: { 'Fn::Join': ['', ['integrations/', { Ref: integrationId(t, 'dev-hikers-delete-trail') }]] },
+    })
+  })
+
+  it('grants delete-trail read-write DynamoDB permissions on the data table', () =>
+    expectTableAccess('dev-hikers-delete-trail', [
+      'dynamodb:PutItem', 'dynamodb:UpdateItem', 'dynamodb:DeleteItem', 'dynamodb:GetItem', 'dynamodb:Query',
+    ]))
 })

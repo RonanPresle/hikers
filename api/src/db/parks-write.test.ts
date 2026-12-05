@@ -61,3 +61,9 @@ test('createPark rethrows unexpected transaction errors', async () => {
   const { client } = mockClient(boom)
   await expect(createPark({ name: 'Mont-Élan' }, { client, tableName: 't' })).rejects.toBe(boom)
 })
+
+test('createPark rethrows TransactionCanceledException when lock Put did not fail', async () => {
+  const err = txCanceled(['ConditionalCheckFailed', 'None'])
+  const { client } = mockClient(err)
+  await expect(createPark({ name: 'Mont-Élan' }, { client, tableName: 't' })).rejects.toBe(err)
+})

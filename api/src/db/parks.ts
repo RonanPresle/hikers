@@ -34,6 +34,13 @@ export const getPark = async (id: string, options?: RepoOptions): Promise<Park |
   return res.Item ? toPark(res.Item as ParkItem) : null
 }
 
+type TransactionCanceledLike = Error & { CancellationReasons?: Array<{ Code?: string }> }
+
+const cancellationReasons = (err: unknown): Array<{ Code?: string }> | null =>
+  err instanceof Error && err.name === 'TransactionCanceledException'
+    ? ((err as TransactionCanceledLike).CancellationReasons ?? [])
+    : null
+
 export const createPark = async (input: ParkInput, options?: RepoOptions): Promise<Park> => {
   const { client, tableName } = resolveRepo(options)
   const id = randomUUID()
@@ -61,7 +68,7 @@ export const createPark = async (input: ParkInput, options?: RepoOptions): Promi
       }),
     )
   } catch (err) {
-    if (err instanceof Error && err.name === 'TransactionCanceledException') {
+    if (cancellationReasons(err)?.[1]?.Code === 'ConditionalCheckFailed') {
       throw new ParkConflictError(`Park ${name} already exists`)
     }
     throw err

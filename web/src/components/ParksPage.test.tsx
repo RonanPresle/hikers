@@ -12,6 +12,9 @@ const fetchMock = vi.fn()
 const jsonRes = (status: number, body: unknown) => ({ ok: status >= 200 && status < 300, status, json: () => Promise.resolve(body) })
 const mockSession = (token: string | null = 'test-token') =>
   authMocks.fetchAuthSession.mockResolvedValue({ tokens: token ? { accessToken: { toString: () => token } } : undefined })
+const mockApi = (save?: [number, unknown] | Error) =>
+  fetchMock.mockImplementation((_u: string, init?: RequestInit) =>
+    init?.method && save ? (save instanceof Error ? Promise.reject(save) : Promise.resolve(jsonRes(...save))) : Promise.resolve(jsonRes(200, apiParks)))
 
 beforeEach(() => {
   authMocks.signInWithRedirect.mockResolvedValue(undefined); authMocks.signOut.mockResolvedValue(undefined)
@@ -75,4 +78,13 @@ test('opens create form on Add park and closes on Cancel', async () => {
   expect(screen.getByRole('heading', { name: 'Add park' })).toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
   expect(screen.queryByRole('heading', { name: 'Add park' })).not.toBeInTheDocument()
+})
+test('creates a park via POST /api/parks and appends it', async () => {
+  mockApi([201, { id: 'forillon', name: 'Forillon' }]); render(<ParksPage />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Add park' }))
+  fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Forillon' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+  expect(await screen.findByRole('cell', { name: 'Forillon' })).toBeInTheDocument()
+  expect(screen.queryByRole('heading', { name: 'Add park' })).not.toBeInTheDocument()
+  expect(fetchMock).toHaveBeenCalledWith('/api/parks', { method: 'POST', headers: { Authorization: 'Bearer test-token', 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'Forillon' }) })
 })

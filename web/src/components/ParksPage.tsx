@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { fetchAuthSession, signInWithRedirect, signOut } from 'aws-amplify/auth'
-import type { Park } from '../types/park.ts'
-import ParkForm from './ParkForm.tsx'
+import type { Park, ParkInput } from '../types/park.ts'
+import ParkForm, { type ParkFormErrors } from './ParkForm.tsx'
 import ParkList from './ParkList.tsx'
 
 type ParksStatus = 'loading' | 'ok' | 'unauthorized' | 'forbidden' | 'error'
@@ -36,6 +36,18 @@ function ParksPage() {
     return () => { cancelled = true }
   }, [attempt])
 
+  const handleSavePark = async (input: ParkInput): Promise<ParkFormErrors | null> => {
+    if (!formMode) return null
+    const accessToken = (await fetchAuthSession()).tokens?.accessToken?.toString()
+    if (!accessToken) { setStatus('unauthorized'); setFormMode(null); return null }
+    const response = await fetch('/api/parks', {
+      method: 'POST', headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' }, body: JSON.stringify(input),
+    })
+    const saved = (await response.json()) as Park
+    setParks((current) => [...current, saved])
+    setFormMode(null); return null
+  }
+
   return (
     <main>
       <h1>Parks</h1>
@@ -59,7 +71,7 @@ function ParksPage() {
       ) : (
         <>
           {!formMode && <button type="button" onClick={() => setFormMode({ kind: 'create' })}>Add park</button>}
-          {formMode && <ParkForm key="create" onSubmit={async () => null} onCancel={() => setFormMode(null)} />}
+          {formMode && <ParkForm key="create" onSubmit={handleSavePark} onCancel={() => setFormMode(null)} />}
           {parks.length === 0 ? <p>No parks yet.</p> : <ParkList parks={parks} />}
         </>
       )}

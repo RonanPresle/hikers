@@ -18,12 +18,22 @@ function TrailForm({ parks, initialTrail, onSubmit, onCancel }: TrailFormProps) 
   const [elevationGainM, setElevationGainM] = useState(
     initialTrail?.elevationGainM != null ? String(initialTrail.elevationGainM) : '',
   )
+  const [errors, setErrors] = useState<TrailFormErrors>({})
   const sortedParks = [...parks].sort((a, b) => a.name.localeCompare(b.name, 'fr-CA'))
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
+    const trimmedName = name.trim()
+    const fields: Record<string, string> = {}
+    if (!trimmedName) fields.name = 'Name is required.'
+    if (!parkId) fields.parkId = 'Park is required.'
+    if (Object.keys(fields).length > 0) {
+      setErrors({ fields })
+      return
+    }
+    setErrors({})
     await onSubmit({
-      name: name.trim(),
+      name: trimmedName,
       parkId,
       lengthKm: Number(lengthKm),
       elevationGainM: elevationGainM.trim() === '' ? null : Number(elevationGainM),
@@ -36,6 +46,7 @@ function TrailForm({ parks, initialTrail, onSubmit, onCancel }: TrailFormProps) 
       <div>
         <label htmlFor="trail-name">Name</label>
         <input id="trail-name" type="text" value={name} onChange={(e) => setName(e.target.value)} />
+        {errors.fields?.name && <p>{errors.fields.name}</p>}
       </div>
       <div>
         <label htmlFor="trail-park">Park</label>
@@ -45,6 +56,7 @@ function TrailForm({ parks, initialTrail, onSubmit, onCancel }: TrailFormProps) 
             <option key={park.id} value={park.id}>{park.name}</option>
           ))}
         </select>
+        {errors.fields?.parkId && <p>{errors.fields.parkId}</p>}
       </div>
       <div>
         <label htmlFor="trail-length">Length (km)</label>

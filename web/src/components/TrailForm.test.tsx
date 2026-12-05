@@ -63,3 +63,12 @@ test('submits trimmed input with null elevation gain when optional field is blan
     name: 'La Roche', parkId: 'bic', lengthKm: 5.4, elevationGainM: null,
   }))
 })
+test('shows inline errors for blank name and missing park without calling onSubmit', () => {
+  const { onSubmit } = renderForm()
+  fireEvent.change(screen.getByLabelText('Name'), { target: { value: '   ' } })
+  fireEvent.change(screen.getByLabelText('Length (km)'), { target: { value: '5' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+  expect(screen.getByText(/name is required/i)).toBeInTheDocument()
+  expect(screen.getByText(/park is required/i)).toBeInTheDocument()
+  expect(onSubmit).not.toHaveBeenCalled()
+})

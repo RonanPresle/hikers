@@ -59,6 +59,7 @@ function TrailsView() {
     void signOut().catch(() => {})
   }
   const handleRetry = () => {
+    setStatus('loading')
     setAttempt((count) => count + 1)
   }
 

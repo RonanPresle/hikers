@@ -179,3 +179,17 @@ test('refetches trails and renders them when clicking Retry after an error', asy
   expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   expect(fetchMock).toHaveBeenCalledTimes(2)
 })
+
+test('shows loading status while retry request is in flight', async () => {
+  fetchMock
+    .mockResolvedValueOnce({ ok: false, status: 500, json: () => Promise.resolve({}) })
+    .mockReturnValueOnce(new Promise(() => {}))
+  render(<App />)
+
+  const alert = await screen.findByRole('alert')
+  fireEvent.click(within(alert).getByRole('button', { name: 'Retry' }))
+
+  expect(screen.getByRole('status')).toHaveTextContent('Loading trails…')
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))
+})

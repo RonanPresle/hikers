@@ -57,3 +57,13 @@ test('hides Add trail and Edit buttons and skips /api/parks for hikers-viewer', 
   expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
   expect(fetchMock).not.toHaveBeenCalledWith('/api/parks', expect.anything())
 })
+
+test('shows Add trail button on empty catalogue for hikers-editor', async () => {
+  fetchMock.mockImplementation((url: string) =>
+    Promise.resolve(url === '/api/parks' ? jsonRes(200, apiParks) : jsonRes(200, [])),
+  )
+  render(<App />)
+
+  expect(await screen.findByText('No trails yet.')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Add trail' })).toBeInTheDocument()
+})

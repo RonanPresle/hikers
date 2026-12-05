@@ -89,12 +89,14 @@ function TrailsView() {
         </div>
       ) : status === 'loading' ? (
         <p role="status">Loading trails…</p>
-      ) : trails.length === 0 ? (
-        <p>No trails yet.</p>
       ) : (
         <>
           {canEdit && <button type="button">Add trail</button>}
-          <TrailList trails={trails} onEdit={canEdit ? () => {} : undefined} />
+          {trails.length === 0 ? (
+            <p>No trails yet.</p>
+          ) : (
+            <TrailList trails={trails} onEdit={canEdit ? () => {} : undefined} />
+          )}
         </>
       )}
     </main>

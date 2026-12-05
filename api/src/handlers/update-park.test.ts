@@ -18,9 +18,18 @@ const expectedJson = (statusCode: number, body: unknown) => ({
   statusCode, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
 })
 
+const expectRejected = async (event: APIGatewayProxyEventV2WithJWTAuthorizer, status: number, error: string) => {
+  const updatePark = vi.fn()
+  expect(await createHandler({ updatePark })(event)).toEqual(expectedJson(status, { error }))
+  expect(updatePark).not.toHaveBeenCalled()
+}
+
 test('returns 200 and updated park for a hikers-editor caller', async () => {
   const updatePark = vi.fn().mockResolvedValue(updatedPark)
   const response = await createHandler({ updatePark })(eventWith([HIKERS_EDITOR_GROUP], 'p1', validBody))
   expect(response).toEqual(expectedJson(200, updatedPark))
   expect(updatePark).toHaveBeenCalledWith('p1', validInput)
 })
+
+test('returns 403 when cognito:groups claim is missing', () =>
+  expectRejected(eventWith(undefined, 'p1', validBody), 403, 'Forbidden'))

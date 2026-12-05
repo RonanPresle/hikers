@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { GetCommand, QueryCommand, TransactWriteCommand } from '@aws-sdk/lib-dynamodb'
 import type { Park } from '../types/park.ts'
 import type { ParkInput } from '../validation/park.ts'
-import { idSk, PARK_PK, resolveRepo, UNIQUE_PARK_PK, uniqueParkSk, type RepoOptions } from './client.ts'
+import { idSk, PARK_PK, ParkConflictError, resolveRepo, UNIQUE_PARK_PK, uniqueParkSk, type RepoOptions } from './client.ts'
 
 type ParkItem = { id: string; name: string }
 const toPark = (item: ParkItem): Park => ({ id: item.id, name: item.name })
@@ -39,25 +39,31 @@ export const createPark = async (input: ParkInput, options?: RepoOptions): Promi
   const id = randomUUID()
   const now = new Date().toISOString()
   const { name } = input
-  await client.send(
-    new TransactWriteCommand({
-      TransactItems: [
-        {
-          Put: {
-            TableName: tableName,
-            Item: { pk: PARK_PK, sk: idSk(id), entityType: 'PARK', id, name, createdAt: now, updatedAt: now },
-            ConditionExpression: 'attribute_not_exists(pk)',
+  try {
+    await client.send(
+      new TransactWriteCommand({
+        TransactItems: [
+          {
+            Put: {
+              TableName: tableName,
+              Item: { pk: PARK_PK, sk: idSk(id), entityType: 'PARK', id, name, createdAt: now, updatedAt: now },
+              ConditionExpression: 'attribute_not_exists(pk)',
+            },
           },
-        },
-        {
-          Put: {
-            TableName: tableName,
-            Item: { pk: UNIQUE_PARK_PK, sk: uniqueParkSk(name), entityType: 'UNIQUE_PARK', parkId: id },
-            ConditionExpression: 'attribute_not_exists(pk)',
+          {
+            Put: {
+              TableName: tableName,
+              Item: { pk: UNIQUE_PARK_PK, sk: uniqueParkSk(name), entityType: 'UNIQUE_PARK', parkId: id },
+              ConditionExpression: 'attribute_not_exists(pk)',
+            },
           },
-        },
-      ],
-    }),
-  )
+        ],
+      }),
+    )
+  } catch (err) {
+    if (err instanceof Error && err.name === 'TransactionCanceledException') {
+      throw new ParkConflictError(`Park ${name} already exists`)
+    }
+  }
   return toPark({ id, name })
 }

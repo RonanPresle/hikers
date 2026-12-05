@@ -1,6 +1,6 @@
 import { TransactWriteCommand } from '@aws-sdk/lib-dynamodb'
 import { expect, test, vi } from 'vitest'
-import type { DynamoClient } from './client.ts'
+import { ParkConflictError, type DynamoClient } from './client.ts'
 import { createPark } from './parks.ts'
 
 const mockClient = (...responses: unknown[]) => {
@@ -11,6 +11,9 @@ const mockClient = (...responses: unknown[]) => {
   }
   return { send, client: { send } as unknown as DynamoClient }
 }
+
+const txCanceled = (codes: string[]) =>
+  Object.assign(new Error('Transaction cancelled'), { name: 'TransactionCanceledException', CancellationReasons: codes.map((Code) => ({ Code })) })
 
 test('createPark writes park and uniqueness lock in one transaction', async () => {
   const { send, client } = mockClient({})
@@ -46,4 +49,9 @@ test('createPark writes park and uniqueness lock in one transaction', async () =
     },
   ])
   expect(items[0].Put.Item.createdAt).toBe(items[0].Put.Item.updatedAt)
+})
+
+test('createPark maps lock Put condition failure to ParkConflictError', async () => {
+  const { client } = mockClient(txCanceled(['None', 'ConditionalCheckFailed']))
+  await expect(createPark({ name: 'Mont-Élan' }, { client, tableName: 't' })).rejects.toThrow(ParkConflictError)
 })

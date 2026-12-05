@@ -71,7 +71,9 @@ function ParksPage() {
       const accessToken = (await fetchAuthSession()).tokens?.accessToken?.toString()
       if (!accessToken) { setStatus('unauthorized'); setPendingDelete(null); setFormMode(null); return }
       const response = await fetch(`/api/parks/${encodeURIComponent(park.id)}`, { method: 'DELETE', headers: { Authorization: `Bearer ${accessToken}` } })
-      if (response.status === 401) { setStatus('unauthorized'); setPendingDelete(null); setFormMode(null); return }
+      if (response.status === 401 || response.status === 403) {
+        setStatus(response.status === 401 ? 'unauthorized' : 'forbidden'); setPendingDelete(null); setFormMode(null); return
+      }
       if (response.status === 409) {
         const data = (await response.json().catch(() => ({}))) as { error?: string }
         setPendingDelete(null); setDeleteError(data.error ?? 'Cannot delete a park that still has trails'); return

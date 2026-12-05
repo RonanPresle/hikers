@@ -190,3 +190,8 @@ test('transitions to session-expired alert on 401 when deleting', async () => {
   expect(await screen.findByRole('alert')).toHaveTextContent('Your session has expired. Please sign in again.')
   expect(screen.queryByRole('dialog', { name: 'Confirm deletion' })).not.toBeInTheDocument()
 })
+test('transitions to forbidden alert on 403 when deleting', async () => {
+  await confirmDelete([403, {}])
+  expect(await screen.findByRole('alert')).toHaveTextContent('You do not have access to Hikers')
+  expect(screen.queryByRole('dialog', { name: 'Confirm deletion' })).not.toBeInTheDocument()
+})

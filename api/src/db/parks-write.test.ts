@@ -165,3 +165,9 @@ test('deletePark checks trails and deletes park and lock in a transaction', asyn
     { Delete: { TableName: 't', Key: { pk: 'UNIQUE#PARK', sk: 'mont-elan' }, ConditionExpression: 'attribute_not_exists(pk) OR parkId = :id', ExpressionAttributeValues: { ':id': 'p1' } } },
   ])
 })
+
+test('deletePark throws ParkNotFoundError without querying or writing when park is missing', async () => {
+  const { send, client } = mockClient({})
+  await expect(deletePark('missing', { client, tableName: 't' })).rejects.toThrow(ParkNotFoundError)
+  expect(send).toHaveBeenCalledTimes(1)
+})

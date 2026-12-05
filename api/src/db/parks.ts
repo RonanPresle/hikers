@@ -126,6 +126,7 @@ export const updatePark = async (id: string, input: ParkInput, options?: RepoOpt
 export const deletePark = async (id: string, options?: RepoOptions): Promise<void> => {
   const { client, tableName } = resolveRepo(options)
   const res = await client.send(new GetCommand({ TableName: tableName, Key: { pk: PARK_PK, sk: idSk(id) } }))
+  if (!res.Item) throw new ParkNotFoundError(`Park ${id} not found`)
   const existing = res.Item as ParkItem
   await client.send(
     new QueryCommand({

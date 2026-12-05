@@ -123,3 +123,7 @@ test('transitions to forbidden alert on 403 when saving', async () => {
   expect(await screen.findByRole('alert')).toHaveTextContent('You do not have access to Hikers')
   expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
 })
+test('shows generic error alert on 500 when saving', async () => {
+  await submitEdit([500, {}])
+  expect(await screen.findByRole('alert')).toHaveTextContent('Could not save park. Please try again.')
+})

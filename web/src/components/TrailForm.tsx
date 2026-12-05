@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import type { Park } from '../types/park.ts'
 import type { Trail, TrailInput } from '../types/trail.ts'
 
@@ -10,19 +11,25 @@ type TrailFormProps = {
   onCancel: () => void
 }
 
-function TrailForm({ parks }: TrailFormProps) {
+function TrailForm({ parks, initialTrail }: TrailFormProps) {
+  const [name, setName] = useState(initialTrail?.name ?? '')
+  const [parkId, setParkId] = useState(initialTrail?.parkId ?? '')
+  const [lengthKm, setLengthKm] = useState(initialTrail ? String(initialTrail.lengthKm) : '')
+  const [elevationGainM, setElevationGainM] = useState(
+    initialTrail?.elevationGainM != null ? String(initialTrail.elevationGainM) : '',
+  )
   const sortedParks = [...parks].sort((a, b) => a.name.localeCompare(b.name, 'fr-CA'))
 
   return (
     <form noValidate>
-      <h2>Add trail</h2>
+      <h2>{initialTrail ? 'Edit trail' : 'Add trail'}</h2>
       <div>
         <label htmlFor="trail-name">Name</label>
-        <input id="trail-name" type="text" />
+        <input id="trail-name" type="text" value={name} onChange={(e) => setName(e.target.value)} />
       </div>
       <div>
         <label htmlFor="trail-park">Park</label>
-        <select id="trail-park">
+        <select id="trail-park" value={parkId} onChange={(e) => setParkId(e.target.value)}>
           <option value="">Select a park</option>
           {sortedParks.map((park) => (
             <option key={park.id} value={park.id}>{park.name}</option>
@@ -31,11 +38,11 @@ function TrailForm({ parks }: TrailFormProps) {
       </div>
       <div>
         <label htmlFor="trail-length">Length (km)</label>
-        <input id="trail-length" type="number" step="any" />
+        <input id="trail-length" type="number" step="any" value={lengthKm} onChange={(e) => setLengthKm(e.target.value)} />
       </div>
       <div>
         <label htmlFor="trail-elevation">Elevation gain (m)</label>
-        <input id="trail-elevation" type="number" step="any" />
+        <input id="trail-elevation" type="number" step="any" value={elevationGainM} onChange={(e) => setElevationGainM(e.target.value)} />
       </div>
     </form>
   )

@@ -148,6 +148,12 @@ export class HikersStack extends Stack {
       integration: new HttpLambdaIntegration('GetParksIntegration', getParksFunction),
       authorizer,
     })
+    api.addRoutes({
+      path: '/api/parks',
+      methods: [HttpMethod.POST],
+      integration: new HttpLambdaIntegration('CreateParkIntegration', createParkFunction),
+      authorizer,
+    })
     const dataTable = new Table(this, 'DataTable', {
       tableName: resourceName(props.config, 'data'),
       partitionKey: { name: 'pk', type: AttributeType.STRING },

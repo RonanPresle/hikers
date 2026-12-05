@@ -140,3 +140,9 @@ test('updatePark maps new lock Put condition failure to ParkConflictError', asyn
   const { client } = mockClient({ Item: parkItem }, txCanceled(['None', 'None', 'ConditionalCheckFailed']))
   await expect(updatePark('p1', { name: 'Mont-Orignal' }, { client, tableName: 't' })).rejects.toThrow(ParkConflictError)
 })
+
+test('updatePark rethrows unexpected transaction errors', async () => {
+  const boom = new Error('Dynamo unavailable')
+  const { client } = mockClient({ Item: parkItem }, boom)
+  await expect(updatePark('p1', { name: 'Mont-Élan' }, { client, tableName: 't' })).rejects.toBe(boom)
+})

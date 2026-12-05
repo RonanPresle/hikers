@@ -648,4 +648,8 @@ describe('HikersStack', () => {
     expectTableAccess('dev-hikers-update-trail', [
       'dynamodb:PutItem', 'dynamodb:UpdateItem', 'dynamodb:DeleteItem', 'dynamodb:GetItem', 'dynamodb:Query',
     ]))
+
+  it('creates a delete-trail function named <env>-hikers-delete-trail', () => {
+    template().hasResourceProperties('AWS::Lambda::Function', { FunctionName: 'dev-hikers-delete-trail' })
+  })
 })

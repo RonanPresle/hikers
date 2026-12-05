@@ -50,6 +50,7 @@ export class HikersStack extends Stack {
     const getTrailFunction = this.createFunction('GetTrail', 'get-trail', 'api/src/handlers/get-trail.ts')
     const createTrailFunction = this.createFunction('CreateTrail', 'create-trail', 'api/src/handlers/create-trail.ts')
     const updateTrailFunction = this.createFunction('UpdateTrail', 'update-trail', 'api/src/handlers/update-trail.ts')
+    this.createFunction('DeleteTrail', 'delete-trail', 'api/src/handlers/delete-trail.ts')
     const getParksFunction = this.createFunction('GetParks', 'get-parks', 'api/src/handlers/get-parks.ts')
     const api = new HttpApi(this, 'Api', {
       apiName: resourceName(props.config, 'api'),

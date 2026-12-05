@@ -21,13 +21,15 @@ function ParkForm({ initialPark, onSubmit, onCancel }: ParkFormProps) {
     setErrors({})
     setSubmitting(true)
     try {
-      await onSubmit({ name: trimmedName })
+      const result = await onSubmit({ name: trimmedName })
+      if (result) setErrors(result)
     } finally { setSubmitting(false) }
   }
 
   return (
     <form noValidate onSubmit={(e) => { void handleSubmit(e) }}>
       <h2>{initialPark ? 'Edit park' : 'Add park'}</h2>
+      {errors.form && <p role="alert">{errors.form}</p>}
       <div>
         <label htmlFor="park-name">Name</label>
         <input id="park-name" type="text" value={name} onChange={(e) => setName(e.target.value)} />

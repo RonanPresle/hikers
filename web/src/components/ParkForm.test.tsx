@@ -50,3 +50,9 @@ test('disables Save button while onSubmit is pending', async () => {
   resolveSubmit(null)
   await waitFor(() => expect(save).toBeEnabled())
 })
+test('displays form alert and inline field errors returned by onSubmit', async () => {
+  renderForm({ initialPark: existingPark, onSubmit: async () => ({ form: 'Park already exists', fields: { name: 'Duplicate name' } }) })
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('Park already exists')
+  expect(screen.getByText('Duplicate name')).toBeInTheDocument()
+})

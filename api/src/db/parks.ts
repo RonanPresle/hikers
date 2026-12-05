@@ -1,6 +1,8 @@
-import { GetCommand, QueryCommand } from '@aws-sdk/lib-dynamodb'
+import { randomUUID } from 'node:crypto'
+import { GetCommand, QueryCommand, TransactWriteCommand } from '@aws-sdk/lib-dynamodb'
 import type { Park } from '../types/park.ts'
-import { idSk, PARK_PK, resolveRepo, type RepoOptions } from './client.ts'
+import type { ParkInput } from '../validation/park.ts'
+import { idSk, PARK_PK, resolveRepo, UNIQUE_PARK_PK, uniqueParkSk, type RepoOptions } from './client.ts'
 
 type ParkItem = { id: string; name: string }
 const toPark = (item: ParkItem): Park => ({ id: item.id, name: item.name })
@@ -30,4 +32,32 @@ export const getPark = async (id: string, options?: RepoOptions): Promise<Park |
     new GetCommand({ TableName: tableName, Key: { pk: PARK_PK, sk: idSk(id) } }),
   )
   return res.Item ? toPark(res.Item as ParkItem) : null
+}
+
+export const createPark = async (input: ParkInput, options?: RepoOptions): Promise<Park> => {
+  const { client, tableName } = resolveRepo(options)
+  const id = randomUUID()
+  const now = new Date().toISOString()
+  const { name } = input
+  await client.send(
+    new TransactWriteCommand({
+      TransactItems: [
+        {
+          Put: {
+            TableName: tableName,
+            Item: { pk: PARK_PK, sk: idSk(id), entityType: 'PARK', id, name, createdAt: now, updatedAt: now },
+            ConditionExpression: 'attribute_not_exists(pk)',
+          },
+        },
+        {
+          Put: {
+            TableName: tableName,
+            Item: { pk: UNIQUE_PARK_PK, sk: uniqueParkSk(name), entityType: 'UNIQUE_PARK', parkId: id },
+            ConditionExpression: 'attribute_not_exists(pk)',
+          },
+        },
+      ],
+    }),
+  )
+  return toPark({ id, name })
 }

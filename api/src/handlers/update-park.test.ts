@@ -42,3 +42,6 @@ test('returns 404 when id path parameter is missing', () =>
 
 test('returns 404 when id path parameter is blank', () =>
   expectRejected(eventWith([HIKERS_EDITOR_GROUP], '   ', validBody), 404, 'Park not found'))
+
+test('returns 400 when request body is missing', () =>
+  expectRejected(eventWith([HIKERS_EDITOR_GROUP], 'p1'), 400, 'Invalid JSON body'))

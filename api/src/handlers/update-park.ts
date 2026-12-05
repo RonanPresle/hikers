@@ -13,7 +13,8 @@ export const createHandler =
     if (!hasAnyGroup(event, ALLOWED_GROUPS)) return forbiddenResponse()
     const id = event.pathParameters?.id?.trim()
     if (!id) return errorResponse(404, 'Park not found')
-    const body = JSON.parse(event.body!)
+    if (!event.body) return errorResponse(400, 'Invalid JSON body')
+    const body = JSON.parse(event.body)
     return jsonResponse(200, await deps.updatePark(id, body))
   }
 

@@ -37,3 +37,10 @@ test('returns 403 for a hikers-viewer caller', async () => {
   expect(response).toEqual(expectedJson(403, { error: 'Forbidden' }))
   expect(createPark).not.toHaveBeenCalled()
 })
+
+test('returns 400 when request body is missing', async () => {
+  const createPark = vi.fn()
+  const response = await createHandler({ createPark })(eventWith([HIKERS_EDITOR_GROUP]))
+  expect(response).toEqual(expectedJson(400, { error: 'Invalid JSON body' }))
+  expect(createPark).not.toHaveBeenCalled()
+})

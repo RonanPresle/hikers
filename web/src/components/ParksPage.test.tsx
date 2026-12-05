@@ -108,3 +108,8 @@ test('shows inline field errors and keeps form open on 400 when saving', async (
   expect(screen.getByText('Name is too long')).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument()
 })
+test('shows conflict alert and keeps form open on 409 when saving', async () => {
+  await submitEdit([409, { error: 'A park with this name already exists' }])
+  expect(await screen.findByRole('alert')).toHaveTextContent('A park with this name already exists')
+  expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument()
+})

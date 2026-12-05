@@ -49,6 +49,10 @@ function ParksPage() {
       const data = (await response.json().catch(() => ({}))) as { error?: string; issues?: Array<{ path: string; message: string }> }
       return { form: data.error ?? 'Invalid park', fields: Object.fromEntries((data.issues ?? []).map((i) => [i.path, i.message])) }
     }
+    if (response.status === 409) {
+      const data = (await response.json().catch(() => ({}))) as { error?: string }
+      return { form: data.error ?? 'A park with this name already exists' }
+    }
     const saved = (await response.json()) as Park
     setParks((current) => mode.kind === 'edit' ? current.map((p) => (p.id === saved.id ? saved : p)) : [...current, saved])
     setFormMode(null); return null

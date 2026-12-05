@@ -59,3 +59,15 @@ test('decodes base64-encoded request body', async () => {
   expect(response.statusCode).toBe(201)
   expect(createPark).toHaveBeenCalledWith(validInput)
 })
+
+test('returns 400 with issues when park payload is invalid', async () => {
+  const createPark = vi.fn()
+  const response = await createHandler({ createPark })(
+    eventWith([HIKERS_EDITOR_GROUP], JSON.stringify({ name: '' })),
+  )
+  expect(response.statusCode).toBe(400)
+  const payload = JSON.parse(response.body ?? 'null')
+  expect(payload.error).toBe('Invalid park')
+  expect(payload.issues.map((i: { path: string }) => i.path)).toEqual(['name'])
+  expect(createPark).not.toHaveBeenCalled()
+})

@@ -21,6 +21,9 @@ export class ParkNotFoundError extends Error {
 export class TrailConflictError extends Error {
   override readonly name = 'TrailConflictError'
 }
+export class ParkConflictError extends Error {
+  override readonly name = 'ParkConflictError'
+}
 
 export type DynamoClient = Pick<DynamoDBDocumentClient, 'send'>
 export type RepoOptions = { client?: DynamoClient; tableName?: string }

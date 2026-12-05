@@ -121,3 +121,10 @@ test('opens confirmation dialog with park name on Delete without sending DELETE'
   expect(within(dialog).getByRole('button', { name: 'Cancel' })).toHaveAttribute('type', 'button')
   expect(fetchMock).not.toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ method: 'DELETE' }))
 })
+test('closes confirmation dialog on Cancel without sending DELETE', async () => {
+  render(<ParksPage />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Delete' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+  expect(screen.queryByRole('dialog', { name: 'Confirm deletion' })).not.toBeInTheDocument()
+  expect(fetchMock).not.toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ method: 'DELETE' }))
+})

@@ -78,7 +78,7 @@ function ParksPage() {
             <div role="dialog" aria-label="Confirm deletion">
               <p>{`Delete "${pendingDelete.name}"?`}</p>
               <button type="button">Confirm delete</button>
-              <button type="button">Cancel</button>
+              <button type="button" onClick={() => setPendingDelete(null)}>Cancel</button>
             </div>
           )}
           {parks.length === 0 ? <p>No parks yet.</p> : <ParkList parks={parks} onEdit={(park) => setFormMode({ kind: 'edit', park })} onDelete={(park) => setPendingDelete(park)} />}

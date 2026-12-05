@@ -6,7 +6,7 @@ type TrailListProps = {
 }
 
 function TrailList({ trails }: TrailListProps) {
-  const [selectedParkId, setSelectedParkId] = useState<string | null>(null)
+  const [selectedParkId, setSelectedParkId] = useState('')
   const parks = Array.from(
     new Map(trails.map((trail) => [trail.parkId, trail.parkName])),
     ([id, name]) => ({ id, name }),
@@ -15,10 +15,9 @@ function TrailList({ trails }: TrailListProps) {
   const sortedTrails = [...trails].sort((a, b) =>
     a.name.localeCompare(b.name, 'fr-CA'),
   )
-  const visibleTrails =
-    selectedParkId === null
-      ? sortedTrails
-      : sortedTrails.filter((trail) => trail.parkId === selectedParkId)
+  const visibleTrails = selectedParkId
+    ? sortedTrails.filter((trail) => trail.parkId === selectedParkId)
+    : sortedTrails
 
   return (
     <>
@@ -26,7 +25,7 @@ function TrailList({ trails }: TrailListProps) {
         <label htmlFor="park-filter">Park</label>
         <select
           id="park-filter"
-          value={selectedParkId ?? ''}
+          value={selectedParkId}
           onChange={(e) => setSelectedParkId(e.target.value)}
         >
           <option value="">All parks</option>

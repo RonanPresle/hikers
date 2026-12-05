@@ -155,3 +155,13 @@ test('renders Actions column with Edit buttons calling onEdit when provided', ()
   fireEvent.click(editButton)
   expect(onEdit).toHaveBeenCalledWith(fixtureTrails[1])
 })
+
+test('renders Actions column with Delete buttons calling onDelete when provided', () => {
+  const onDelete = vi.fn()
+  const { container } = render(<TrailList trails={[fixtureTrails[1]]} onDelete={onDelete} />)
+  expect(within(container).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Name', 'Park', 'Length', 'Elevation gain', 'Actions'])
+  const deleteButton = within(container).getByRole('button', { name: 'Delete' })
+  expect(deleteButton).toHaveAttribute('type', 'button')
+  fireEvent.click(deleteButton)
+  expect(onDelete).toHaveBeenCalledWith(fixtureTrails[1])
+})

@@ -4,9 +4,11 @@ import type { Trail } from '../types/trail.ts'
 type TrailListProps = {
   trails: readonly Trail[]
   onEdit?: (trail: Trail) => void
+  onDelete?: (trail: Trail) => void
 }
 
-function TrailList({ trails, onEdit }: TrailListProps) {
+function TrailList({ trails, onEdit, onDelete }: TrailListProps) {
+  const showActions = Boolean(onEdit || onDelete)
   const [selectedParkId, setSelectedParkId] = useState('')
   const parks = Array.from(
     new Map(trails.map((trail) => [trail.parkId, trail.parkName])),
@@ -48,7 +50,7 @@ function TrailList({ trails, onEdit }: TrailListProps) {
             <th scope="col">Park</th>
             <th scope="col">Length</th>
             <th scope="col">Elevation gain</th>
-            {onEdit && <th scope="col">Actions</th>}
+            {showActions && <th scope="col">Actions</th>}
           </tr>
         </thead>
         <tbody>
@@ -60,7 +62,12 @@ function TrailList({ trails, onEdit }: TrailListProps) {
               <td>
                 {trail.elevationGainM === null ? '' : `${trail.elevationGainM} m`}
               </td>
-              {onEdit && <td><button type="button" onClick={() => onEdit(trail)}>Edit</button></td>}
+              {showActions && (
+                <td>
+                  {onEdit && <button type="button" onClick={() => onEdit(trail)}>Edit</button>}
+                  {onDelete && <button type="button" onClick={() => onDelete(trail)}>Delete</button>}
+                </td>
+              )}
             </tr>
           ))}
         </tbody>

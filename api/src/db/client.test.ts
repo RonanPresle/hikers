@@ -2,7 +2,7 @@ import { expect, test, vi } from 'vitest'
 import {
   getDefaultClient, getTableName, idSk, normalizeTrailName, PARK_PK, ParkNotFoundError,
   resolveRepo, TRAIL_PK, TrailConflictError, TrailNotFoundError, UNIQUE_PARK_PK, UNIQUE_TRAIL_PK,
-  uniqueTrailSk, type DynamoClient,
+  uniqueParkSk, uniqueTrailSk, type DynamoClient,
 } from './client.ts'
 
 test('defines key constants and formats entity sort keys', () => {
@@ -22,6 +22,10 @@ test('uniqueTrailSk combines parkId and normalized trail name', () => {
 
 test('defines UNIQUE_PARK_PK constant', () => {
   expect(UNIQUE_PARK_PK).toBe('UNIQUE#PARK')
+})
+
+test('uniqueParkSk normalizes park name', () => {
+  expect(uniqueParkSk('  Mont   Saint-Élie\t ')).toBe('mont saint-elie')
 })
 
 test('domain error classes extend Error and set their name', () => {

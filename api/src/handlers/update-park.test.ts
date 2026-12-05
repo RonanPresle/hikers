@@ -48,3 +48,11 @@ test('returns 400 when request body is missing', () =>
 
 test('returns 400 when request body is malformed JSON', () =>
   expectRejected(eventWith([HIKERS_EDITOR_GROUP], 'p1', '{not-json'), 400, 'Invalid JSON body'))
+
+test('decodes base64-encoded request body', async () => {
+  const updatePark = vi.fn().mockResolvedValue(updatedPark)
+  const encoded = Buffer.from(validBody, 'utf8').toString('base64')
+  const response = await createHandler({ updatePark })(eventWith([HIKERS_EDITOR_GROUP], 'p1', encoded, true))
+  expect(response.statusCode).toBe(200)
+  expect(updatePark).toHaveBeenCalledWith('p1', validInput)
+})

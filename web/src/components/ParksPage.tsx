@@ -72,7 +72,7 @@ function ParksPage() {
       const response = await fetch(`/api/parks/${encodeURIComponent(park.id)}`, { method: 'DELETE', headers: { Authorization: `Bearer ${accessToken}` } })
       if (response.status === 409) {
         const data = (await response.json().catch(() => ({}))) as { error?: string }
-        setPendingDelete(null); setDeleteError(data.error ?? ''); return
+        setPendingDelete(null); setDeleteError(data.error ?? 'Cannot delete a park that still has trails'); return
       }
       setParks((current) => current.filter((p) => p.id !== park.id))
       setPendingDelete(null)

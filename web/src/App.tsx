@@ -9,6 +9,7 @@ type TrailsStatus = 'loading' | 'ok' | 'unauthorized' | 'forbidden' | 'error'
 function TrailsView() {
   const [trails, setTrails] = useState<Trail[]>([])
   const [status, setStatus] = useState<TrailsStatus>('loading')
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     let cancelled = false
@@ -49,13 +50,16 @@ function TrailsView() {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [attempt])
 
   const handleSignIn = () => {
     void signInWithRedirect({ options: { prompt: 'LOGIN' } }).catch(() => {})
   }
   const handleSignOut = () => {
     void signOut().catch(() => {})
+  }
+  const handleRetry = () => {
+    setAttempt((count) => count + 1)
   }
 
   return (
@@ -74,7 +78,7 @@ function TrailsView() {
       ) : status === 'error' ? (
         <div role="alert">
           <p>Could not load trails. Please try again.</p>
-          <button type="button">Retry</button>
+          <button type="button" onClick={handleRetry}>Retry</button>
         </div>
       ) : status === 'loading' ? (
         <p role="status">Loading trails…</p>

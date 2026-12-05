@@ -164,3 +164,18 @@ test('shows error alert and hides trail table when fetching trails rejects', asy
   expect(alert).toHaveTextContent('Could not load trails. Please try again.')
   expect(screen.queryByRole('table')).not.toBeInTheDocument()
 })
+
+test('refetches trails and renders them when clicking Retry after an error', async () => {
+  fetchMock
+    .mockResolvedValueOnce({ ok: false, status: 500, json: () => Promise.resolve({}) })
+    .mockResolvedValueOnce({ ok: true, status: 200, json: () => Promise.resolve(apiTrails) })
+  render(<App />)
+
+  const alert = await screen.findByRole('alert')
+  fireEvent.click(within(alert).getByRole('button', { name: 'Retry' }))
+
+  const table = await screen.findByRole('table')
+  expect(within(table).getByRole('cell', { name: apiTrails[0].name })).toBeInTheDocument()
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  expect(fetchMock).toHaveBeenCalledTimes(2)
+})

@@ -8,3 +8,7 @@ test('parses valid park input and trims name', () => {
 test('rejects blank name', () => {
   expect(parkInputSchema.safeParse({ name: '   ' }).success).toBe(false)
 })
+
+test('rejects name longer than 200 characters', () => {
+  expect(parkInputSchema.safeParse({ name: 'a'.repeat(201) }).success).toBe(false)
+})

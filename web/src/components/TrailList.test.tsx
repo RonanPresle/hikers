@@ -1,4 +1,4 @@
-import { render, within } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
 import type { Trail } from '../types/trail.ts'
 import TrailList from './TrailList.tsx'
@@ -90,4 +90,27 @@ test('renders trails with duplicate names in different parks without key warning
   } finally {
     errorSpy.mockRestore()
   }
+})
+
+test('renders a Park filter with "All parks" and unique parks sorted in fr-CA locale', () => {
+  render(
+    <TrailList
+      trails={[
+        { id: 't1', name: 'A', parkId: 'forillon', parkName: 'Forillon', lengthKm: 5, elevationGainM: 100 },
+        { id: 't2', name: 'B', parkId: 'etang', parkName: 'Étang-des-Caps', lengthKm: 3, elevationGainM: null },
+        { id: 't3', name: 'C', parkId: 'forillon', parkName: 'Forillon', lengthKm: 8, elevationGainM: 200 },
+        { id: 't4', name: 'D', parkId: 'bic', parkName: 'Bic', lengthKm: 4, elevationGainM: 50 },
+      ]}
+    />,
+  )
+
+  const select = screen.getByLabelText('Park') as HTMLSelectElement
+  expect(select).toHaveAttribute('id', 'park-filter')
+  expect(select.value).toBe('')
+  expect(Array.from(select.options).map((o) => [o.value, o.textContent])).toEqual([
+    ['', 'All parks'],
+    ['bic', 'Bic'],
+    ['etang', 'Étang-des-Caps'],
+    ['forillon', 'Forillon'],
+  ])
 })

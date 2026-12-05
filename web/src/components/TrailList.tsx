@@ -5,34 +5,52 @@ type TrailListProps = {
 }
 
 function TrailList({ trails }: TrailListProps) {
+  const parks = Array.from(
+    new Map(trails.map((trail) => [trail.parkId, trail.parkName])),
+    ([id, name]) => ({ id, name }),
+  ).sort((a, b) => a.name.localeCompare(b.name, 'fr-CA'))
+
   const sortedTrails = [...trails].sort((a, b) =>
     a.name.localeCompare(b.name, 'fr-CA'),
   )
 
   return (
-    <table>
-      <caption>Trails</caption>
-      <thead>
-        <tr>
-          <th scope="col">Name</th>
-          <th scope="col">Park</th>
-          <th scope="col">Length</th>
-          <th scope="col">Elevation gain</th>
-        </tr>
-      </thead>
-      <tbody>
-        {sortedTrails.map((trail) => (
-          <tr key={trail.id}>
-            <td>{trail.name}</td>
-            <td>{trail.parkName}</td>
-            <td>{`${trail.lengthKm} km`}</td>
-            <td>
-              {trail.elevationGainM === null ? '' : `${trail.elevationGainM} m`}
-            </td>
+    <>
+      <div>
+        <label htmlFor="park-filter">Park</label>
+        <select id="park-filter">
+          <option value="">All parks</option>
+          {parks.map((park) => (
+            <option key={park.id} value={park.id}>
+              {park.name}
+            </option>
+          ))}
+        </select>
+      </div>
+      <table>
+        <caption>Trails</caption>
+        <thead>
+          <tr>
+            <th scope="col">Name</th>
+            <th scope="col">Park</th>
+            <th scope="col">Length</th>
+            <th scope="col">Elevation gain</th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {sortedTrails.map((trail) => (
+            <tr key={trail.id}>
+              <td>{trail.name}</td>
+              <td>{trail.parkName}</td>
+              <td>{`${trail.lengthKm} km`}</td>
+              <td>
+                {trail.elevationGainM === null ? '' : `${trail.elevationGainM} m`}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </>
   )
 }
 

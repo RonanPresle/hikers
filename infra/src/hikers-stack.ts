@@ -53,6 +53,7 @@ export class HikersStack extends Stack {
     const deleteTrailFunction = this.createFunction('DeleteTrail', 'delete-trail', 'api/src/handlers/delete-trail.ts')
     const getParksFunction = this.createFunction('GetParks', 'get-parks', 'api/src/handlers/get-parks.ts')
     const createParkFunction = this.createFunction('CreatePark', 'create-park', 'api/src/handlers/create-park.ts')
+    this.createFunction('UpdatePark', 'update-park', 'api/src/handlers/update-park.ts')
     const api = new HttpApi(this, 'Api', {
       apiName: resourceName(props.config, 'api'),
       defaultIntegration: new HttpLambdaIntegration('WebIntegration', webFunction),

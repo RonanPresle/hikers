@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
 const authMocks = vi.hoisted(() => ({ fetchAuthSession: vi.fn(), signInWithRedirect: vi.fn(), signOut: vi.fn() }))
@@ -10,7 +10,7 @@ import ParksPage from './ParksPage.tsx'
 const apiParks: Park[] = [{ id: 'bic', name: 'Parc national du Bic' }]
 const fetchMock = vi.fn()
 const jsonRes = (status: number, body: unknown) => ({ ok: status >= 200 && status < 300, status, json: () => Promise.resolve(body) })
-const mockSession = (token: string | undefined = 'test-token') =>
+const mockSession = (token: string | null = 'test-token') =>
   authMocks.fetchAuthSession.mockResolvedValue({ tokens: token ? { accessToken: { toString: () => token } } : undefined })
 
 beforeEach(() => {
@@ -36,4 +36,12 @@ test('shows empty message when no parks are returned', async () => {
   render(<ParksPage />)
   expect(await screen.findByText('No parks yet.')).toBeInTheDocument()
   expect(screen.queryByRole('table')).not.toBeInTheDocument()
+})
+test('shows session-expired alert with Sign in again when token is missing', async () => {
+  mockSession(null); render(<ParksPage />)
+  const alert = await screen.findByRole('alert')
+  expect(alert).toHaveTextContent('Your session has expired. Please sign in again.')
+  fireEvent.click(within(alert).getByRole('button', { name: 'Sign in again' }))
+  expect(authMocks.signInWithRedirect).toHaveBeenCalledWith({ options: { prompt: 'LOGIN' } })
+  expect(fetchMock).not.toHaveBeenCalled()
 })

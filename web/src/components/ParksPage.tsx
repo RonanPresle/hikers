@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
-import { fetchAuthSession } from 'aws-amplify/auth'
+import { fetchAuthSession, signInWithRedirect } from 'aws-amplify/auth'
 import type { Park } from '../types/park.ts'
 import ParkList from './ParkList.tsx'
 
-type ParksStatus = 'loading' | 'ok'
+type ParksStatus = 'loading' | 'ok' | 'unauthorized'
 
 function ParksPage() {
   const [parks, setParks] = useState<Park[]>([])
@@ -13,7 +13,8 @@ function ParksPage() {
     let cancelled = false
     void (async () => {
       const accessToken = (await fetchAuthSession()).tokens?.accessToken?.toString()
-      if (cancelled || !accessToken) return
+      if (cancelled) return
+      if (!accessToken) { setStatus('unauthorized'); return }
       const res = await fetch('/api/parks', { headers: { Authorization: `Bearer ${accessToken}` } })
       if (cancelled) return
       const data = (await res.json()) as Park[]
@@ -25,7 +26,18 @@ function ParksPage() {
   return (
     <main>
       <h1>Parks</h1>
-      {status === 'loading' ? <p role="status">Loading parks…</p> : parks.length === 0 ? <p>No parks yet.</p> : <ParkList parks={parks} />}
+      {status === 'unauthorized' ? (
+        <div role="alert">
+          <p>Your session has expired. Please sign in again.</p>
+          <button type="button" onClick={() => { void signInWithRedirect({ options: { prompt: 'LOGIN' } }).catch(() => {}) }}>Sign in again</button>
+        </div>
+      ) : status === 'loading' ? (
+        <p role="status">Loading parks…</p>
+      ) : parks.length === 0 ? (
+        <p>No parks yet.</p>
+      ) : (
+        <ParkList parks={parks} />
+      )}
     </main>
   )
 }

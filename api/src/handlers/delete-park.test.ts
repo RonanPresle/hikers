@@ -9,9 +9,22 @@ const eventWith = (groups?: unknown, id?: string) =>
     requestContext: { authorizer: { jwt: { claims: groups === undefined ? {} : { 'cognito:groups': groups } } } },
   }) as unknown as APIGatewayProxyEventV2WithJWTAuthorizer
 
+const expectedJson = (statusCode: number, body: unknown) => ({
+  statusCode, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
+})
+
+const expectRejected = async (event: APIGatewayProxyEventV2WithJWTAuthorizer, status: number, error: string) => {
+  const deletePark = vi.fn()
+  expect(await createHandler({ deletePark })(event)).toEqual(expectedJson(status, { error }))
+  expect(deletePark).not.toHaveBeenCalled()
+}
+
 test('returns 204 for a hikers-editor caller', async () => {
   const deletePark = vi.fn().mockResolvedValue(undefined)
   const response = await createHandler({ deletePark })(eventWith([HIKERS_EDITOR_GROUP], 'p1'))
   expect(response).toEqual({ statusCode: 204 })
   expect(deletePark).toHaveBeenCalledWith('p1')
 })
+
+test('returns 403 when cognito:groups claim is missing', () =>
+  expectRejected(eventWith(undefined, 'p1'), 403, 'Forbidden'))

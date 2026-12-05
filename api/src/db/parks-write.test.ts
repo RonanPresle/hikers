@@ -1,6 +1,6 @@
 import { GetCommand, QueryCommand, TransactWriteCommand } from '@aws-sdk/lib-dynamodb'
 import { expect, test, vi } from 'vitest'
-import { ParkConflictError, ParkNotFoundError, type DynamoClient } from './client.ts'
+import { ParkConflictError, ParkHasTrailsError, ParkNotFoundError, type DynamoClient } from './client.ts'
 import { createPark, deletePark, updatePark } from './parks.ts'
 
 const mockClient = (...responses: unknown[]) => {
@@ -170,4 +170,10 @@ test('deletePark throws ParkNotFoundError without querying or writing when park 
   const { send, client } = mockClient({})
   await expect(deletePark('missing', { client, tableName: 't' })).rejects.toThrow(ParkNotFoundError)
   expect(send).toHaveBeenCalledTimes(1)
+})
+
+test('deletePark throws ParkHasTrailsError without writing when park still has trails', async () => {
+  const { send, client } = mockClient({ Item: parkItem }, { Items: [{ pk: 'UNIQUE#TRAIL' }] })
+  await expect(deletePark('p1', { client, tableName: 't' })).rejects.toThrow(ParkHasTrailsError)
+  expect(send).toHaveBeenCalledTimes(2)
 })

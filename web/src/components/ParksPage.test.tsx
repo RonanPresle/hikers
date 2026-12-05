@@ -65,3 +65,7 @@ test('shows error alert on 500 and retries when clicking Retry', async () => {
   expect(await screen.findByRole('cell', { name: 'Parc national du Bic' })).toBeInTheDocument()
   expect(fetchMock).toHaveBeenCalledTimes(2)
 })
+test('shows error alert when fetching parks rejects', async () => {
+  fetchMock.mockRejectedValue(new TypeError('Failed to fetch')); render(<ParksPage />)
+  expect(await screen.findByRole('alert')).toHaveTextContent('Could not load parks. Please try again.')
+})

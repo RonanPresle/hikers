@@ -16,15 +16,19 @@ function ParksPage() {
   useEffect(() => {
     let cancelled = false
     void (async () => {
-      const accessToken = (await fetchAuthSession()).tokens?.accessToken?.toString()
-      if (cancelled) return
-      if (!accessToken) { setStatus('unauthorized'); return }
-      const res = await fetch('/api/parks', { headers: { Authorization: `Bearer ${accessToken}` } })
-      if (cancelled) return
-      const failed = responseStatus(res)
-      if (failed) { setStatus(failed); return }
-      const data = (await res.json()) as Park[]
-      if (!cancelled) { setParks(data); setStatus('ok') }
+      try {
+        const accessToken = (await fetchAuthSession()).tokens?.accessToken?.toString()
+        if (cancelled) return
+        if (!accessToken) { setStatus('unauthorized'); return }
+        const res = await fetch('/api/parks', { headers: { Authorization: `Bearer ${accessToken}` } })
+        if (cancelled) return
+        const failed = responseStatus(res)
+        if (failed) { setStatus(failed); return }
+        const data = (await res.json()) as Park[]
+        if (!cancelled) { setParks(data); setStatus('ok') }
+      } catch {
+        if (!cancelled) setStatus('error')
+      }
     })()
     return () => { cancelled = true }
   }, [attempt])

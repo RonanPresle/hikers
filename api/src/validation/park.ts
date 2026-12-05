@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 export const parkInputSchema = z.object({
-  name: z.string().trim(),
+  name: z.string().trim().min(1),
 })
 
 export type ParkInput = z.infer<typeof parkInputSchema>

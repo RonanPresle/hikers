@@ -5,6 +5,10 @@ test('isEditor returns true when cognito:groups array includes hikers-editor', (
   expect(isEditor({ 'cognito:groups': ['hikers-viewer', HIKERS_EDITOR_GROUP] })).toBe(true)
 })
 
+test('isEditor returns true when cognito:groups is the hikers-editor string', () => {
+  expect(isEditor({ 'cognito:groups': HIKERS_EDITOR_GROUP })).toBe(true)
+})
+
 test.each([
   ['missing payload', undefined],
   ['missing groups claim', {}],

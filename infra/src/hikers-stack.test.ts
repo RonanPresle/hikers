@@ -652,4 +652,13 @@ describe('HikersStack', () => {
   it('creates a delete-trail function named <env>-hikers-delete-trail', () => {
     template().hasResourceProperties('AWS::Lambda::Function', { FunctionName: 'dev-hikers-delete-trail' })
   })
+
+  it('passes TABLE_NAME referencing the data table to the delete-trail function', () => {
+    const t = template()
+    const [tableId] = Object.keys(t.findResources('AWS::DynamoDB::Table'))
+    t.hasResourceProperties('AWS::Lambda::Function', {
+      FunctionName: 'dev-hikers-delete-trail',
+      Environment: { Variables: { TABLE_NAME: { Ref: tableId } } },
+    })
+  })
 })

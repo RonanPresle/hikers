@@ -195,3 +195,9 @@ test('transitions to forbidden alert on 403 when deleting', async () => {
   expect(await screen.findByRole('alert')).toHaveTextContent('You do not have access to Hikers')
   expect(screen.queryByRole('dialog', { name: 'Confirm deletion' })).not.toBeInTheDocument()
 })
+test('clears delete error alert when clicking Delete', async () => {
+  await confirmDelete([500, {}])
+  expect(await screen.findByRole('alert')).toHaveTextContent('Could not delete park. Please try again.')
+  fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+})

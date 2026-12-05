@@ -34,3 +34,10 @@ test('submits trimmed name when clicking Save', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Save' }))
   await waitFor(() => expect(onSubmit).toHaveBeenCalledWith({ name: 'Bic' }))
 })
+test('shows inline error for blank name without calling onSubmit', () => {
+  const { onSubmit } = renderForm()
+  fireEvent.change(screen.getByLabelText('Name'), { target: { value: '   ' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+  expect(screen.getByText('Name is required.')).toBeInTheDocument()
+  expect(onSubmit).not.toHaveBeenCalled()
+})

@@ -1,6 +1,6 @@
 import { GetCommand, TransactWriteCommand } from '@aws-sdk/lib-dynamodb'
 import { expect, test, vi } from 'vitest'
-import { ParkConflictError, type DynamoClient } from './client.ts'
+import { ParkConflictError, ParkNotFoundError, type DynamoClient } from './client.ts'
 import { createPark, updatePark } from './parks.ts'
 
 const mockClient = (...responses: unknown[]) => {
@@ -99,4 +99,10 @@ test('updatePark updates park in place with lock ConditionCheck when normalized 
       },
     },
   ])
+})
+
+test('updatePark throws ParkNotFoundError without writing when park is missing', async () => {
+  const { send, client } = mockClient({})
+  await expect(updatePark('missing', { name: 'Mont-Élan' }, { client, tableName: 't' })).rejects.toThrow(ParkNotFoundError)
+  expect(send).toHaveBeenCalledTimes(1)
 })

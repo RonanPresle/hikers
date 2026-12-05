@@ -2,7 +2,10 @@ import { randomUUID } from 'node:crypto'
 import { GetCommand, QueryCommand, TransactWriteCommand } from '@aws-sdk/lib-dynamodb'
 import type { Park } from '../types/park.ts'
 import type { ParkInput } from '../validation/park.ts'
-import { idSk, PARK_PK, ParkConflictError, resolveRepo, UNIQUE_PARK_PK, uniqueParkSk, type RepoOptions } from './client.ts'
+import {
+  idSk, PARK_PK, ParkConflictError, ParkNotFoundError, resolveRepo, UNIQUE_PARK_PK, uniqueParkSk,
+  type RepoOptions,
+} from './client.ts'
 
 type ParkItem = { id: string; name: string }
 const toPark = (item: ParkItem): Park => ({ id: item.id, name: item.name })
@@ -81,6 +84,7 @@ export const updatePark = async (id: string, input: ParkInput, options?: RepoOpt
   const res = await client.send(
     new GetCommand({ TableName: tableName, Key: { pk: PARK_PK, sk: idSk(id) } }),
   )
+  if (!res.Item) throw new ParkNotFoundError(`Park ${id} not found`)
   const existing = res.Item as ParkItem
   const oldLockSk = uniqueParkSk(existing.name)
   const now = new Date().toISOString()

@@ -155,3 +155,12 @@ test('shows error alert with Retry button and hides trail table on 500 response'
   expect(within(alert).getByRole('button', { name: 'Retry' })).toHaveAttribute('type', 'button')
   expect(screen.queryByRole('table')).not.toBeInTheDocument()
 })
+
+test('shows error alert and hides trail table when fetching trails rejects', async () => {
+  fetchMock.mockRejectedValue(new TypeError('Failed to fetch'))
+  render(<App />)
+
+  const alert = await screen.findByRole('alert')
+  expect(alert).toHaveTextContent('Could not load trails. Please try again.')
+  expect(screen.queryByRole('table')).not.toBeInTheDocument()
+})

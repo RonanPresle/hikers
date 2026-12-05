@@ -43,7 +43,7 @@ function TrailsView() {
           setStatus('ok')
         }
       } catch {
-        return
+        if (!cancelled) setStatus('error')
       }
     })()
     return () => {

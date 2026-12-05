@@ -24,9 +24,17 @@ function TrailForm({ parks, initialTrail, onSubmit, onCancel }: TrailFormProps) 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     const trimmedName = name.trim()
+    const parsedLength = Number(lengthKm)
+    const parsedElevation = elevationGainM.trim() === '' ? null : Number(elevationGainM)
     const fields: Record<string, string> = {}
     if (!trimmedName) fields.name = 'Name is required.'
     if (!parkId) fields.parkId = 'Park is required.'
+    if (lengthKm.trim() === '' || !Number.isFinite(parsedLength) || parsedLength <= 0) {
+      fields.lengthKm = 'Length must be greater than 0.'
+    }
+    if (parsedElevation !== null && (!Number.isFinite(parsedElevation) || parsedElevation < 0)) {
+      fields.elevationGainM = 'Elevation gain must be 0 or greater.'
+    }
     if (Object.keys(fields).length > 0) {
       setErrors({ fields })
       return
@@ -35,8 +43,8 @@ function TrailForm({ parks, initialTrail, onSubmit, onCancel }: TrailFormProps) 
     await onSubmit({
       name: trimmedName,
       parkId,
-      lengthKm: Number(lengthKm),
-      elevationGainM: elevationGainM.trim() === '' ? null : Number(elevationGainM),
+      lengthKm: parsedLength,
+      elevationGainM: parsedElevation,
     })
   }
 
@@ -61,10 +69,12 @@ function TrailForm({ parks, initialTrail, onSubmit, onCancel }: TrailFormProps) 
       <div>
         <label htmlFor="trail-length">Length (km)</label>
         <input id="trail-length" type="number" step="any" value={lengthKm} onChange={(e) => setLengthKm(e.target.value)} />
+        {errors.fields?.lengthKm && <p>{errors.fields.lengthKm}</p>}
       </div>
       <div>
         <label htmlFor="trail-elevation">Elevation gain (m)</label>
         <input id="trail-elevation" type="number" step="any" value={elevationGainM} onChange={(e) => setElevationGainM(e.target.value)} />
+        {errors.fields?.elevationGainM && <p>{errors.fields.elevationGainM}</p>}
       </div>
       <div>
         <button type="submit">Save</button>

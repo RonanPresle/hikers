@@ -72,3 +72,12 @@ test('shows inline errors for blank name and missing park without calling onSubm
   expect(screen.getByText(/park is required/i)).toBeInTheDocument()
   expect(onSubmit).not.toHaveBeenCalled()
 })
+test('shows inline errors for non-positive length and negative elevation gain', () => {
+  const { onSubmit } = renderForm({ initialTrail: existingTrail })
+  fireEvent.change(screen.getByLabelText('Length (km)'), { target: { value: '0' } })
+  fireEvent.change(screen.getByLabelText('Elevation gain (m)'), { target: { value: '-10' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+  expect(screen.getByText(/length must be greater than 0/i)).toBeInTheDocument()
+  expect(screen.getByText(/elevation gain must be 0 or greater/i)).toBeInTheDocument()
+  expect(onSubmit).not.toHaveBeenCalled()
+})

@@ -3,6 +3,7 @@ import { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb'
 
 export const PARK_PK = 'PARK'
 export const TRAIL_PK = 'TRAIL'
+export const UNIQUE_PARK_PK = 'UNIQUE#PARK'
 export const UNIQUE_TRAIL_PK = 'UNIQUE#TRAIL'
 export const idSk = (id: string): string => `ID#${id}`
 export const normalizeTrailName = (name: string): string =>

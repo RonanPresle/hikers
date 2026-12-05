@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type FormEvent } from 'react'
 import type { Park } from '../types/park.ts'
 import type { Trail, TrailInput } from '../types/trail.ts'
 
@@ -11,7 +11,7 @@ type TrailFormProps = {
   onCancel: () => void
 }
 
-function TrailForm({ parks, initialTrail, onCancel }: TrailFormProps) {
+function TrailForm({ parks, initialTrail, onSubmit, onCancel }: TrailFormProps) {
   const [name, setName] = useState(initialTrail?.name ?? '')
   const [parkId, setParkId] = useState(initialTrail?.parkId ?? '')
   const [lengthKm, setLengthKm] = useState(initialTrail ? String(initialTrail.lengthKm) : '')
@@ -20,8 +20,18 @@ function TrailForm({ parks, initialTrail, onCancel }: TrailFormProps) {
   )
   const sortedParks = [...parks].sort((a, b) => a.name.localeCompare(b.name, 'fr-CA'))
 
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault()
+    await onSubmit({
+      name: name.trim(),
+      parkId,
+      lengthKm: Number(lengthKm),
+      elevationGainM: elevationGainM.trim() === '' ? null : Number(elevationGainM),
+    })
+  }
+
   return (
-    <form noValidate>
+    <form noValidate onSubmit={(e) => { void handleSubmit(e) }}>
       <h2>{initialTrail ? 'Edit trail' : 'Add trail'}</h2>
       <div>
         <label htmlFor="trail-name">Name</label>
@@ -45,6 +55,7 @@ function TrailForm({ parks, initialTrail, onCancel }: TrailFormProps) {
         <input id="trail-elevation" type="number" step="any" value={elevationGainM} onChange={(e) => setElevationGainM(e.target.value)} />
       </div>
       <div>
+        <button type="submit">Save</button>
         <button type="button" onClick={onCancel}>Cancel</button>
       </div>
     </form>

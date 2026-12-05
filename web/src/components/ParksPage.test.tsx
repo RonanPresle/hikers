@@ -168,3 +168,9 @@ test('keeps park and shows error alert on 500 when deleting', async () => {
   expect(screen.queryByRole('dialog', { name: 'Confirm deletion' })).not.toBeInTheDocument()
   expect(screen.getByRole('cell', { name: 'Parc national du Bic' })).toBeInTheDocument()
 })
+test('keeps park and shows error alert on rejected fetch when deleting', async () => {
+  await confirmDelete(new Error('network error'))
+  expect(await screen.findByRole('alert')).toHaveTextContent('Could not delete park. Please try again.')
+  expect(screen.queryByRole('dialog', { name: 'Confirm deletion' })).not.toBeInTheDocument()
+  expect(screen.getByRole('cell', { name: 'Parc national du Bic' })).toBeInTheDocument()
+})

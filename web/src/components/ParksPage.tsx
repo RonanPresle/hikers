@@ -78,7 +78,7 @@ function ParksPage() {
       setParks((current) => current.filter((p) => p.id !== park.id))
       setPendingDelete(null)
       setFormMode((current) => current?.kind === 'edit' && current.park.id === park.id ? null : current)
-    } finally { setDeleting(false) }
+    } catch { setPendingDelete(null); setDeleteError('Could not delete park. Please try again.') } finally { setDeleting(false) }
   }
 
   return (

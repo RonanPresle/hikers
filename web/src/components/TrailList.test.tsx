@@ -135,3 +135,13 @@ test('restores all trails when resetting the Park filter to "All parks"', () => 
 
   expect(bodyRowNames(container)).toEqual(['Belvédère des Chutes-Croche', 'La Roche', 'Le Malard'])
 })
+
+test('falls back to all trails when the selected park is no longer present', () => {
+  const { container, rerender } = render(<TrailList trails={fixtureTrails} />)
+  const select = screen.getByLabelText('Park') as HTMLSelectElement
+  fireEvent.change(select, { target: { value: 'mont-tremblant' } })
+  rerender(<TrailList trails={[fixtureTrails[2]]} />)
+
+  expect(select.value).toBe('')
+  expect(bodyRowNames(container)).toEqual(['Belvédère des Chutes-Croche'])
+})

@@ -12,11 +12,14 @@ function TrailList({ trails }: TrailListProps) {
     ([id, name]) => ({ id, name }),
   ).sort((a, b) => a.name.localeCompare(b.name, 'fr-CA'))
 
+  const activeParkId = parks.some((park) => park.id === selectedParkId)
+    ? selectedParkId
+    : ''
   const sortedTrails = [...trails].sort((a, b) =>
     a.name.localeCompare(b.name, 'fr-CA'),
   )
-  const visibleTrails = selectedParkId
-    ? sortedTrails.filter((trail) => trail.parkId === selectedParkId)
+  const visibleTrails = activeParkId
+    ? sortedTrails.filter((trail) => trail.parkId === activeParkId)
     : sortedTrails
 
   return (
@@ -25,7 +28,7 @@ function TrailList({ trails }: TrailListProps) {
         <label htmlFor="park-filter">Park</label>
         <select
           id="park-filter"
-          value={selectedParkId}
+          value={activeParkId}
           onChange={(e) => setSelectedParkId(e.target.value)}
         >
           <option value="">All parks</option>

@@ -1,10 +1,17 @@
 import { useEffect, useState } from 'react'
 import { fetchAuthSession, signInWithRedirect, signOut } from 'aws-amplify/auth'
+import { isEditor } from './auth/groups.ts'
 import AuthGate from './components/AuthGate.tsx'
 import TrailList from './components/TrailList.tsx'
 import type { Trail } from './types/trail.ts'
 
 type TrailsStatus = 'loading' | 'ok' | 'unauthorized' | 'forbidden' | 'error'
+
+function responseStatus(res: Response): Exclude<TrailsStatus, 'loading' | 'ok'> | null {
+  if (res.status === 401) return 'unauthorized'
+  if (res.status === 403) return 'forbidden'
+  return res.ok ? null : 'error'
+}
 
 function TrailsView() {
   const [trails, setTrails] = useState<Trail[]>([])
@@ -22,23 +29,20 @@ function TrailsView() {
           setStatus('unauthorized')
           return
         }
-        const response = await fetch('/api/trails', {
-          headers: { Authorization: `Bearer ${accessToken}` },
-        })
+        const editor = isEditor(tokens?.accessToken?.payload)
+        const headers = { Authorization: `Bearer ${accessToken}` }
+        const [trailsRes, parksRes] = await Promise.all([
+          fetch('/api/trails', { headers }),
+          editor ? fetch('/api/parks', { headers }) : Promise.resolve(null),
+        ])
         if (cancelled) return
-        if (response.status === 401) {
-          setStatus('unauthorized')
+        const failed = responseStatus(trailsRes) ?? (parksRes ? responseStatus(parksRes) : null)
+        if (failed) {
+          setStatus(failed)
           return
         }
-        if (response.status === 403) {
-          setStatus('forbidden')
-          return
-        }
-        if (!response.ok) {
-          setStatus('error')
-          return
-        }
-        const data = (await response.json()) as Trail[]
+        const data = (await trailsRes.json()) as Trail[]
+        if (parksRes) await parksRes.json()
         if (!cancelled) {
           setTrails(data)
           setStatus('ok')
@@ -86,7 +90,10 @@ function TrailsView() {
       ) : trails.length === 0 ? (
         <p>No trails yet.</p>
       ) : (
-        <TrailList trails={trails} />
+        <>
+          <button type="button">Add trail</button>
+          <TrailList trails={trails} onEdit={() => {}} />
+        </>
       )}
     </main>
   )

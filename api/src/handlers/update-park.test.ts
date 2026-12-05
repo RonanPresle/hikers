@@ -36,3 +36,6 @@ test('returns 403 when cognito:groups claim is missing', () =>
 
 test('returns 403 for a hikers-viewer caller', () =>
   expectRejected(eventWith([HIKERS_VIEWER_GROUP], 'p1', validBody), 403, 'Forbidden'))
+
+test('returns 404 when id path parameter is missing', () =>
+  expectRejected(eventWith([HIKERS_EDITOR_GROUP], undefined, validBody), 404, 'Park not found'))

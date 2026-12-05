@@ -12,3 +12,7 @@ test('rejects blank name', () => {
 test('rejects name longer than 200 characters', () => {
   expect(parkInputSchema.safeParse({ name: 'a'.repeat(201) }).success).toBe(false)
 })
+
+test('rejects unknown extra properties', () => {
+  expect(parkInputSchema.safeParse({ name: 'Oka', extra: true }).success).toBe(false)
+})

@@ -141,7 +141,7 @@ test('deletePark checks trails and deletes park and lock in a transaction', asyn
   expect(send.mock.calls[1][0]).toBeInstanceOf(QueryCommand)
   expect(send.mock.calls[1][0].input).toEqual({
     TableName: 't', KeyConditionExpression: 'pk = :pk AND begins_with(sk, :prefix)',
-    ExpressionAttributeValues: { ':pk': 'UNIQUE#TRAIL', ':prefix': 'p1#' }, Limit: 1, ProjectionExpression: 'pk',
+    ExpressionAttributeValues: { ':pk': 'UNIQUE#TRAIL', ':prefix': 'p1#' }, Limit: 1, ProjectionExpression: 'pk', ConsistentRead: true,
   })
   expect(send.mock.calls[2][0]).toBeInstanceOf(TransactWriteCommand)
   expect(send.mock.calls[2][0].input.TransactItems).toEqual([

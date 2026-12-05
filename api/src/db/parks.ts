@@ -133,7 +133,7 @@ export const deletePark = async (id: string, options?: RepoOptions): Promise<voi
   const trailCheck = await client.send(
     new QueryCommand({
       TableName: tableName, KeyConditionExpression: 'pk = :pk AND begins_with(sk, :prefix)',
-      ExpressionAttributeValues: { ':pk': UNIQUE_TRAIL_PK, ':prefix': `${id}#` }, Limit: 1, ProjectionExpression: 'pk',
+      ExpressionAttributeValues: { ':pk': UNIQUE_TRAIL_PK, ':prefix': `${id}#` }, Limit: 1, ProjectionExpression: 'pk', ConsistentRead: true,
     }),
   )
   if ((trailCheck.Items?.length ?? 0) > 0) throw new ParkHasTrailsError(`Park ${id} still has trails`)

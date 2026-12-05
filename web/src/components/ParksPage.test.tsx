@@ -162,3 +162,9 @@ test('shows fallback conflict message on 409 without error field', async () => {
   await confirmDelete([409, {}])
   expect(await screen.findByRole('alert')).toHaveTextContent('Cannot delete a park that still has trails')
 })
+test('keeps park and shows error alert on 500 when deleting', async () => {
+  await confirmDelete([500, {}])
+  expect(await screen.findByRole('alert')).toHaveTextContent('Could not delete park. Please try again.')
+  expect(screen.queryByRole('dialog', { name: 'Confirm deletion' })).not.toBeInTheDocument()
+  expect(screen.getByRole('cell', { name: 'Parc national du Bic' })).toBeInTheDocument()
+})

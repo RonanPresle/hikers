@@ -74,6 +74,7 @@ function ParksPage() {
         const data = (await response.json().catch(() => ({}))) as { error?: string }
         setPendingDelete(null); setDeleteError(data.error ?? 'Cannot delete a park that still has trails'); return
       }
+      if (!response.ok) { setPendingDelete(null); setDeleteError('Could not delete park. Please try again.'); return }
       setParks((current) => current.filter((p) => p.id !== park.id))
       setPendingDelete(null)
       setFormMode((current) => current?.kind === 'edit' && current.park.id === park.id ? null : current)

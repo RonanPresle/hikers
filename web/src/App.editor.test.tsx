@@ -141,3 +141,9 @@ test('keeps trail and shows error alert on 500 when deleting', async () => {
   expect(screen.queryByRole('dialog', { name: 'Confirm deletion' })).not.toBeInTheDocument()
   expect(screen.getByRole('cell', { name: 'Mont Royal Loop' })).toBeInTheDocument()
 })
+test('keeps trail and shows error alert on rejected fetch when deleting', async () => {
+  mockApi({ del: new Error('network error') }); await confirmDelete()
+  expect(await screen.findByRole('alert')).toHaveTextContent('Could not delete trail. Please try again.')
+  expect(screen.queryByRole('dialog', { name: 'Confirm deletion' })).not.toBeInTheDocument()
+  expect(screen.getByRole('cell', { name: 'Mont Royal Loop' })).toBeInTheDocument()
+})

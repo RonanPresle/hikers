@@ -109,6 +109,9 @@ function TrailsView() {
       }
       setTrails((current) => current.filter((t) => t.id !== trail.id))
       setPendingDelete(null)
+    } catch {
+      setPendingDelete(null)
+      setDeleteError('Could not delete trail. Please try again.')
     } finally {
       setDeleting(false)
     }

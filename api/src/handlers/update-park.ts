@@ -33,7 +33,8 @@ export const createHandler =
       if (error instanceof ParkConflictError) {
         return errorResponse(409, 'A park with this name already exists')
       }
-      throw error
+      console.error('Failed to update park', error)
+      return errorResponse(500, 'Internal server error')
     }
   }
 

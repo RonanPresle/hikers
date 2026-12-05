@@ -81,3 +81,15 @@ test('returns 409 when updatePark throws ParkConflictError', async () => {
   const response = await createHandler({ updatePark })(eventWith([HIKERS_EDITOR_GROUP], 'p1', validBody))
   expect(response).toEqual(expectedJson(409, { error: 'A park with this name already exists' }))
 })
+
+test('returns 500 without leaking internals when updatePark throws', async () => {
+  const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+  try {
+    const updatePark = vi.fn().mockRejectedValue(new Error('DynamoDB throttle details'))
+    const response = await createHandler({ updatePark })(eventWith([HIKERS_EDITOR_GROUP], 'p1', validBody))
+    expect(response).toEqual(expectedJson(500, { error: 'Internal server error' }))
+    expect(errSpy).toHaveBeenCalledTimes(1)
+  } finally {
+    errSpy.mockRestore()
+  }
+})

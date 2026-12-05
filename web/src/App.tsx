@@ -113,6 +113,7 @@ function TrailsView() {
       }
       setTrails((current) => current.filter((t) => t.id !== trail.id))
       setPendingDelete(null)
+      setFormMode((current) => current?.kind === 'edit' && current.trail.id === trail.id ? null : current)
     } catch {
       setPendingDelete(null)
       setDeleteError('Could not delete trail. Please try again.')

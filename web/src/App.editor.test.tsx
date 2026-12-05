@@ -152,3 +152,10 @@ test('transitions to session-expired alert on 401 when deleting', async () => {
   expect(await screen.findByRole('alert')).toHaveTextContent('Your session has expired. Please sign in again.')
   expect(screen.queryByRole('dialog', { name: 'Confirm deletion' })).not.toBeInTheDocument()
 })
+test('closes edit form when deleting the trail being edited', async () => {
+  mockApi({ del: 204 }); render(<App />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Edit' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm delete' }))
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument())
+})

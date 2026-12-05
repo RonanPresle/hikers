@@ -47,3 +47,13 @@ test('shows Add trail and Edit buttons and fetches /api/parks for hikers-editor'
   expect(screen.getByRole('button', { name: 'Edit' })).toBeInTheDocument()
   await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/parks', { headers: { Authorization: 'Bearer test-token' } }))
 })
+
+test('hides Add trail and Edit buttons and skips /api/parks for hikers-viewer', async () => {
+  mockSession(['hikers-viewer'])
+  render(<App />)
+
+  expect(await screen.findByRole('cell', { name: 'Mont Royal Loop' })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Add trail' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
+  expect(fetchMock).not.toHaveBeenCalledWith('/api/parks', expect.anything())
+})

@@ -15,6 +15,7 @@ function responseStatus(res: Response): Exclude<TrailsStatus, 'loading' | 'ok'> 
 
 function TrailsView() {
   const [trails, setTrails] = useState<Trail[]>([])
+  const [canEdit, setCanEdit] = useState(false)
   const [status, setStatus] = useState<TrailsStatus>('loading')
   const [attempt, setAttempt] = useState(0)
 
@@ -44,6 +45,7 @@ function TrailsView() {
         const data = (await trailsRes.json()) as Trail[]
         if (parksRes) await parksRes.json()
         if (!cancelled) {
+          setCanEdit(editor)
           setTrails(data)
           setStatus('ok')
         }
@@ -91,8 +93,8 @@ function TrailsView() {
         <p>No trails yet.</p>
       ) : (
         <>
-          <button type="button">Add trail</button>
-          <TrailList trails={trails} onEdit={() => {}} />
+          {canEdit && <button type="button">Add trail</button>}
+          <TrailList trails={trails} onEdit={canEdit ? () => {} : undefined} />
         </>
       )}
     </main>

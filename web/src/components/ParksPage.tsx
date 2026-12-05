@@ -29,9 +29,7 @@ function ParksPage() {
         if (failed) { setStatus(failed); return }
         const data = (await res.json()) as Park[]
         if (!cancelled) { setParks(data); setStatus('ok') }
-      } catch {
-        if (!cancelled) setStatus('error')
-      }
+      } catch { if (!cancelled) setStatus('error') }
     })()
     return () => { cancelled = true }
   }, [attempt])
@@ -39,57 +37,42 @@ function ParksPage() {
   const handleSavePark = async (input: ParkInput): Promise<ParkFormErrors | null> => {
     const mode = formMode
     if (!mode) return null
-    const accessToken = (await fetchAuthSession()).tokens?.accessToken?.toString()
-    if (!accessToken) { setStatus('unauthorized'); setFormMode(null); return null }
-    const response = await fetch(
-      mode.kind === 'edit' ? `/api/parks/${encodeURIComponent(mode.park.id)}` : '/api/parks',
-      { method: mode.kind === 'edit' ? 'PUT' : 'POST', headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' }, body: JSON.stringify(input) },
-    )
-    if (response.status === 401 || response.status === 403) { setStatus(response.status === 401 ? 'unauthorized' : 'forbidden'); setFormMode(null); return null }
-    if (response.status === 400) {
-      const data = (await response.json().catch(() => ({}))) as { error?: string; issues?: Array<{ path: string; message: string }> }
-      return { form: data.error ?? 'Invalid park', fields: Object.fromEntries((data.issues ?? []).map((i) => [i.path, i.message])) }
-    }
-    if (response.status === 409) {
-      const data = (await response.json().catch(() => ({}))) as { error?: string }
-      return { form: data.error ?? 'A park with this name already exists' }
-    }
-    if (!response.ok) return { form: 'Could not save park. Please try again.' }
-    const saved = (await response.json()) as Park
-    setParks((current) => mode.kind === 'edit' ? current.map((p) => (p.id === saved.id ? saved : p)) : [...current, saved])
-    setFormMode(null); return null
+    try {
+      const accessToken = (await fetchAuthSession()).tokens?.accessToken?.toString()
+      if (!accessToken) { setStatus('unauthorized'); setFormMode(null); return null }
+      const response = await fetch(
+        mode.kind === 'edit' ? `/api/parks/${encodeURIComponent(mode.park.id)}` : '/api/parks',
+        { method: mode.kind === 'edit' ? 'PUT' : 'POST', headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' }, body: JSON.stringify(input) },
+      )
+      if (response.status === 401 || response.status === 403) { setStatus(response.status === 401 ? 'unauthorized' : 'forbidden'); setFormMode(null); return null }
+      if (response.status === 400) {
+        const data = (await response.json().catch(() => ({}))) as { error?: string; issues?: Array<{ path: string; message: string }> }
+        return { form: data.error ?? 'Invalid park', fields: Object.fromEntries((data.issues ?? []).map((i) => [i.path, i.message])) }
+      }
+      if (response.status === 409) {
+        const data = (await response.json().catch(() => ({}))) as { error?: string }
+        return { form: data.error ?? 'A park with this name already exists' }
+      }
+      if (!response.ok) return { form: 'Could not save park. Please try again.' }
+      const saved = (await response.json()) as Park
+      setParks((current) => mode.kind === 'edit' ? current.map((p) => (p.id === saved.id ? saved : p)) : [...current, saved])
+      setFormMode(null); return null
+    } catch { return { form: 'Could not save park. Please try again.' } }
   }
 
   return (
     <main>
       <h1>Parks</h1>
       {status === 'unauthorized' ? (
-        <div role="alert">
-          <p>Your session has expired. Please sign in again.</p>
-          <button type="button" onClick={() => { void signInWithRedirect({ options: { prompt: 'LOGIN' } }).catch(() => {}) }}>Sign in again</button>
-        </div>
+        <div role="alert"><p>Your session has expired. Please sign in again.</p><button type="button" onClick={() => { void signInWithRedirect({ options: { prompt: 'LOGIN' } }).catch(() => {}) }}>Sign in again</button></div>
       ) : status === 'forbidden' ? (
-        <div role="alert">
-          <p>You do not have access to Hikers</p>
-          <button type="button" onClick={() => { void signOut().catch(() => {}) }}>Sign out</button>
-        </div>
+        <div role="alert"><p>You do not have access to Hikers</p><button type="button" onClick={() => { void signOut().catch(() => {}) }}>Sign out</button></div>
       ) : status === 'error' ? (
-        <div role="alert">
-          <p>Could not load parks. Please try again.</p>
-          <button type="button" onClick={() => { setStatus('loading'); setAttempt((c) => c + 1) }}>Retry</button>
-        </div>
-      ) : status === 'loading' ? (
-        <p role="status">Loading parks…</p>
-      ) : (
+        <div role="alert"><p>Could not load parks. Please try again.</p><button type="button" onClick={() => { setStatus('loading'); setAttempt((c) => c + 1) }}>Retry</button></div>
+      ) : status === 'loading' ? <p role="status">Loading parks…</p> : (
         <>
           {!formMode && <button type="button" onClick={() => setFormMode({ kind: 'create' })}>Add park</button>}
-          {formMode && (
-            <ParkForm
-              key={formMode.kind === 'edit' ? formMode.park.id : 'create'}
-              initialPark={formMode.kind === 'edit' ? formMode.park : undefined}
-              onSubmit={handleSavePark} onCancel={() => setFormMode(null)}
-            />
-          )}
+          {formMode && <ParkForm key={formMode.kind === 'edit' ? formMode.park.id : 'create'} initialPark={formMode.kind === 'edit' ? formMode.park : undefined} onSubmit={handleSavePark} onCancel={() => setFormMode(null)} />}
           {parks.length === 0 ? <p>No parks yet.</p> : <ParkList parks={parks} onEdit={(park) => setFormMode({ kind: 'edit', park })} />}
         </>
       )}

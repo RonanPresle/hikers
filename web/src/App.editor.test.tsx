@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
 const authMocks = vi.hoisted(() => ({
@@ -26,6 +26,9 @@ const mockSession = (groups: string[]) => authMocks.fetchAuthSession.mockResolve
     idToken: { payload: { email: 'editor@example.com' } },
   },
 })
+
+const set = (label: string, value: string) =>
+  fireEvent.change(within(screen.getByRole('button', { name: 'Save' }).closest('form')!).getByLabelText(label), { target: { value } })
 
 beforeEach(() => {
   authMocks.initAuth.mockResolvedValue({})
@@ -66,4 +69,24 @@ test('shows Add trail button on empty catalogue for hikers-editor', async () => 
 
   expect(await screen.findByText('No trails yet.')).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Add trail' })).toBeInTheDocument()
+})
+
+test('creates a trail via POST /api/trails and appends it to the list', async () => {
+  const created: Trail = { id: 'trail-2', name: 'Le Pic-Champlain', parkId: 'bic', parkName: 'Parc national du Bic', lengthKm: 6, elevationGainM: null }
+  fetchMock.mockImplementation((url: string, init?: RequestInit) => Promise.resolve(
+    init?.method === 'POST' ? jsonRes(201, created) : url === '/api/parks' ? jsonRes(200, apiParks) : jsonRes(200, apiTrails),
+  ))
+  render(<App />)
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Add trail' }))
+  set('Name', 'Le Pic-Champlain'); set('Park', 'bic'); set('Length (km)', '6')
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+  expect(await screen.findByRole('cell', { name: 'Le Pic-Champlain' })).toBeInTheDocument()
+  expect(screen.queryByRole('heading', { name: 'Add trail' })).not.toBeInTheDocument()
+  expect(fetchMock).toHaveBeenCalledWith('/api/trails', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer test-token', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: 'Le Pic-Champlain', parkId: 'bic', lengthKm: 6, elevationGainM: null }),
+  })
 })

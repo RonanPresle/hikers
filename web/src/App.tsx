@@ -2,10 +2,13 @@ import { useEffect, useState } from 'react'
 import { fetchAuthSession, signInWithRedirect, signOut } from 'aws-amplify/auth'
 import { isEditor } from './auth/groups.ts'
 import AuthGate from './components/AuthGate.tsx'
+import TrailForm, { type TrailFormErrors } from './components/TrailForm.tsx'
 import TrailList from './components/TrailList.tsx'
-import type { Trail } from './types/trail.ts'
+import type { Park } from './types/park.ts'
+import type { Trail, TrailInput } from './types/trail.ts'
 
 type TrailsStatus = 'loading' | 'ok' | 'unauthorized' | 'forbidden' | 'error'
+type FormMode = { kind: 'create' } | { kind: 'edit'; trail: Trail } | null
 
 function responseStatus(res: Response): Exclude<TrailsStatus, 'loading' | 'ok'> | null {
   if (res.status === 401) return 'unauthorized'
@@ -15,7 +18,9 @@ function responseStatus(res: Response): Exclude<TrailsStatus, 'loading' | 'ok'> 
 
 function TrailsView() {
   const [trails, setTrails] = useState<Trail[]>([])
+  const [parks, setParks] = useState<Park[]>([])
   const [canEdit, setCanEdit] = useState(false)
+  const [formMode, setFormMode] = useState<FormMode>(null)
   const [status, setStatus] = useState<TrailsStatus>('loading')
   const [attempt, setAttempt] = useState(0)
 
@@ -43,9 +48,10 @@ function TrailsView() {
           return
         }
         const data = (await trailsRes.json()) as Trail[]
-        if (parksRes) await parksRes.json()
+        const loadedParks = parksRes ? ((await parksRes.json()) as Park[]) : []
         if (!cancelled) {
           setCanEdit(editor)
+          setParks(loadedParks)
           setTrails(data)
           setStatus('ok')
         }
@@ -67,6 +73,19 @@ function TrailsView() {
   const handleRetry = () => {
     setStatus('loading')
     setAttempt((count) => count + 1)
+  }
+  const handleSaveTrail = async (input: TrailInput): Promise<TrailFormErrors | null> => {
+    const { tokens } = await fetchAuthSession()
+    const accessToken = tokens?.accessToken?.toString()
+    const response = await fetch('/api/trails', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(input),
+    })
+    const saved = (await response.json()) as Trail
+    setTrails((current) => [...current, saved])
+    setFormMode(null)
+    return null
   }
 
   return (
@@ -91,7 +110,18 @@ function TrailsView() {
         <p role="status">Loading trails…</p>
       ) : (
         <>
-          {canEdit && <button type="button">Add trail</button>}
+          {canEdit && !formMode && (
+            <button type="button" onClick={() => setFormMode({ kind: 'create' })}>Add trail</button>
+          )}
+          {canEdit && formMode && (
+            <TrailForm
+              key={formMode.kind === 'edit' ? formMode.trail.id : 'create'}
+              parks={parks}
+              initialTrail={formMode.kind === 'edit' ? formMode.trail : undefined}
+              onSubmit={handleSaveTrail}
+              onCancel={() => setFormMode(null)}
+            />
+          )}
           {trails.length === 0 ? (
             <p>No trails yet.</p>
           ) : (

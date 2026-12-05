@@ -1,6 +1,6 @@
 import type { APIGatewayProxyEventV2WithJWTAuthorizer } from 'aws-lambda'
 import { expect, test, vi } from 'vitest'
-import { HIKERS_EDITOR_GROUP } from '../auth/groups.ts'
+import { HIKERS_EDITOR_GROUP, HIKERS_VIEWER_GROUP } from '../auth/groups.ts'
 import { createHandler } from './update-park.ts'
 
 const validInput = { name: 'Mont-Tremblant' }
@@ -33,3 +33,6 @@ test('returns 200 and updated park for a hikers-editor caller', async () => {
 
 test('returns 403 when cognito:groups claim is missing', () =>
   expectRejected(eventWith(undefined, 'p1', validBody), 403, 'Forbidden'))
+
+test('returns 403 for a hikers-viewer caller', () =>
+  expectRejected(eventWith([HIKERS_VIEWER_GROUP], 'p1', validBody), 403, 'Forbidden'))

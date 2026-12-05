@@ -1,0 +1,25 @@
+import type { APIGatewayProxyEventV2WithJWTAuthorizer } from 'aws-lambda'
+import { expect, test, vi } from 'vitest'
+import { HIKERS_EDITOR_GROUP } from '../auth/groups.ts'
+import { createHandler } from './create-park.ts'
+
+const validInput = { name: 'Mont-Tremblant' }
+const validBody = JSON.stringify(validInput)
+const createdPark = { id: 'p1', ...validInput }
+
+const eventWith = (groups?: unknown, body?: string, isBase64Encoded = false) =>
+  ({
+    body, isBase64Encoded,
+    requestContext: { authorizer: { jwt: { claims: groups === undefined ? {} : { 'cognito:groups': groups } } } },
+  }) as unknown as APIGatewayProxyEventV2WithJWTAuthorizer
+
+const expectedJson = (statusCode: number, body: unknown) => ({
+  statusCode, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
+})
+
+test('returns 201 and created park for a hikers-editor caller', async () => {
+  const createPark = vi.fn().mockResolvedValue(createdPark)
+  const response = await createHandler({ createPark })(eventWith([HIKERS_EDITOR_GROUP], validBody))
+  expect(response).toEqual(expectedJson(201, createdPark))
+  expect(createPark).toHaveBeenCalledWith(validInput)
+})

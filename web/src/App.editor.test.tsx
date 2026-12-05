@@ -29,6 +29,11 @@ const submitEdit = async () => {
   fireEvent.click(await screen.findByRole('button', { name: 'Edit' }))
   fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 }
+const confirmDelete = async () => {
+  render(<App />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Delete' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm delete' }))
+}
 
 beforeEach(() => {
   authMocks.initAuth.mockResolvedValue({}); authMocks.signInWithRedirect.mockResolvedValue(undefined); authMocks.signOut.mockResolvedValue(undefined)
@@ -125,10 +130,14 @@ test('closes confirmation dialog on Cancel without sending DELETE', async () => 
   expect(fetchMock).not.toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ method: 'DELETE' }))
 })
 test('deletes trail via DELETE /api/trails/{id} on Confirm delete and removes it on 204', async () => {
-  mockApi({ del: 204 }); render(<App />)
-  fireEvent.click(await screen.findByRole('button', { name: 'Delete' }))
-  fireEvent.click(screen.getByRole('button', { name: 'Confirm delete' }))
+  mockApi({ del: 204 }); await confirmDelete()
   await waitFor(() => expect(screen.queryByRole('cell', { name: 'Mont Royal Loop' })).not.toBeInTheDocument())
   expect(screen.queryByRole('dialog', { name: 'Confirm deletion' })).not.toBeInTheDocument()
   expect(fetchMock).toHaveBeenCalledWith('/api/trails/trail-1', { method: 'DELETE', headers: { Authorization: 'Bearer test-token' } })
+})
+test('keeps trail and shows error alert on 500 when deleting', async () => {
+  mockApi({ del: 500 }); await confirmDelete()
+  expect(await screen.findByRole('alert')).toHaveTextContent('Could not delete trail. Please try again.')
+  expect(screen.queryByRole('dialog', { name: 'Confirm deletion' })).not.toBeInTheDocument()
+  expect(screen.getByRole('cell', { name: 'Mont Royal Loop' })).toBeInTheDocument()
 })

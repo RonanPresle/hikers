@@ -20,6 +20,7 @@ function TrailsView() {
   const [formMode, setFormMode] = useState<FormMode>(null)
   const [pendingDelete, setPendingDelete] = useState<Trail | null>(null)
   const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
   const [status, setStatus] = useState<TrailsStatus>('loading')
   const [attempt, setAttempt] = useState(0)
 
@@ -101,10 +102,13 @@ function TrailsView() {
       const response = await fetch(`/api/trails/${encodeURIComponent(trail.id)}`, {
         method: 'DELETE', headers: { Authorization: `Bearer ${accessToken}` },
       })
-      if (response.ok) {
-        setTrails((current) => current.filter((t) => t.id !== trail.id))
+      if (!response.ok) {
         setPendingDelete(null)
+        setDeleteError('Could not delete trail. Please try again.')
+        return
       }
+      setTrails((current) => current.filter((t) => t.id !== trail.id))
+      setPendingDelete(null)
     } finally {
       setDeleting(false)
     }
@@ -140,6 +144,7 @@ function TrailsView() {
               onSubmit={handleSaveTrail} onCancel={() => setFormMode(null)}
             />
           )}
+          {deleteError && <div role="alert">{deleteError}</div>}
           {pendingDelete && (
             <div role="dialog" aria-label="Confirm deletion">
               <p>{`Delete "${pendingDelete.name}"?`}</p>

@@ -22,7 +22,8 @@ export const createHandler =
       if (error instanceof ParkHasTrailsError) {
         return errorResponse(409, 'Cannot delete a park that still has trails')
       }
-      throw error
+      console.error('Failed to delete park', error)
+      return errorResponse(500, 'Internal server error')
     }
   }
 

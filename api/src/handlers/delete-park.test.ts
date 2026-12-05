@@ -50,3 +50,15 @@ test('returns 409 when deletePark throws ParkHasTrailsError', async () => {
   const response = await createHandler({ deletePark })(eventWith([HIKERS_EDITOR_GROUP], 'p1'))
   expect(response).toEqual(expectedJson(409, { error: 'Cannot delete a park that still has trails' }))
 })
+
+test('returns 500 without leaking internals when deletePark throws', async () => {
+  const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+  try {
+    const deletePark = vi.fn().mockRejectedValue(new Error('DynamoDB throttle details'))
+    const response = await createHandler({ deletePark })(eventWith([HIKERS_EDITOR_GROUP], 'p1'))
+    expect(response).toEqual(expectedJson(500, { error: 'Internal server error' }))
+    expect(errSpy).toHaveBeenCalledTimes(1)
+  } finally {
+    errSpy.mockRestore()
+  }
+})

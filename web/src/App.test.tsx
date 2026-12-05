@@ -11,8 +11,8 @@ import App from './App.tsx'
 import type { Trail } from './types/trail.ts'
 
 const apiTrails: Trail[] = [
-  { name: 'Mont Royal Loop', lengthKm: 5.2, elevationGainM: 180 },
-  { name: 'Lachine Canal Path', lengthKm: 13.5, elevationGainM: null },
+  { id: 'trail-1', name: 'Mont Royal Loop', parkId: 'mont-royal', parkName: 'Parc du Mont-Royal', lengthKm: 5.2, elevationGainM: 180 },
+  { id: 'trail-2', name: 'Lachine Canal Path', parkId: 'canal-lachine', parkName: 'Canal de Lachine', lengthKm: 13.5, elevationGainM: null },
 ]
 
 const fetchMock = vi.fn()

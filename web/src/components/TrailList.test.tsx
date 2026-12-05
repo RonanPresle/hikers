@@ -4,9 +4,9 @@ import type { Trail } from '../types/trail.ts'
 import TrailList from './TrailList.tsx'
 
 const fixtureTrails: readonly Trail[] = [
-  { name: 'Le Malard', lengthKm: 17.6, elevationGainM: null },
-  { name: 'La Roche', lengthKm: 5.4, elevationGainM: 340 },
-  { name: 'Belvédère des Chutes-Croche', lengthKm: 0.72, elevationGainM: 25 },
+  { id: 'trail-1', name: 'Le Malard', parkId: 'mont-tremblant', parkName: 'Parc national du Mont-Tremblant', lengthKm: 17.6, elevationGainM: null },
+  { id: 'trail-2', name: 'La Roche', parkId: 'mont-tremblant', parkName: 'Parc national du Mont-Tremblant', lengthKm: 5.4, elevationGainM: 340 },
+  { id: 'trail-3', name: 'Belvédère des Chutes-Croche', parkId: 'jacques-cartier', parkName: 'Parc national de la Jacques-Cartier', lengthKm: 0.72, elevationGainM: 25 },
 ]
 
 function renderBodyRows(trails: readonly Trail[]) {
@@ -29,11 +29,11 @@ test('renders one row per trail', () => {
 
 test('sorts trails alphabetically by name, accent and apostrophe aware', () => {
   const unsorted: readonly Trail[] = [
-    { name: 'Le Malard', lengthKm: 17.6, elevationGainM: null },
-    { name: "L'Ours", lengthKm: 17.1, elevationGainM: null },
-    { name: 'La Roche', lengthKm: 5.4, elevationGainM: 340 },
-    { name: 'Belvédère des Chutes-Croche', lengthKm: 0.72, elevationGainM: 25 },
-    { name: 'Bois', lengthKm: 1, elevationGainM: 1 },
+    { id: 't1', name: 'Le Malard', parkId: 'p1', parkName: 'Park A', lengthKm: 17.6, elevationGainM: null },
+    { id: 't2', name: "L'Ours", parkId: 'p1', parkName: 'Park A', lengthKm: 17.1, elevationGainM: null },
+    { id: 't3', name: 'La Roche', parkId: 'p1', parkName: 'Park A', lengthKm: 5.4, elevationGainM: 340 },
+    { id: 't4', name: 'Belvédère des Chutes-Croche', parkId: 'p1', parkName: 'Park A', lengthKm: 0.72, elevationGainM: 25 },
+    { id: 't5', name: 'Bois', parkId: 'p1', parkName: 'Park A', lengthKm: 1, elevationGainM: 1 },
   ]
 
   const names = renderBodyRows(unsorted).map((row) => row.cells[0].textContent)
@@ -47,25 +47,32 @@ test('sorts trails alphabetically by name, accent and apostrophe aware', () => {
 })
 
 test('shows the length in km', () => {
-  const [row] = renderBodyRows([
-    { name: 'Belvédère des Chutes-Croche', lengthKm: 0.72, elevationGainM: 25 },
-  ])
+  const [row] = renderBodyRows([fixtureTrails[2]])
 
-  expect(row.cells[1]).toHaveTextContent('0.72 km')
+  expect(row.cells[2]).toHaveTextContent('0.72 km')
 })
 
 test('shows the elevation gain in m', () => {
-  const [row] = renderBodyRows([
-    { name: 'La Roche', lengthKm: 5.4, elevationGainM: 340 },
-  ])
+  const [row] = renderBodyRows([fixtureTrails[1]])
 
-  expect(row.cells[2]).toHaveTextContent('340 m')
+  expect(row.cells[3]).toHaveTextContent('340 m')
 })
 
 test('leaves the elevation gain cell empty when unknown', () => {
-  const [row] = renderBodyRows([
-    { name: 'Le Malard', lengthKm: 17.6, elevationGainM: null },
-  ])
+  const [row] = renderBodyRows([fixtureTrails[0]])
 
-  expect(row.cells[2]).toBeEmptyDOMElement()
+  expect(row.cells[3]).toBeEmptyDOMElement()
+})
+
+test('shows the park name in the Park column between Name and Length', () => {
+  const { container } = render(<TrailList trails={[fixtureTrails[1]]} />)
+
+  const headers = within(container)
+    .getAllByRole('columnheader')
+    .map((header) => header.textContent)
+  expect(headers).toEqual(['Name', 'Park', 'Length', 'Elevation gain'])
+
+  const [, body] = within(container).getAllByRole('rowgroup')
+  const [row] = within(body).getAllByRole('row') as HTMLTableRowElement[]
+  expect(row.cells[1]).toHaveTextContent('Parc national du Mont-Tremblant')
 })

@@ -15,6 +15,7 @@ function TrailList({ trails }: TrailListProps) {
       <thead>
         <tr>
           <th scope="col">Name</th>
+          <th scope="col">Park</th>
           <th scope="col">Length</th>
           <th scope="col">Elevation gain</th>
         </tr>
@@ -23,6 +24,7 @@ function TrailList({ trails }: TrailListProps) {
         {sortedTrails.map((trail) => (
           <tr key={trail.name}>
             <td>{trail.name}</td>
+            <td>{trail.parkName}</td>
             <td>{`${trail.lengthKm} km`}</td>
             <td>
               {trail.elevationGainM === null ? '' : `${trail.elevationGainM} m`}

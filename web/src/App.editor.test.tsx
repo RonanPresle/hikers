@@ -126,3 +126,18 @@ test('shows inline field errors and keeps form open on 400 response', async () =
   expect(screen.getByText('Name is too long')).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument()
 })
+
+test('shows conflict message in alert and keeps form open on 409 response', async () => {
+  fetchMock.mockImplementation((url: string, init?: RequestInit) => Promise.resolve(
+    init?.method === 'PUT'
+      ? jsonRes(409, { error: 'A trail with this name already exists in this park' })
+      : url === '/api/parks' ? jsonRes(200, apiParks) : jsonRes(200, apiTrails),
+  ))
+  render(<App />)
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Edit' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('A trail with this name already exists in this park')
+  expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument()
+})

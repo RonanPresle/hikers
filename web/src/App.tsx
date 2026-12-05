@@ -80,25 +80,30 @@ function TrailsView() {
     const { tokens } = await fetchAuthSession()
     const accessToken = tokens?.accessToken?.toString()
     const url = mode.kind === 'edit' ? `/api/trails/${encodeURIComponent(mode.trail.id)}` : '/api/trails'
-    const response = await fetch(url, {
-      method: mode.kind === 'edit' ? 'PUT' : 'POST',
-      headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify(input),
-    })
-    if (response.status === 400) {
-      const data = (await response.json().catch(() => ({}))) as {
-        error?: string
-        issues?: Array<{ path: string; message: string }>
+    try {
+      const response = await fetch(url, {
+        method: mode.kind === 'edit' ? 'PUT' : 'POST',
+        headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify(input),
+      })
+      if (response.status === 400) {
+        const data = (await response.json().catch(() => ({}))) as { error?: string; issues?: Array<{ path: string; message: string }> }
+        return { form: data.error ?? 'Invalid trail', fields: Object.fromEntries((data.issues ?? []).map((i) => [i.path, i.message])) }
       }
-      const fields = Object.fromEntries((data.issues ?? []).map((i) => [i.path, i.message]))
-      return { form: data.error ?? 'Invalid trail', fields }
+      if (response.status === 409) {
+        const data = (await response.json().catch(() => ({}))) as { error?: string }
+        return { form: data.error ?? 'A trail with this name already exists in this park' }
+      }
+      if (!response.ok) return { form: 'Could not save trail. Please try again.' }
+      const saved = (await response.json()) as Trail
+      setTrails((current) =>
+        mode.kind === 'edit' ? current.map((t) => (t.id === saved.id ? saved : t)) : [...current, saved],
+      )
+      setFormMode(null)
+      return null
+    } catch {
+      return { form: 'Could not save trail. Please try again.' }
     }
-    const saved = (await response.json()) as Trail
-    setTrails((current) =>
-      mode.kind === 'edit' ? current.map((t) => (t.id === saved.id ? saved : t)) : [...current, saved],
-    )
-    setFormMode(null)
-    return null
   }
 
   return (

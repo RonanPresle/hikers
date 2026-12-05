@@ -52,3 +52,11 @@ test('renders ParksPage when editor opens /parks directly', async () => {
   expect(await screen.findByRole('heading', { name: 'Parks' })).toBeInTheDocument()
   expect(await screen.findByRole('cell', { name: 'Parc national du Bic' })).toBeInTheDocument()
 })
+test('redirects hikers-viewer from /parks to / without fetching /api/parks', async () => {
+  window.history.replaceState({}, '', '/parks')
+  mockSession(['hikers-viewer']); render(<App />)
+  expect(await screen.findByRole('heading', { name: 'Hikers' })).toBeInTheDocument()
+  expect(await screen.findByRole('cell', { name: 'Mont Royal Loop' })).toBeInTheDocument()
+  expect(window.location.pathname).toBe('/')
+  expect(fetchMock).not.toHaveBeenCalledWith('/api/parks', expect.anything())
+})

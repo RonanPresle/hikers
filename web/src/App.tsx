@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { fetchAuthSession, signInWithRedirect, signOut } from 'aws-amplify/auth'
-import { BrowserRouter, Link, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom'
 import { isEditor } from './auth/groups.ts'
 import AuthGate from './components/AuthGate.tsx'
 import ParksPage from './components/ParksPage.tsx'
@@ -189,7 +189,7 @@ function App() {
             )}
             <Routes>
               <Route path="/" element={<TrailsView />} />
-              <Route path="/parks" element={<ParksPage />} />
+              <Route path="/parks" element={canEdit ? <ParksPage /> : <Navigate to="/" replace />} />
             </Routes>
           </>
         )}

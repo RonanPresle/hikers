@@ -26,3 +26,8 @@ test('renders Parks heading and loading status while fetching parks', () => {
   expect(screen.getByRole('heading', { level: 1, name: 'Parks' })).toBeInTheDocument()
   expect(screen.getByRole('status')).toHaveTextContent('Loading parks…')
 })
+test('fetches /api/parks with Bearer token and renders parks', async () => {
+  render(<ParksPage />)
+  expect(await screen.findByRole('cell', { name: 'Parc national du Bic' })).toBeInTheDocument()
+  expect(fetchMock).toHaveBeenCalledWith('/api/parks', { headers: { Authorization: 'Bearer test-token' } })
+})

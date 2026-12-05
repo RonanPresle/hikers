@@ -1,0 +1,17 @@
+import { render, screen } from '@testing-library/react'
+import { expect, test, vi } from 'vitest'
+import type { Park } from '../types/park.ts'
+import ParkForm, { type ParkFormErrors } from './ParkForm.tsx'
+
+const renderForm = (opts?: { initialPark?: Park; onSubmit?: (i: unknown) => Promise<ParkFormErrors | null> }) => {
+  const onSubmit = opts?.onSubmit ?? vi.fn().mockResolvedValue(null)
+  const onCancel = vi.fn()
+  return { onSubmit, onCancel, ...render(<ParkForm initialPark={opts?.initialPark} onSubmit={onSubmit} onCancel={onCancel} />) }
+}
+
+test('renders Add park heading and labeled Name input in a noValidate form', () => {
+  const { container } = renderForm()
+  expect(container.querySelector('form')).toHaveAttribute('novalidate')
+  expect(screen.getByRole('heading', { name: 'Add park' })).toBeInTheDocument()
+  expect(screen.getByLabelText('Name')).toHaveAttribute('type', 'text')
+})

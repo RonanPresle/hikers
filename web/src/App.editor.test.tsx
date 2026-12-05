@@ -106,3 +106,12 @@ test('hides Delete button for hikers-viewer', async () => {
   expect(await screen.findByRole('cell', { name: 'Mont Royal Loop' })).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument()
 })
+test('opens confirmation dialog with trail name on Delete without sending DELETE', async () => {
+  render(<App />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Delete' }))
+  const dialog = screen.getByRole('dialog', { name: 'Confirm deletion' })
+  expect(dialog).toHaveTextContent('Delete "Mont Royal Loop"?')
+  expect(within(dialog).getByRole('button', { name: 'Confirm delete' })).toHaveAttribute('type', 'button')
+  expect(within(dialog).getByRole('button', { name: 'Cancel' })).toHaveAttribute('type', 'button')
+  expect(fetchMock).not.toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ method: 'DELETE' }))
+})

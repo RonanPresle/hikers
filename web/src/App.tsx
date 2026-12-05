@@ -18,6 +18,7 @@ function TrailsView() {
   const [parks, setParks] = useState<Park[]>([])
   const [canEdit, setCanEdit] = useState(false)
   const [formMode, setFormMode] = useState<FormMode>(null)
+  const [pendingDelete, setPendingDelete] = useState<Trail | null>(null)
   const [status, setStatus] = useState<TrailsStatus>('loading')
   const [attempt, setAttempt] = useState(0)
 
@@ -121,7 +122,14 @@ function TrailsView() {
               onSubmit={handleSaveTrail} onCancel={() => setFormMode(null)}
             />
           )}
-          {trails.length === 0 ? <p>No trails yet.</p> : <TrailList trails={trails} onEdit={canEdit ? (trail) => setFormMode({ kind: 'edit', trail }) : undefined} onDelete={canEdit ? () => {} : undefined} />}
+          {pendingDelete && (
+            <div role="dialog" aria-label="Confirm deletion">
+              <p>{`Delete "${pendingDelete.name}"?`}</p>
+              <button type="button">Confirm delete</button>
+              <button type="button">Cancel</button>
+            </div>
+          )}
+          {trails.length === 0 ? <p>No trails yet.</p> : <TrailList trails={trails} onEdit={canEdit ? (trail) => setFormMode({ kind: 'edit', trail }) : undefined} onDelete={canEdit ? (trail) => setPendingDelete(trail) : undefined} />}
         </>
       )}
     </main>

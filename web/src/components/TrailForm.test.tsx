@@ -81,3 +81,15 @@ test('shows inline errors for non-positive length and negative elevation gain', 
   expect(screen.getByText(/elevation gain must be 0 or greater/i)).toBeInTheDocument()
   expect(onSubmit).not.toHaveBeenCalled()
 })
+test('disables Save button while onSubmit is pending', async () => {
+  let resolveSubmit!: (v: TrailFormErrors | null) => void
+  renderForm({
+    initialTrail: existingTrail,
+    onSubmit: vi.fn().mockImplementation(() => new Promise<TrailFormErrors | null>((r) => { resolveSubmit = r })),
+  })
+  const save = screen.getByRole('button', { name: 'Save' })
+  fireEvent.click(save)
+  expect(save).toBeDisabled()
+  resolveSubmit(null)
+  await waitFor(() => expect(save).toBeEnabled())
+})

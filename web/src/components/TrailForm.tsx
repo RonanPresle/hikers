@@ -15,10 +15,9 @@ function TrailForm({ parks, initialTrail, onSubmit, onCancel }: TrailFormProps) 
   const [name, setName] = useState(initialTrail?.name ?? '')
   const [parkId, setParkId] = useState(initialTrail?.parkId ?? '')
   const [lengthKm, setLengthKm] = useState(initialTrail ? String(initialTrail.lengthKm) : '')
-  const [elevationGainM, setElevationGainM] = useState(
-    initialTrail?.elevationGainM != null ? String(initialTrail.elevationGainM) : '',
-  )
+  const [elevationGainM, setElevationGainM] = useState(initialTrail?.elevationGainM != null ? String(initialTrail.elevationGainM) : '')
   const [errors, setErrors] = useState<TrailFormErrors>({})
+  const [submitting, setSubmitting] = useState(false)
   const sortedParks = [...parks].sort((a, b) => a.name.localeCompare(b.name, 'fr-CA'))
 
   const handleSubmit = async (e: FormEvent) => {
@@ -29,23 +28,16 @@ function TrailForm({ parks, initialTrail, onSubmit, onCancel }: TrailFormProps) 
     const fields: Record<string, string> = {}
     if (!trimmedName) fields.name = 'Name is required.'
     if (!parkId) fields.parkId = 'Park is required.'
-    if (lengthKm.trim() === '' || !Number.isFinite(parsedLength) || parsedLength <= 0) {
-      fields.lengthKm = 'Length must be greater than 0.'
-    }
-    if (parsedElevation !== null && (!Number.isFinite(parsedElevation) || parsedElevation < 0)) {
-      fields.elevationGainM = 'Elevation gain must be 0 or greater.'
-    }
-    if (Object.keys(fields).length > 0) {
-      setErrors({ fields })
-      return
-    }
+    if (lengthKm.trim() === '' || !Number.isFinite(parsedLength) || parsedLength <= 0) fields.lengthKm = 'Length must be greater than 0.'
+    if (parsedElevation !== null && (!Number.isFinite(parsedElevation) || parsedElevation < 0)) fields.elevationGainM = 'Elevation gain must be 0 or greater.'
+    if (Object.keys(fields).length > 0) { setErrors({ fields }); return }
     setErrors({})
-    await onSubmit({
-      name: trimmedName,
-      parkId,
-      lengthKm: parsedLength,
-      elevationGainM: parsedElevation,
-    })
+    setSubmitting(true)
+    try {
+      await onSubmit({ name: trimmedName, parkId, lengthKm: parsedLength, elevationGainM: parsedElevation })
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
@@ -60,9 +52,7 @@ function TrailForm({ parks, initialTrail, onSubmit, onCancel }: TrailFormProps) 
         <label htmlFor="trail-park">Park</label>
         <select id="trail-park" value={parkId} onChange={(e) => setParkId(e.target.value)}>
           <option value="">Select a park</option>
-          {sortedParks.map((park) => (
-            <option key={park.id} value={park.id}>{park.name}</option>
-          ))}
+          {sortedParks.map((park) => <option key={park.id} value={park.id}>{park.name}</option>)}
         </select>
         {errors.fields?.parkId && <p>{errors.fields.parkId}</p>}
       </div>
@@ -77,7 +67,7 @@ function TrailForm({ parks, initialTrail, onSubmit, onCancel }: TrailFormProps) 
         {errors.fields?.elevationGainM && <p>{errors.fields.elevationGainM}</p>}
       </div>
       <div>
-        <button type="submit">Save</button>
+        <button type="submit" disabled={submitting}>Save</button>
         <button type="button" onClick={onCancel}>Cancel</button>
       </div>
     </form>

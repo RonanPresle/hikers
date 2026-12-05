@@ -1,9 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
-const authMocks = vi.hoisted(() => ({
-  initAuth: vi.fn(), fetchAuthSession: vi.fn(), signInWithRedirect: vi.fn(), signOut: vi.fn(),
-}))
+const authMocks = vi.hoisted(() => ({ initAuth: vi.fn(), fetchAuthSession: vi.fn(), signInWithRedirect: vi.fn(), signOut: vi.fn() }))
 vi.mock('./auth/config.ts', () => ({ initAuth: authMocks.initAuth }))
 vi.mock('aws-amplify/auth', () => authMocks)
 
@@ -11,133 +9,91 @@ import App from './App.tsx'
 import type { Park } from './types/park.ts'
 import type { Trail } from './types/trail.ts'
 
-const apiParks: Park[] = [
-  { id: 'mont-royal', name: 'Parc du Mont-Royal' },
-  { id: 'bic', name: 'Parc national du Bic' },
-]
-const apiTrails: Trail[] = [
-  { id: 'trail-1', name: 'Mont Royal Loop', parkId: 'mont-royal', parkName: 'Parc du Mont-Royal', lengthKm: 5.2, elevationGainM: 180 },
-]
+const apiParks: Park[] = [{ id: 'mont-royal', name: 'Parc du Mont-Royal' }, { id: 'bic', name: 'Parc national du Bic' }]
+const apiTrails: Trail[] = [{ id: 'trail-1', name: 'Mont Royal Loop', parkId: 'mont-royal', parkName: 'Parc du Mont-Royal', lengthKm: 5.2, elevationGainM: 180 }]
 const fetchMock = vi.fn()
 const jsonRes = (status: number, body: unknown) => ({ ok: status >= 200 && status < 300, status, json: () => Promise.resolve(body) })
 const mockSession = (groups: string[]) => authMocks.fetchAuthSession.mockResolvedValue({
-  tokens: {
-    accessToken: { toString: () => 'test-token', payload: { 'cognito:groups': groups } },
-    idToken: { payload: { email: 'editor@example.com' } },
-  },
+  tokens: { accessToken: { toString: () => 'test-token', payload: { 'cognito:groups': groups } }, idToken: { payload: { email: 'editor@example.com' } } },
 })
-
+const mockApi = (opts?: { trails?: Trail[]; save?: [number, unknown] }) =>
+  fetchMock.mockImplementation((url: string, init?: RequestInit) => Promise.resolve(
+    init?.method && opts?.save ? jsonRes(...opts.save) : url === '/api/parks' ? jsonRes(200, apiParks) : jsonRes(200, opts?.trails ?? apiTrails),
+  ))
 const set = (label: string, value: string) =>
   fireEvent.change(within(screen.getByRole('button', { name: 'Save' }).closest('form')!).getByLabelText(label), { target: { value } })
+const submitEdit = async () => {
+  render(<App />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Edit' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+}
 
 beforeEach(() => {
-  authMocks.initAuth.mockResolvedValue({})
-  authMocks.signInWithRedirect.mockResolvedValue(undefined)
-  authMocks.signOut.mockResolvedValue(undefined)
-  mockSession(['hikers-editor'])
-  fetchMock.mockImplementation((url: string) =>
-    Promise.resolve(url === '/api/parks' ? jsonRes(200, apiParks) : jsonRes(200, apiTrails)),
-  )
-  vi.stubGlobal('fetch', fetchMock)
+  authMocks.initAuth.mockResolvedValue({}); authMocks.signInWithRedirect.mockResolvedValue(undefined); authMocks.signOut.mockResolvedValue(undefined)
+  mockSession(['hikers-editor']); mockApi(); vi.stubGlobal('fetch', fetchMock)
 })
-
 afterEach(() => { vi.unstubAllGlobals(); vi.clearAllMocks() })
 
 test('shows Add trail and Edit buttons and fetches /api/parks for hikers-editor', async () => {
   render(<App />)
-
   expect(await screen.findByRole('button', { name: 'Add trail' })).toHaveAttribute('type', 'button')
   expect(screen.getByRole('button', { name: 'Edit' })).toBeInTheDocument()
   await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/parks', { headers: { Authorization: 'Bearer test-token' } }))
 })
-
 test('hides Add trail and Edit buttons and skips /api/parks for hikers-viewer', async () => {
-  mockSession(['hikers-viewer'])
-  render(<App />)
-
+  mockSession(['hikers-viewer']); render(<App />)
   expect(await screen.findByRole('cell', { name: 'Mont Royal Loop' })).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Add trail' })).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
   expect(fetchMock).not.toHaveBeenCalledWith('/api/parks', expect.anything())
 })
-
 test('shows Add trail button on empty catalogue for hikers-editor', async () => {
-  fetchMock.mockImplementation((url: string) =>
-    Promise.resolve(url === '/api/parks' ? jsonRes(200, apiParks) : jsonRes(200, [])),
-  )
-  render(<App />)
-
+  mockApi({ trails: [] }); render(<App />)
   expect(await screen.findByText('No trails yet.')).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Add trail' })).toBeInTheDocument()
 })
-
 test('creates a trail via POST /api/trails and appends it to the list', async () => {
-  const created: Trail = { id: 'trail-2', name: 'Le Pic-Champlain', parkId: 'bic', parkName: 'Parc national du Bic', lengthKm: 6, elevationGainM: null }
-  fetchMock.mockImplementation((url: string, init?: RequestInit) => Promise.resolve(
-    init?.method === 'POST' ? jsonRes(201, created) : url === '/api/parks' ? jsonRes(200, apiParks) : jsonRes(200, apiTrails),
-  ))
+  mockApi({ save: [201, { id: 'trail-2', name: 'Le Pic-Champlain', parkId: 'bic', parkName: 'Parc national du Bic', lengthKm: 6, elevationGainM: null }] })
   render(<App />)
-
   fireEvent.click(await screen.findByRole('button', { name: 'Add trail' }))
   set('Name', 'Le Pic-Champlain'); set('Park', 'bic'); set('Length (km)', '6')
   fireEvent.click(screen.getByRole('button', { name: 'Save' }))
-
   expect(await screen.findByRole('cell', { name: 'Le Pic-Champlain' })).toBeInTheDocument()
   expect(screen.queryByRole('heading', { name: 'Add trail' })).not.toBeInTheDocument()
   expect(fetchMock).toHaveBeenCalledWith('/api/trails', {
-    method: 'POST',
-    headers: { Authorization: 'Bearer test-token', 'Content-Type': 'application/json' },
+    method: 'POST', headers: { Authorization: 'Bearer test-token', 'Content-Type': 'application/json' },
     body: JSON.stringify({ name: 'Le Pic-Champlain', parkId: 'bic', lengthKm: 6, elevationGainM: null }),
   })
 })
-
 test('edits a trail via PUT /api/trails/{id} and updates the row', async () => {
-  const updated: Trail = { ...apiTrails[0], name: 'Mont Royal Summit' }
-  fetchMock.mockImplementation((url: string, init?: RequestInit) => Promise.resolve(
-    init?.method === 'PUT' ? jsonRes(200, updated) : url === '/api/parks' ? jsonRes(200, apiParks) : jsonRes(200, apiTrails),
-  ))
+  mockApi({ save: [200, { ...apiTrails[0], name: 'Mont Royal Summit' }] })
   render(<App />)
-
   fireEvent.click(await screen.findByRole('button', { name: 'Edit' }))
   set('Name', 'Mont Royal Summit')
   fireEvent.click(screen.getByRole('button', { name: 'Save' }))
-
   expect(await screen.findByRole('cell', { name: 'Mont Royal Summit' })).toBeInTheDocument()
   expect(screen.queryByRole('cell', { name: 'Mont Royal Loop' })).not.toBeInTheDocument()
   expect(fetchMock).toHaveBeenCalledWith('/api/trails/trail-1', {
-    method: 'PUT',
-    headers: { Authorization: 'Bearer test-token', 'Content-Type': 'application/json' },
+    method: 'PUT', headers: { Authorization: 'Bearer test-token', 'Content-Type': 'application/json' },
     body: JSON.stringify({ name: 'Mont Royal Summit', parkId: 'mont-royal', lengthKm: 5.2, elevationGainM: 180 }),
   })
 })
-
 test('shows inline field errors and keeps form open on 400 response', async () => {
-  fetchMock.mockImplementation((url: string, init?: RequestInit) => Promise.resolve(
-    init?.method === 'PUT'
-      ? jsonRes(400, { error: 'Invalid trail', issues: [{ path: 'name', message: 'Name is too long' }] })
-      : url === '/api/parks' ? jsonRes(200, apiParks) : jsonRes(200, apiTrails),
-  ))
-  render(<App />)
-
-  fireEvent.click(await screen.findByRole('button', { name: 'Edit' }))
-  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
-
+  mockApi({ save: [400, { error: 'Invalid trail', issues: [{ path: 'name', message: 'Name is too long' }] }] })
+  await submitEdit()
   expect(await screen.findByRole('alert')).toHaveTextContent('Invalid trail')
   expect(screen.getByText('Name is too long')).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument()
 })
-
 test('shows conflict message in alert and keeps form open on 409 response', async () => {
-  fetchMock.mockImplementation((url: string, init?: RequestInit) => Promise.resolve(
-    init?.method === 'PUT'
-      ? jsonRes(409, { error: 'A trail with this name already exists in this park' })
-      : url === '/api/parks' ? jsonRes(200, apiParks) : jsonRes(200, apiTrails),
-  ))
-  render(<App />)
-
-  fireEvent.click(await screen.findByRole('button', { name: 'Edit' }))
-  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
-
+  mockApi({ save: [409, { error: 'A trail with this name already exists in this park' }] })
+  await submitEdit()
   expect(await screen.findByRole('alert')).toHaveTextContent('A trail with this name already exists in this park')
   expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument()
+})
+test('transitions to session-expired alert on 401 when saving', async () => {
+  mockApi({ save: [401, {}] })
+  await submitEdit()
+  expect(await screen.findByRole('alert')).toHaveTextContent('Your session has expired. Please sign in again.')
+  expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
 })

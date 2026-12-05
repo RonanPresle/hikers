@@ -149,9 +149,7 @@ test('falls back to all trails when the selected park is no longer present', () 
 test('renders Actions column with Edit buttons calling onEdit when provided', () => {
   const onEdit = vi.fn()
   const { container } = render(<TrailList trails={[fixtureTrails[1]]} onEdit={onEdit} />)
-
-  const headers = within(container).getAllByRole('columnheader').map((h) => h.textContent)
-  expect(headers).toEqual(['Name', 'Park', 'Length', 'Elevation gain', 'Actions'])
+  expect(within(container).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Name', 'Park', 'Length', 'Elevation gain', 'Actions'])
   const editButton = within(container).getByRole('button', { name: 'Edit' })
   expect(editButton).toHaveAttribute('type', 'button')
   fireEvent.click(editButton)

@@ -10,11 +10,8 @@ import type { Trail, TrailInput } from './types/trail.ts'
 type TrailsStatus = 'loading' | 'ok' | 'unauthorized' | 'forbidden' | 'error'
 type FormMode = { kind: 'create' } | { kind: 'edit'; trail: Trail } | null
 
-function responseStatus(res: Response): Exclude<TrailsStatus, 'loading' | 'ok'> | null {
-  if (res.status === 401) return 'unauthorized'
-  if (res.status === 403) return 'forbidden'
-  return res.ok ? null : 'error'
-}
+const responseStatus = (res: Response): Exclude<TrailsStatus, 'loading' | 'ok'> | null =>
+  res.status === 401 ? 'unauthorized' : res.status === 403 ? 'forbidden' : res.ok ? null : 'error'
 
 function TrailsView() {
   const [trails, setTrails] = useState<Trail[]>([])
@@ -43,18 +40,10 @@ function TrailsView() {
         ])
         if (cancelled) return
         const failed = responseStatus(trailsRes) ?? (parksRes ? responseStatus(parksRes) : null)
-        if (failed) {
-          setStatus(failed)
-          return
-        }
+        if (failed) { setStatus(failed); return }
         const data = (await trailsRes.json()) as Trail[]
         const loadedParks = parksRes ? ((await parksRes.json()) as Park[]) : []
-        if (!cancelled) {
-          setCanEdit(editor)
-          setParks(loadedParks)
-          setTrails(data)
-          setStatus('ok')
-        }
+        if (!cancelled) { setCanEdit(editor); setParks(loadedParks); setTrails(data); setStatus('ok') }
       } catch {
         if (!cancelled) setStatus('error')
       }
@@ -77,15 +66,14 @@ function TrailsView() {
   const handleSaveTrail = async (input: TrailInput): Promise<TrailFormErrors | null> => {
     const mode = formMode
     if (!mode) return null
-    const { tokens } = await fetchAuthSession()
-    const accessToken = tokens?.accessToken?.toString()
-    const url = mode.kind === 'edit' ? `/api/trails/${encodeURIComponent(mode.trail.id)}` : '/api/trails'
     try {
-      const response = await fetch(url, {
-        method: mode.kind === 'edit' ? 'PUT' : 'POST',
-        headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify(input),
-      })
+      const accessToken = (await fetchAuthSession()).tokens?.accessToken?.toString()
+      if (!accessToken) { setStatus('unauthorized'); setFormMode(null); return null }
+      const response = await fetch(
+        mode.kind === 'edit' ? `/api/trails/${encodeURIComponent(mode.trail.id)}` : '/api/trails',
+        { method: mode.kind === 'edit' ? 'PUT' : 'POST', headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' }, body: JSON.stringify(input) },
+      )
+      if (response.status === 401 || response.status === 403) { setStatus(response.status === 401 ? 'unauthorized' : 'forbidden'); setFormMode(null); return null }
       if (response.status === 400) {
         const data = (await response.json().catch(() => ({}))) as { error?: string; issues?: Array<{ path: string; message: string }> }
         return { form: data.error ?? 'Invalid trail', fields: Object.fromEntries((data.issues ?? []).map((i) => [i.path, i.message])) }
@@ -96,11 +84,8 @@ function TrailsView() {
       }
       if (!response.ok) return { form: 'Could not save trail. Please try again.' }
       const saved = (await response.json()) as Trail
-      setTrails((current) =>
-        mode.kind === 'edit' ? current.map((t) => (t.id === saved.id ? saved : t)) : [...current, saved],
-      )
-      setFormMode(null)
-      return null
+      setTrails((current) => mode.kind === 'edit' ? current.map((t) => (t.id === saved.id ? saved : t)) : [...current, saved])
+      setFormMode(null); return null
     } catch {
       return { form: 'Could not save trail. Please try again.' }
     }
@@ -128,23 +113,15 @@ function TrailsView() {
         <p role="status">Loading trails…</p>
       ) : (
         <>
-          {canEdit && !formMode && (
-            <button type="button" onClick={() => setFormMode({ kind: 'create' })}>Add trail</button>
-          )}
+          {canEdit && !formMode && <button type="button" onClick={() => setFormMode({ kind: 'create' })}>Add trail</button>}
           {canEdit && formMode && (
             <TrailForm
-              key={formMode.kind === 'edit' ? formMode.trail.id : 'create'}
-              parks={parks}
+              key={formMode.kind === 'edit' ? formMode.trail.id : 'create'} parks={parks}
               initialTrail={formMode.kind === 'edit' ? formMode.trail : undefined}
-              onSubmit={handleSaveTrail}
-              onCancel={() => setFormMode(null)}
+              onSubmit={handleSaveTrail} onCancel={() => setFormMode(null)}
             />
           )}
-          {trails.length === 0 ? (
-            <p>No trails yet.</p>
-          ) : (
-            <TrailList trails={trails} onEdit={canEdit ? (trail) => setFormMode({ kind: 'edit', trail }) : undefined} />
-          )}
+          {trails.length === 0 ? <p>No trails yet.</p> : <TrailList trails={trails} onEdit={canEdit ? (trail) => setFormMode({ kind: 'edit', trail }) : undefined} />}
         </>
       )}
     </main>

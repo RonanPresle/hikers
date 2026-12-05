@@ -60,11 +60,7 @@ function TrailList({ trails, onEdit }: TrailListProps) {
               <td>
                 {trail.elevationGainM === null ? '' : `${trail.elevationGainM} m`}
               </td>
-              {onEdit && (
-                <td>
-                  <button type="button" onClick={() => onEdit(trail)}>Edit</button>
-                </td>
-              )}
+              {onEdit && <td><button type="button" onClick={() => onEdit(trail)}>Edit</button></td>}
             </tr>
           ))}
         </tbody>

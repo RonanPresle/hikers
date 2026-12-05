@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
 const authMocks = vi.hoisted(() => ({ fetchAuthSession: vi.fn(), signInWithRedirect: vi.fn(), signOut: vi.fn() }))
@@ -17,6 +17,9 @@ const mockApi = (save?: [number, unknown] | Error) =>
     init?.method && save ? (save instanceof Error ? Promise.reject(save) : Promise.resolve(jsonRes(...save))) : Promise.resolve(jsonRes(200, apiParks)))
 const submitEdit = async (save: [number, unknown] | Error) => {
   mockApi(save); render(<ParksPage />); fireEvent.click(await screen.findByRole('button', { name: 'Edit' })); fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+}
+const confirmDelete = async (res: [number, unknown] | Error) => {
+  mockApi(res); render(<ParksPage />); fireEvent.click(await screen.findByRole('button', { name: 'Delete' })); fireEvent.click(screen.getByRole('button', { name: 'Confirm delete' }))
 }
 
 beforeEach(() => {
@@ -127,4 +130,10 @@ test('closes confirmation dialog on Cancel without sending DELETE', async () => 
   fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
   expect(screen.queryByRole('dialog', { name: 'Confirm deletion' })).not.toBeInTheDocument()
   expect(fetchMock).not.toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ method: 'DELETE' }))
+})
+test('deletes park via DELETE /api/parks/{id} on Confirm delete and removes it on 204', async () => {
+  await confirmDelete([204, {}])
+  await waitFor(() => expect(screen.queryByRole('cell', { name: 'Parc national du Bic' })).not.toBeInTheDocument())
+  expect(screen.queryByRole('dialog', { name: 'Confirm deletion' })).not.toBeInTheDocument()
+  expect(fetchMock).toHaveBeenCalledWith('/api/parks/bic', { method: 'DELETE', headers: { Authorization: 'Bearer test-token' } })
 })

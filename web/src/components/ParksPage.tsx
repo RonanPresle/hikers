@@ -61,6 +61,15 @@ function ParksPage() {
     } catch { return { form: 'Could not save park. Please try again.' } }
   }
 
+  const handleConfirmDelete = async () => {
+    const park = pendingDelete
+    if (!park) return
+    const accessToken = (await fetchAuthSession()).tokens?.accessToken?.toString()
+    await fetch(`/api/parks/${encodeURIComponent(park.id)}`, { method: 'DELETE', headers: { Authorization: `Bearer ${accessToken}` } })
+    setParks((current) => current.filter((p) => p.id !== park.id))
+    setPendingDelete(null)
+  }
+
   return (
     <main>
       <h1>Parks</h1>
@@ -77,7 +86,7 @@ function ParksPage() {
           {pendingDelete && (
             <div role="dialog" aria-label="Confirm deletion">
               <p>{`Delete "${pendingDelete.name}"?`}</p>
-              <button type="button">Confirm delete</button>
+              <button type="button" onClick={() => { void handleConfirmDelete() }}>Confirm delete</button>
               <button type="button" onClick={() => setPendingDelete(null)}>Cancel</button>
             </div>
           )}

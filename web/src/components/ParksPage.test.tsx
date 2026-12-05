@@ -207,3 +207,9 @@ test('clears delete error alert when clicking Add park', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Add park' }))
   expect(screen.queryByRole('alert')).not.toBeInTheDocument()
 })
+test('clears delete error alert when clicking Edit', async () => {
+  await confirmDelete([500, {}])
+  expect(await screen.findByRole('alert')).toHaveTextContent('Could not delete park. Please try again.')
+  fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+})

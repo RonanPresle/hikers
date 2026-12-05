@@ -106,7 +106,7 @@ function ParksPage() {
               <button type="button" disabled={deleting} onClick={() => setPendingDelete(null)}>Cancel</button>
             </div>
           )}
-          {parks.length === 0 ? <p>No parks yet.</p> : <ParkList parks={parks} onEdit={(park) => setFormMode({ kind: 'edit', park })} onDelete={(park) => { setDeleteError(null); setPendingDelete(park) }} />}
+          {parks.length === 0 ? <p>No parks yet.</p> : <ParkList parks={parks} onEdit={(park) => { setDeleteError(null); setFormMode({ kind: 'edit', park }) }} onDelete={(park) => { setDeleteError(null); setPendingDelete(park) }} />}
         </>
       )}
     </main>

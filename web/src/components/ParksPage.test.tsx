@@ -118,3 +118,8 @@ test('transitions to session-expired alert on 401 when saving', async () => {
   expect(await screen.findByRole('alert')).toHaveTextContent('Your session has expired. Please sign in again.')
   expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
 })
+test('transitions to forbidden alert on 403 when saving', async () => {
+  await submitEdit([403, {}])
+  expect(await screen.findByRole('alert')).toHaveTextContent('You do not have access to Hikers')
+  expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
+})

@@ -45,7 +45,7 @@ function ParksPage() {
       mode.kind === 'edit' ? `/api/parks/${encodeURIComponent(mode.park.id)}` : '/api/parks',
       { method: mode.kind === 'edit' ? 'PUT' : 'POST', headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' }, body: JSON.stringify(input) },
     )
-    if (response.status === 401) { setStatus('unauthorized'); setFormMode(null); return null }
+    if (response.status === 401 || response.status === 403) { setStatus(response.status === 401 ? 'unauthorized' : 'forbidden'); setFormMode(null); return null }
     if (response.status === 400) {
       const data = (await response.json().catch(() => ({}))) as { error?: string; issues?: Array<{ path: string; message: string }> }
       return { form: data.error ?? 'Invalid park', fields: Object.fromEntries((data.issues ?? []).map((i) => [i.path, i.message])) }

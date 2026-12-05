@@ -6,3 +6,10 @@ export type Trail = {
   lengthKm: number
   elevationGainM: number | null
 }
+
+export type TrailInput = {
+  name: string
+  parkId: string
+  lengthKm: number
+  elevationGainM: number | null
+}

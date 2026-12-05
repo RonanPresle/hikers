@@ -145,3 +145,10 @@ test('disables confirmation dialog buttons while delete is in progress', async (
   expect(screen.getByRole('button', { name: 'Confirm delete' })).toBeDisabled()
   expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled()
 })
+test('closes edit form when deleting the park being edited', async () => {
+  mockApi([204, {}]); render(<ParksPage />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Edit' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm delete' }))
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument())
+})

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
 import type { Park } from '../types/park.ts'
 import ParkForm, { type ParkFormErrors } from './ParkForm.tsx'
@@ -27,4 +27,10 @@ test('calls onCancel when clicking the Cancel button', () => {
   expect(cancel).toHaveAttribute('type', 'button')
   fireEvent.click(cancel)
   expect(onCancel).toHaveBeenCalledTimes(1)
+})
+test('submits trimmed name when clicking Save', async () => {
+  const { onSubmit } = renderForm()
+  fireEvent.change(screen.getByLabelText('Name'), { target: { value: '  Bic  ' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+  await waitFor(() => expect(onSubmit).toHaveBeenCalledWith({ name: 'Bic' }))
 })

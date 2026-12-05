@@ -1,15 +1,18 @@
 import { useEffect, useState } from 'react'
 import { fetchAuthSession, signInWithRedirect, signOut } from 'aws-amplify/auth'
 import type { Park } from '../types/park.ts'
+import ParkForm from './ParkForm.tsx'
 import ParkList from './ParkList.tsx'
 
 type ParksStatus = 'loading' | 'ok' | 'unauthorized' | 'forbidden' | 'error'
+type FormMode = { kind: 'create' } | null
 
 const responseStatus = (res: Response): Exclude<ParksStatus, 'loading' | 'ok'> | null =>
   res.status === 401 ? 'unauthorized' : res.status === 403 ? 'forbidden' : res.ok ? null : 'error'
 
 function ParksPage() {
   const [parks, setParks] = useState<Park[]>([])
+  const [formMode, setFormMode] = useState<FormMode>(null)
   const [status, setStatus] = useState<ParksStatus>('loading')
   const [attempt, setAttempt] = useState(0)
 
@@ -53,10 +56,12 @@ function ParksPage() {
         </div>
       ) : status === 'loading' ? (
         <p role="status">Loading parks…</p>
-      ) : parks.length === 0 ? (
-        <p>No parks yet.</p>
       ) : (
-        <ParkList parks={parks} />
+        <>
+          {!formMode && <button type="button" onClick={() => setFormMode({ kind: 'create' })}>Add park</button>}
+          {formMode && <ParkForm key="create" onSubmit={async () => null} onCancel={() => setFormMode(null)} />}
+          {parks.length === 0 ? <p>No parks yet.</p> : <ParkList parks={parks} />}
+        </>
       )}
     </main>
   )

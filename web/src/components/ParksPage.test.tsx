@@ -69,3 +69,10 @@ test('shows error alert when fetching parks rejects', async () => {
   fetchMock.mockRejectedValue(new TypeError('Failed to fetch')); render(<ParksPage />)
   expect(await screen.findByRole('alert')).toHaveTextContent('Could not load parks. Please try again.')
 })
+test('opens create form on Add park and closes on Cancel', async () => {
+  render(<ParksPage />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Add park' }))
+  expect(screen.getByRole('heading', { name: 'Add park' })).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+  expect(screen.queryByRole('heading', { name: 'Add park' })).not.toBeInTheDocument()
+})

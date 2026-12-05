@@ -97,3 +97,7 @@ test('transitions to session-expired alert on 401 when saving', async () => {
   expect(await screen.findByRole('alert')).toHaveTextContent('Your session has expired. Please sign in again.')
   expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
 })
+test('shows Delete button for hikers-editor', async () => {
+  render(<App />)
+  expect(await screen.findByRole('button', { name: 'Delete' })).toHaveAttribute('type', 'button')
+})

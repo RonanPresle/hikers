@@ -739,4 +739,13 @@ describe('HikersStack', () => {
   it('creates a delete-park function named <env>-hikers-delete-park', () => {
     template().hasResourceProperties('AWS::Lambda::Function', { FunctionName: 'dev-hikers-delete-park' })
   })
+
+  it('passes TABLE_NAME referencing the data table to the delete-park function', () => {
+    const t = template()
+    const [tableId] = Object.keys(t.findResources('AWS::DynamoDB::Table'))
+    t.hasResourceProperties('AWS::Lambda::Function', {
+      FunctionName: 'dev-hikers-delete-park',
+      Environment: { Variables: { TABLE_NAME: { Ref: tableId } } },
+    })
+  })
 })

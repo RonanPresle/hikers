@@ -110,3 +110,19 @@ test('edits a trail via PUT /api/trails/{id} and updates the row', async () => {
     body: JSON.stringify({ name: 'Mont Royal Summit', parkId: 'mont-royal', lengthKm: 5.2, elevationGainM: 180 }),
   })
 })
+
+test('shows inline field errors and keeps form open on 400 response', async () => {
+  fetchMock.mockImplementation((url: string, init?: RequestInit) => Promise.resolve(
+    init?.method === 'PUT'
+      ? jsonRes(400, { error: 'Invalid trail', issues: [{ path: 'name', message: 'Name is too long' }] })
+      : url === '/api/parks' ? jsonRes(200, apiParks) : jsonRes(200, apiTrails),
+  ))
+  render(<App />)
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Edit' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('Invalid trail')
+  expect(screen.getByText('Name is too long')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument()
+})

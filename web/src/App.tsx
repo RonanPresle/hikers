@@ -85,6 +85,14 @@ function TrailsView() {
       headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
       body: JSON.stringify(input),
     })
+    if (response.status === 400) {
+      const data = (await response.json().catch(() => ({}))) as {
+        error?: string
+        issues?: Array<{ path: string; message: string }>
+      }
+      const fields = Object.fromEntries((data.issues ?? []).map((i) => [i.path, i.message]))
+      return { form: data.error ?? 'Invalid trail', fields }
+    }
     const saved = (await response.json()) as Trail
     setTrails((current) =>
       mode.kind === 'edit' ? current.map((t) => (t.id === saved.id ? saved : t)) : [...current, saved],

@@ -45,6 +45,10 @@ function ParksPage() {
       mode.kind === 'edit' ? `/api/parks/${encodeURIComponent(mode.park.id)}` : '/api/parks',
       { method: mode.kind === 'edit' ? 'PUT' : 'POST', headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' }, body: JSON.stringify(input) },
     )
+    if (response.status === 400) {
+      const data = (await response.json().catch(() => ({}))) as { error?: string; issues?: Array<{ path: string; message: string }> }
+      return { form: data.error ?? 'Invalid park', fields: Object.fromEntries((data.issues ?? []).map((i) => [i.path, i.message])) }
+    }
     const saved = (await response.json()) as Park
     setParks((current) => mode.kind === 'edit' ? current.map((p) => (p.id === saved.id ? saved : p)) : [...current, saved])
     setFormMode(null); return null

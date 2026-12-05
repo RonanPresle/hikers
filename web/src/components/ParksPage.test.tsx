@@ -15,6 +15,11 @@ const mockSession = (token: string | null = 'test-token') =>
 const mockApi = (save?: [number, unknown] | Error) =>
   fetchMock.mockImplementation((_u: string, init?: RequestInit) =>
     init?.method && save ? (save instanceof Error ? Promise.reject(save) : Promise.resolve(jsonRes(...save))) : Promise.resolve(jsonRes(200, apiParks)))
+const submitEdit = async (save: [number, unknown] | Error) => {
+  mockApi(save); render(<ParksPage />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Edit' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+}
 
 beforeEach(() => {
   authMocks.signInWithRedirect.mockResolvedValue(undefined); authMocks.signOut.mockResolvedValue(undefined)
@@ -96,4 +101,10 @@ test('edits a park via PUT /api/parks/{id} and updates the row', async () => {
   expect(await screen.findByRole('cell', { name: 'Bic National Park' })).toBeInTheDocument()
   expect(screen.queryByRole('cell', { name: 'Parc national du Bic' })).not.toBeInTheDocument()
   expect(fetchMock).toHaveBeenCalledWith('/api/parks/bic', { method: 'PUT', headers: { Authorization: 'Bearer test-token', 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'Bic National Park' }) })
+})
+test('shows inline field errors and keeps form open on 400 when saving', async () => {
+  await submitEdit([400, { error: 'Invalid park', issues: [{ path: 'name', message: 'Name is too long' }] }])
+  expect(await screen.findByRole('alert')).toHaveTextContent('Invalid park')
+  expect(screen.getByText('Name is too long')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument()
 })

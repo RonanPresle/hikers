@@ -178,11 +178,17 @@ function App() {
   return (
     <MemoryRouter>
       <AuthGate>
-        <nav aria-label="Main">
-          <Link to="/">Trails</Link>
-          <Link to="/parks">Parks</Link>
-        </nav>
-        <TrailsView />
+        {({ canEdit }) => (
+          <>
+            {canEdit && (
+              <nav aria-label="Main">
+                <Link to="/">Trails</Link>
+                <Link to="/parks">Parks</Link>
+              </nav>
+            )}
+            <TrailsView />
+          </>
+        )}
       </AuthGate>
     </MemoryRouter>
   )

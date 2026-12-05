@@ -88,3 +88,12 @@ test('creates a park via POST /api/parks and appends it', async () => {
   expect(screen.queryByRole('heading', { name: 'Add park' })).not.toBeInTheDocument()
   expect(fetchMock).toHaveBeenCalledWith('/api/parks', { method: 'POST', headers: { Authorization: 'Bearer test-token', 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'Forillon' }) })
 })
+test('edits a park via PUT /api/parks/{id} and updates the row', async () => {
+  mockApi([200, { id: 'bic', name: 'Bic National Park' }]); render(<ParksPage />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Edit' }))
+  fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Bic National Park' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+  expect(await screen.findByRole('cell', { name: 'Bic National Park' })).toBeInTheDocument()
+  expect(screen.queryByRole('cell', { name: 'Parc national du Bic' })).not.toBeInTheDocument()
+  expect(fetchMock).toHaveBeenCalledWith('/api/parks/bic', { method: 'PUT', headers: { Authorization: 'Bearer test-token', 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'Bic National Park' }) })
+})

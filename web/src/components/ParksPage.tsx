@@ -5,7 +5,7 @@ import ParkForm, { type ParkFormErrors } from './ParkForm.tsx'
 import ParkList from './ParkList.tsx'
 
 type ParksStatus = 'loading' | 'ok' | 'unauthorized' | 'forbidden' | 'error'
-type FormMode = { kind: 'create' } | null
+type FormMode = { kind: 'create' } | { kind: 'edit'; park: Park } | null
 
 const responseStatus = (res: Response): Exclude<ParksStatus, 'loading' | 'ok'> | null =>
   res.status === 401 ? 'unauthorized' : res.status === 403 ? 'forbidden' : res.ok ? null : 'error'
@@ -37,14 +37,16 @@ function ParksPage() {
   }, [attempt])
 
   const handleSavePark = async (input: ParkInput): Promise<ParkFormErrors | null> => {
-    if (!formMode) return null
+    const mode = formMode
+    if (!mode) return null
     const accessToken = (await fetchAuthSession()).tokens?.accessToken?.toString()
     if (!accessToken) { setStatus('unauthorized'); setFormMode(null); return null }
-    const response = await fetch('/api/parks', {
-      method: 'POST', headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' }, body: JSON.stringify(input),
-    })
+    const response = await fetch(
+      mode.kind === 'edit' ? `/api/parks/${encodeURIComponent(mode.park.id)}` : '/api/parks',
+      { method: mode.kind === 'edit' ? 'PUT' : 'POST', headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' }, body: JSON.stringify(input) },
+    )
     const saved = (await response.json()) as Park
-    setParks((current) => [...current, saved])
+    setParks((current) => mode.kind === 'edit' ? current.map((p) => (p.id === saved.id ? saved : p)) : [...current, saved])
     setFormMode(null); return null
   }
 
@@ -71,8 +73,14 @@ function ParksPage() {
       ) : (
         <>
           {!formMode && <button type="button" onClick={() => setFormMode({ kind: 'create' })}>Add park</button>}
-          {formMode && <ParkForm key="create" onSubmit={handleSavePark} onCancel={() => setFormMode(null)} />}
-          {parks.length === 0 ? <p>No parks yet.</p> : <ParkList parks={parks} />}
+          {formMode && (
+            <ParkForm
+              key={formMode.kind === 'edit' ? formMode.park.id : 'create'}
+              initialPark={formMode.kind === 'edit' ? formMode.park : undefined}
+              onSubmit={handleSavePark} onCancel={() => setFormMode(null)}
+            />
+          )}
+          {parks.length === 0 ? <p>No parks yet.</p> : <ParkList parks={parks} onEdit={(park) => setFormMode({ kind: 'edit', park })} />}
         </>
       )}
     </main>

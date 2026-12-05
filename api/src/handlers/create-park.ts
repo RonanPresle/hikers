@@ -1,5 +1,6 @@
 import type { APIGatewayProxyEventV2WithJWTAuthorizer, APIGatewayProxyStructuredResultV2 } from 'aws-lambda'
 import { forbiddenResponse, hasAnyGroup, HIKERS_EDITOR_GROUP } from '../auth/groups.ts'
+import { ParkConflictError } from '../db/client.ts'
 import { createPark } from '../db/parks.ts'
 import { errorResponse, jsonResponse } from '../http/responses.ts'
 import { parkInputSchema } from '../validation/park.ts'
@@ -25,7 +26,14 @@ export const createHandler =
     }
     const parsed = parkInputSchema.safeParse(body)
     if (!parsed.success) return errorResponse(400, 'Invalid park', formatZodIssues(parsed.error))
-    return jsonResponse(201, await deps.createPark(parsed.data))
+    try {
+      return jsonResponse(201, await deps.createPark(parsed.data))
+    } catch (error) {
+      if (error instanceof ParkConflictError) {
+        return errorResponse(409, 'A park with this name already exists')
+      }
+      throw error
+    }
   }
 
 export const handler = createHandler()

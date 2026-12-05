@@ -113,3 +113,8 @@ test('shows conflict alert and keeps form open on 409 when saving', async () => 
   expect(await screen.findByRole('alert')).toHaveTextContent('A park with this name already exists')
   expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument()
 })
+test('transitions to session-expired alert on 401 when saving', async () => {
+  await submitEdit([401, {}])
+  expect(await screen.findByRole('alert')).toHaveTextContent('Your session has expired. Please sign in again.')
+  expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
+})

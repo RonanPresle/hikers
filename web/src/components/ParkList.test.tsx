@@ -16,3 +16,9 @@ test('renders Parks table with Name column and one row per park', () => {
   const [, body] = within(container).getAllByRole('rowgroup')
   expect(within(body).getAllByRole('row')).toHaveLength(fixtureParks.length)
 })
+test('sorts parks alphabetically in fr-CA locale', () => {
+  const { container } = render(<ParkList parks={fixtureParks} />)
+  const [, body] = within(container).getAllByRole('rowgroup')
+  const names = (within(body).getAllByRole('row') as HTMLTableRowElement[]).map((r) => r.cells[0].textContent)
+  expect(names).toEqual(['Bic', 'Étang-des-Caps', 'Forillon'])
+})

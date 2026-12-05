@@ -7,6 +7,8 @@ type ParkListProps = {
 }
 
 function ParkList({ parks }: ParkListProps) {
+  const sortedParks = [...parks].sort((a, b) => a.name.localeCompare(b.name, 'fr-CA'))
+
   return (
     <table>
       <caption>Parks</caption>
@@ -16,7 +18,7 @@ function ParkList({ parks }: ParkListProps) {
         </tr>
       </thead>
       <tbody>
-        {parks.map((park) => (
+        {sortedParks.map((park) => (
           <tr key={park.id}>
             <td>{park.name}</td>
           </tr>

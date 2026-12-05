@@ -14,8 +14,13 @@ export const createHandler =
     const id = event.pathParameters?.id?.trim()
     if (!id) return errorResponse(404, 'Park not found')
     if (!event.body) return errorResponse(400, 'Invalid JSON body')
-    const body = JSON.parse(event.body)
-    return jsonResponse(200, await deps.updatePark(id, body))
+    let body: unknown
+    try {
+      body = JSON.parse(event.body)
+    } catch {
+      return errorResponse(400, 'Invalid JSON body')
+    }
+    return jsonResponse(200, await deps.updatePark(id, body as Parameters<typeof updatePark>[1]))
   }
 
 export const handler = createHandler()

@@ -45,3 +45,6 @@ test('returns 404 when id path parameter is blank', () =>
 
 test('returns 400 when request body is missing', () =>
   expectRejected(eventWith([HIKERS_EDITOR_GROUP], 'p1'), 400, 'Invalid JSON body'))
+
+test('returns 400 when request body is malformed JSON', () =>
+  expectRejected(eventWith([HIKERS_EDITOR_GROUP], 'p1', '{not-json'), 400, 'Invalid JSON body'))

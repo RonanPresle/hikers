@@ -6,7 +6,8 @@ type ParkListProps = {
   onDelete?: (park: Park) => void
 }
 
-function ParkList({ parks }: ParkListProps) {
+function ParkList({ parks, onEdit }: ParkListProps) {
+  const showActions = Boolean(onEdit)
   const sortedParks = [...parks].sort((a, b) => a.name.localeCompare(b.name, 'fr-CA'))
 
   return (
@@ -15,12 +16,18 @@ function ParkList({ parks }: ParkListProps) {
       <thead>
         <tr>
           <th scope="col">Name</th>
+          {showActions && <th scope="col">Actions</th>}
         </tr>
       </thead>
       <tbody>
         {sortedParks.map((park) => (
           <tr key={park.id}>
             <td>{park.name}</td>
+            {showActions && (
+              <td>
+                {onEdit && <button type="button" onClick={() => onEdit(park)}>Edit</button>}
+              </td>
+            )}
           </tr>
         ))}
       </tbody>

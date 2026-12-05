@@ -1,5 +1,5 @@
-import { render, within } from '@testing-library/react'
-import { expect, test } from 'vitest'
+import { fireEvent, render, within } from '@testing-library/react'
+import { expect, test, vi } from 'vitest'
 import type { Park } from '../types/park.ts'
 import ParkList from './ParkList.tsx'
 
@@ -21,4 +21,13 @@ test('sorts parks alphabetically in fr-CA locale', () => {
   const [, body] = within(container).getAllByRole('rowgroup')
   const names = (within(body).getAllByRole('row') as HTMLTableRowElement[]).map((r) => r.cells[0].textContent)
   expect(names).toEqual(['Bic', 'Étang-des-Caps', 'Forillon'])
+})
+test('renders Actions column with Edit button calling onEdit', () => {
+  const onEdit = vi.fn()
+  const { container } = render(<ParkList parks={[fixtureParks[2]]} onEdit={onEdit} />)
+  expect(within(container).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Name', 'Actions'])
+  const editButton = within(container).getByRole('button', { name: 'Edit' })
+  expect(editButton).toHaveAttribute('type', 'button')
+  fireEvent.click(editButton)
+  expect(onEdit).toHaveBeenCalledWith(fixtureParks[2])
 })

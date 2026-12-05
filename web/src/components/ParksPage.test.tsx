@@ -45,3 +45,7 @@ test('shows session-expired alert with Sign in again when token is missing', asy
   expect(authMocks.signInWithRedirect).toHaveBeenCalledWith({ options: { prompt: 'LOGIN' } })
   expect(fetchMock).not.toHaveBeenCalled()
 })
+test('shows session-expired alert on 401 when loading parks', async () => {
+  fetchMock.mockResolvedValue(jsonRes(401, {})); render(<ParksPage />)
+  expect(await screen.findByRole('alert')).toHaveTextContent('Your session has expired. Please sign in again.')
+})

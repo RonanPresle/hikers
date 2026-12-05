@@ -17,6 +17,7 @@ function ParksPage() {
       if (!accessToken) { setStatus('unauthorized'); return }
       const res = await fetch('/api/parks', { headers: { Authorization: `Bearer ${accessToken}` } })
       if (cancelled) return
+      if (res.status === 401) { setStatus('unauthorized'); return }
       const data = (await res.json()) as Park[]
       if (!cancelled) { setParks(data); setStatus('ok') }
     })()

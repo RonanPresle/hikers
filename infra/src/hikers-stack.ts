@@ -166,6 +166,7 @@ export class HikersStack extends Stack {
     getParksFunction.addEnvironment('TABLE_NAME', dataTable.tableName)
     dataTable.grantReadData(getParksFunction)
     createParkFunction.addEnvironment('TABLE_NAME', dataTable.tableName)
+    dataTable.grantReadWriteData(createParkFunction)
     getTrailsFunction.addEnvironment('TABLE_NAME', dataTable.tableName)
     dataTable.grantReadData(getTrailsFunction)
     getTrailFunction.addEnvironment('TABLE_NAME', dataTable.tableName)

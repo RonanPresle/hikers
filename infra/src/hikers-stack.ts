@@ -52,6 +52,9 @@ export class HikersStack extends Stack {
     const updateTrailFunction = this.createFunction('UpdateTrail', 'update-trail', 'api/src/handlers/update-trail.ts')
     const deleteTrailFunction = this.createFunction('DeleteTrail', 'delete-trail', 'api/src/handlers/delete-trail.ts')
     const getParksFunction = this.createFunction('GetParks', 'get-parks', 'api/src/handlers/get-parks.ts')
+    const createParkFunction = this.createFunction('CreatePark', 'create-park', 'api/src/handlers/create-park.ts')
+    const updateParkFunction = this.createFunction('UpdatePark', 'update-park', 'api/src/handlers/update-park.ts')
+    const deleteParkFunction = this.createFunction('DeletePark', 'delete-park', 'api/src/handlers/delete-park.ts')
     const api = new HttpApi(this, 'Api', {
       apiName: resourceName(props.config, 'api'),
       defaultIntegration: new HttpLambdaIntegration('WebIntegration', webFunction),
@@ -147,6 +150,24 @@ export class HikersStack extends Stack {
       integration: new HttpLambdaIntegration('GetParksIntegration', getParksFunction),
       authorizer,
     })
+    api.addRoutes({
+      path: '/api/parks',
+      methods: [HttpMethod.POST],
+      integration: new HttpLambdaIntegration('CreateParkIntegration', createParkFunction),
+      authorizer,
+    })
+    api.addRoutes({
+      path: '/api/parks/{id}',
+      methods: [HttpMethod.PUT],
+      integration: new HttpLambdaIntegration('UpdateParkIntegration', updateParkFunction),
+      authorizer,
+    })
+    api.addRoutes({
+      path: '/api/parks/{id}',
+      methods: [HttpMethod.DELETE],
+      integration: new HttpLambdaIntegration('DeleteParkIntegration', deleteParkFunction),
+      authorizer,
+    })
     const dataTable = new Table(this, 'DataTable', {
       tableName: resourceName(props.config, 'data'),
       partitionKey: { name: 'pk', type: AttributeType.STRING },
@@ -158,6 +179,12 @@ export class HikersStack extends Stack {
     })
     getParksFunction.addEnvironment('TABLE_NAME', dataTable.tableName)
     dataTable.grantReadData(getParksFunction)
+    createParkFunction.addEnvironment('TABLE_NAME', dataTable.tableName)
+    dataTable.grantReadWriteData(createParkFunction)
+    updateParkFunction.addEnvironment('TABLE_NAME', dataTable.tableName)
+    dataTable.grantReadWriteData(updateParkFunction)
+    deleteParkFunction.addEnvironment('TABLE_NAME', dataTable.tableName)
+    dataTable.grantReadWriteData(deleteParkFunction)
     getTrailsFunction.addEnvironment('TABLE_NAME', dataTable.tableName)
     dataTable.grantReadData(getTrailsFunction)
     getTrailFunction.addEnvironment('TABLE_NAME', dataTable.tableName)

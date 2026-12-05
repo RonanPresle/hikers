@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { fetchAuthSession, signInWithRedirect, signOut } from 'aws-amplify/auth'
+import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom'
 import { isEditor } from './auth/groups.ts'
 import AuthGate from './components/AuthGate.tsx'
+import ParksPage from './components/ParksPage.tsx'
 import TrailForm, { type TrailFormErrors } from './components/TrailForm.tsx'
 import TrailList from './components/TrailList.tsx'
 import type { Park } from './types/park.ts'
@@ -174,7 +176,27 @@ function TrailsView() {
 }
 
 function App() {
-  return <AuthGate><TrailsView /></AuthGate>
+  return (
+    <BrowserRouter>
+      <AuthGate>
+        {({ canEdit }) => (
+          <>
+            {canEdit && (
+              <nav aria-label="Main">
+                <Link to="/">Trails</Link>
+                <Link to="/parks">Parks</Link>
+              </nav>
+            )}
+            <Routes>
+              <Route path="/" element={<TrailsView />} />
+              <Route path="/parks" element={canEdit ? <ParksPage /> : <Navigate to="/" replace />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </>
+        )}
+      </AuthGate>
+    </BrowserRouter>
+  )
 }
 
 export default App

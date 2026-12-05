@@ -677,4 +677,91 @@ describe('HikersStack', () => {
     expectTableAccess('dev-hikers-delete-trail', [
       'dynamodb:PutItem', 'dynamodb:UpdateItem', 'dynamodb:DeleteItem', 'dynamodb:GetItem', 'dynamodb:Query',
     ]))
+
+  it('creates a create-park function named <env>-hikers-create-park', () => {
+    template().hasResourceProperties('AWS::Lambda::Function', { FunctionName: 'dev-hikers-create-park' })
+  })
+
+  it('passes TABLE_NAME referencing the data table to the create-park function', () => {
+    const t = template()
+    const [tableId] = Object.keys(t.findResources('AWS::DynamoDB::Table'))
+    t.hasResourceProperties('AWS::Lambda::Function', {
+      FunctionName: 'dev-hikers-create-park',
+      Environment: { Variables: { TABLE_NAME: { Ref: tableId } } },
+    })
+  })
+
+  it('wires POST /api/parks to the create-park integration with the JWT authorizer', () => {
+    const t = template()
+    const [authorizerId] = Object.keys(t.findResources('AWS::ApiGatewayV2::Authorizer'))
+    t.hasResourceProperties('AWS::ApiGatewayV2::Route', {
+      RouteKey: 'POST /api/parks',
+      AuthorizationType: 'JWT',
+      AuthorizerId: { Ref: authorizerId },
+      Target: { 'Fn::Join': ['', ['integrations/', { Ref: integrationId(t, 'dev-hikers-create-park') }]] },
+    })
+  })
+
+  it('grants create-park read-write DynamoDB permissions on the data table', () =>
+    expectTableAccess('dev-hikers-create-park', [
+      'dynamodb:PutItem', 'dynamodb:UpdateItem', 'dynamodb:DeleteItem', 'dynamodb:GetItem', 'dynamodb:Query',
+    ]))
+
+  it('creates an update-park function named <env>-hikers-update-park', () => {
+    template().hasResourceProperties('AWS::Lambda::Function', { FunctionName: 'dev-hikers-update-park' })
+  })
+
+  it('passes TABLE_NAME referencing the data table to the update-park function', () => {
+    const t = template()
+    const [tableId] = Object.keys(t.findResources('AWS::DynamoDB::Table'))
+    t.hasResourceProperties('AWS::Lambda::Function', {
+      FunctionName: 'dev-hikers-update-park',
+      Environment: { Variables: { TABLE_NAME: { Ref: tableId } } },
+    })
+  })
+
+  it('wires PUT /api/parks/{id} to the update-park integration with the JWT authorizer', () => {
+    const t = template()
+    const [authorizerId] = Object.keys(t.findResources('AWS::ApiGatewayV2::Authorizer'))
+    t.hasResourceProperties('AWS::ApiGatewayV2::Route', {
+      RouteKey: 'PUT /api/parks/{id}',
+      AuthorizationType: 'JWT',
+      AuthorizerId: { Ref: authorizerId },
+      Target: { 'Fn::Join': ['', ['integrations/', { Ref: integrationId(t, 'dev-hikers-update-park') }]] },
+    })
+  })
+
+  it('grants update-park read-write DynamoDB permissions on the data table', () =>
+    expectTableAccess('dev-hikers-update-park', [
+      'dynamodb:PutItem', 'dynamodb:UpdateItem', 'dynamodb:DeleteItem', 'dynamodb:GetItem', 'dynamodb:Query',
+    ]))
+
+  it('creates a delete-park function named <env>-hikers-delete-park', () => {
+    template().hasResourceProperties('AWS::Lambda::Function', { FunctionName: 'dev-hikers-delete-park' })
+  })
+
+  it('passes TABLE_NAME referencing the data table to the delete-park function', () => {
+    const t = template()
+    const [tableId] = Object.keys(t.findResources('AWS::DynamoDB::Table'))
+    t.hasResourceProperties('AWS::Lambda::Function', {
+      FunctionName: 'dev-hikers-delete-park',
+      Environment: { Variables: { TABLE_NAME: { Ref: tableId } } },
+    })
+  })
+
+  it('wires DELETE /api/parks/{id} to the delete-park integration with the JWT authorizer', () => {
+    const t = template()
+    const [authorizerId] = Object.keys(t.findResources('AWS::ApiGatewayV2::Authorizer'))
+    t.hasResourceProperties('AWS::ApiGatewayV2::Route', {
+      RouteKey: 'DELETE /api/parks/{id}',
+      AuthorizationType: 'JWT',
+      AuthorizerId: { Ref: authorizerId },
+      Target: { 'Fn::Join': ['', ['integrations/', { Ref: integrationId(t, 'dev-hikers-delete-park') }]] },
+    })
+  })
+
+  it('grants delete-park read-write DynamoDB permissions on the data table', () =>
+    expectTableAccess('dev-hikers-delete-park', [
+      'dynamodb:PutItem', 'dynamodb:UpdateItem', 'dynamodb:DeleteItem', 'dynamodb:GetItem', 'dynamodb:Query',
+    ]))
 })

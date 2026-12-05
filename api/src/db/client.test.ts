@@ -1,7 +1,8 @@
 import { expect, test, vi } from 'vitest'
 import {
-  getDefaultClient, getTableName, idSk, normalizeTrailName, PARK_PK, ParkNotFoundError,
-  resolveRepo, TRAIL_PK, TrailConflictError, TrailNotFoundError, UNIQUE_TRAIL_PK, uniqueTrailSk,
+  getDefaultClient, getTableName, idSk, normalizeTrailName, PARK_PK, ParkConflictError,
+  ParkHasTrailsError, ParkNotFoundError, resolveRepo, TRAIL_PK, TrailConflictError,
+  TrailNotFoundError, UNIQUE_PARK_PK, UNIQUE_TRAIL_PK, uniqueParkSk, uniqueTrailSk,
   type DynamoClient,
 } from './client.ts'
 
@@ -20,6 +21,14 @@ test('uniqueTrailSk combines parkId and normalized trail name', () => {
   expect(uniqueTrailSk('park-1', '  L’Étang   Noir ')).toBe('park-1#l’etang noir')
 })
 
+test('defines UNIQUE_PARK_PK constant', () => {
+  expect(UNIQUE_PARK_PK).toBe('UNIQUE#PARK')
+})
+
+test('uniqueParkSk normalizes park name', () => {
+  expect(uniqueParkSk('  Mont   Saint-Élie\t ')).toBe('mont saint-elie')
+})
+
 test('domain error classes extend Error and set their name', () => {
   for (const [Ctor, name] of [
     [TrailNotFoundError, 'TrailNotFoundError'],
@@ -31,6 +40,20 @@ test('domain error classes extend Error and set their name', () => {
     expect(err.name).toBe(name)
     expect(err.message).toBe('boom')
   }
+})
+
+test('ParkConflictError extends Error and sets its name', () => {
+  const err = new ParkConflictError('duplicate')
+  expect(err).toBeInstanceOf(Error)
+  expect(err.name).toBe('ParkConflictError')
+  expect(err.message).toBe('duplicate')
+})
+
+test('ParkHasTrailsError extends Error and sets its name', () => {
+  const err = new ParkHasTrailsError('has trails')
+  expect(err).toBeInstanceOf(Error)
+  expect(err.name).toBe('ParkHasTrailsError')
+  expect(err.message).toBe('has trails')
 })
 
 test('getTableName returns trimmed TABLE_NAME from env', () => {

@@ -85,3 +85,13 @@ test('shows alert and Sign in button when signInWithRedirect rejects', async () 
   expect(await screen.findByRole('alert')).toHaveTextContent('Network error')
   expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument()
 })
+test('passes canEdit true to render-prop children for hikers-editor', async () => {
+  mockSession({ accessToken: { payload: { 'cognito:groups': ['hikers-editor'] } }, idToken: { payload: { email: 'editor@example.com' } } })
+  render(<AuthGate>{({ canEdit }) => <p>{canEdit ? 'editor' : 'viewer'}</p>}</AuthGate>)
+  expect(await screen.findByText('editor')).toBeInTheDocument()
+})
+test('passes canEdit false to render-prop children for hikers-viewer', async () => {
+  mockSession({ accessToken: { payload: { 'cognito:groups': ['hikers-viewer'] } }, idToken: { payload: { email: 'viewer@example.com' } } })
+  render(<AuthGate>{({ canEdit }) => <p>{canEdit ? 'editor' : 'viewer'}</p>}</AuthGate>)
+  expect(await screen.findByText('viewer')).toBeInTheDocument()
+})

@@ -1,16 +1,19 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { fetchAuthSession, signInWithRedirect, signOut } from 'aws-amplify/auth'
 import { initAuth } from '../auth/config.ts'
+import { isEditor } from '../auth/groups.ts'
 
 type AuthState =
   | { status: 'loading' | 'config-error' | 'redirecting' }
   | { status: 'auth-error'; message: string }
-  | { status: 'authenticated'; email: string }
+  | { status: 'authenticated'; email: string; canEdit: boolean }
+
+type AuthGateProps = { children: ReactNode | ((auth: { canEdit: boolean }) => ReactNode) }
 
 const toMessage = (error: unknown) =>
   error instanceof Error && error.message ? error.message : 'Sign-in failed.'
 
-function AuthGate({ children }: { children: ReactNode }) {
+function AuthGate({ children }: AuthGateProps) {
   const [state, setState] = useState<AuthState>({ status: 'loading' })
 
   const handleSignIn = () => {
@@ -34,7 +37,7 @@ function AuthGate({ children }: { children: ReactNode }) {
         if (tokens?.accessToken) {
           const p = tokens.idToken?.payload
           const email = [p?.email, p?.['cognito:username']].find((v): v is string => typeof v === 'string') ?? ''
-          setState({ status: 'authenticated', email })
+          setState({ status: 'authenticated', email, canEdit: isEditor(tokens.accessToken.payload) })
           return
         }
         const params = new URLSearchParams(window.location.search)
@@ -65,7 +68,7 @@ function AuthGate({ children }: { children: ReactNode }) {
         {state.email && <span>{state.email}</span>}
         <button type="button" onClick={handleSignOut}>Sign out</button>
       </header>
-      {children}
+      {typeof children === 'function' ? children({ canEdit: state.canEdit }) : children}
     </>
   )
   return <p role="status">Loading…</p>

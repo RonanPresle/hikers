@@ -26,6 +26,10 @@ Default five-role vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, `
 
 Single-context: `GLOSSARY.md` + `docs/adr/` at the repo root. See `docs/agents/domain.md`.
 
+### Stacked PRs
+
+Branches, PRs, fixes after review and merges go through `gh stack`. See `docs/agents/stacked-prs.md`.
+
 ### Coding standards
 
 Rules for writing and reviewing code: see `CODING_STANDARDS.md`.

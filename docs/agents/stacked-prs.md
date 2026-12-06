@@ -1,0 +1,29 @@
+# Stacked PRs: `gh stack`
+
+Every chain of dependent PRs is a **stack** on GitHub, managed with the `gh stack` extension (`gh extension install github/gh-stack`). A chain of PRs that only point at each other's branches is not a stack: GitHub cannot merge it as a unit.
+
+## Shape
+
+- **One stack per parent issue.** Each ticket from `/to-tickets` gets one branch, bottom to top in blocked-by order. A standalone change is a one-branch stack.
+- **One worktree per stack**, not per PR. Move between layers inside it with `gh stack up` / `down` / `switch`; `gh stack rebase` needs every branch of the stack free to move.
+- Each PR stays under `max-lines-per-pr` from `AGENTS.md`. When a layer is full, the next change goes in a new layer.
+
+## Workflow
+
+1. **Start**: from a worktree on `origin/main`, `gh stack init <branch>`.
+2. **Add a layer** for the next ticket: `gh stack add <branch>` on top of the current stack. Create stack branches only through `gh stack init` / `add`.
+3. **Publish**: `gh stack submit --auto --open` pushes every branch, opens the missing PRs with the right bases and links them into the stack. Then write each PR body with `/pr`.
+4. **Fix after review**: commit on the affected layer, then `gh stack rebase` and `gh stack push`. When that layer is already at the size limit, put the fix in a new layer with `gh stack add`, so it stays part of the stack.
+5. **Adopt existing PRs** that were chained by hand: `gh stack link <pr> <pr> ...`, bottom to top.
+6. **Stay current** after `main` moves or a lower layer merges: `gh stack sync`.
+
+## Review
+
+`/code-review` reviews the whole stack against its base (`main`), not one layer at a time.
+
+## Merge
+
+Merge only when the user asks, with merge commits (`--merge`), the repo's method:
+
+- **Whole stack, or everything up to one PR**: `gh stack merge <stack-or-pr> --merge`, an atomic merge into `main`.
+- **A single PR** of the stack is also allowed (`gh pr merge <pr> --merge`, usually the bottom one). Then run `gh stack sync` so the layers above it rebase onto the new `main`.

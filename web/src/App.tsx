@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { fetchAuthSession, signInWithRedirect, signOut } from 'aws-amplify/auth'
 import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom'
 import { useHikersApi } from './api/HikersApiContext.ts'
 import AuthGate from './components/AuthGate.tsx'
@@ -9,7 +8,7 @@ import TrailList from './components/TrailList.tsx'
 import type { Park } from './types/park.ts'
 import type { Trail, TrailInput } from './types/trail.ts'
 
-type TrailsStatus = 'loading' | 'ok' | 'unauthorized' | 'forbidden' | 'error'
+type TrailsStatus = 'loading' | 'ok' | 'error'
 type FormMode = { kind: 'create' } | { kind: 'edit'; trail: Trail } | null
 
 function TrailsView({ canEdit }: { canEdit: boolean }) {
@@ -33,12 +32,6 @@ function TrailsView({ canEdit }: { canEdit: boolean }) {
     return () => { cancelled = true }
   }, [api, attempt, canEdit])
 
-  const handleSignIn = () => {
-    void signInWithRedirect({ options: { prompt: 'LOGIN' } }).catch(() => {})
-  }
-  const handleSignOut = () => {
-    void signOut().catch(() => {})
-  }
   const handleRetry = () => {
     setStatus('loading')
     setAttempt((count) => count + 1)
@@ -61,45 +54,18 @@ function TrailsView({ canEdit }: { canEdit: boolean }) {
     const trail = pendingDelete
     if (!trail || deleting) return
     setDeleting(true)
-    try {
-      const accessToken = (await fetchAuthSession()).tokens?.accessToken?.toString()
-      if (!accessToken) { setStatus('unauthorized'); setPendingDelete(null); setFormMode(null); return }
-      const response = await fetch(`/api/trails/${encodeURIComponent(trail.id)}`, {
-        method: 'DELETE', headers: { Authorization: `Bearer ${accessToken}` },
-      })
-      if (response.status === 401 || response.status === 403) {
-        setStatus(response.status === 401 ? 'unauthorized' : 'forbidden'); setPendingDelete(null); setFormMode(null); return
-      }
-      if (!response.ok) {
-        setPendingDelete(null)
-        setDeleteError('Could not delete trail. Please try again.')
-        return
-      }
+    const outcome = await api.trails.remove(trail.id)
+    setDeleting(false); setPendingDelete(null)
+    if (outcome.kind === 'ok') {
       setTrails((current) => current.filter((t) => t.id !== trail.id))
-      setPendingDelete(null)
       setFormMode((current) => current?.kind === 'edit' && current.trail.id === trail.id ? null : current)
-    } catch {
-      setPendingDelete(null)
-      setDeleteError('Could not delete trail. Please try again.')
-    } finally {
-      setDeleting(false)
-    }
+    } else if (outcome.kind === 'failed') setDeleteError('Could not delete trail. Please try again.')
   }
 
   return (
     <main>
       <h1>Hikers</h1>
-      {status === 'unauthorized' ? (
-        <div role="alert">
-          <p>Your session has expired. Please sign in again.</p>
-          <button type="button" onClick={handleSignIn}>Sign in again</button>
-        </div>
-      ) : status === 'forbidden' ? (
-        <div role="alert">
-          <p>You do not have access to Hikers</p>
-          <button type="button" onClick={handleSignOut}>Sign out</button>
-        </div>
-      ) : status === 'error' ? (
+      {status === 'error' ? (
         <div role="alert">
           <p>Could not load trails. Please try again.</p>
           <button type="button" onClick={handleRetry}>Retry</button>

@@ -20,7 +20,7 @@ const mockApi = (opts?: { trails?: Trail[]; save?: [number, unknown]; del?: numb
   fetchMock.mockImplementation((url: string, init?: RequestInit) => {
     if (init?.method === 'DELETE' && opts?.del !== undefined)
       return opts.del instanceof Error ? Promise.reject(opts.del) : Promise.resolve({ ok: opts.del >= 200 && opts.del < 300, status: opts.del })
-    return Promise.resolve(init?.method && opts?.save ? jsonRes(...opts.save) : url === '/api/parks' ? jsonRes(200, apiParks) : jsonRes(200, opts?.trails ?? apiTrails))
+    return Promise.resolve(init?.method !== 'GET' && opts?.save ? jsonRes(...opts.save) : url === '/api/parks' ? jsonRes(200, apiParks) : jsonRes(200, opts?.trails ?? apiTrails))
   })
 const set = (label: string, value: string) =>
   fireEvent.change(within(screen.getByRole('button', { name: 'Save' }).closest('form')!).getByLabelText(label), { target: { value } })
@@ -45,7 +45,7 @@ test('shows Add trail and Edit buttons and fetches /api/parks for hikers-editor'
   render(<App />)
   expect(await screen.findByRole('button', { name: 'Add trail' })).toHaveAttribute('type', 'button')
   expect(screen.getByRole('button', { name: 'Edit' })).toBeInTheDocument()
-  await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/parks', { headers: { Authorization: 'Bearer test-token' } }))
+  await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/parks', { method: 'GET', headers: { Authorization: 'Bearer test-token' } }))
 })
 test('hides Add trail and Edit buttons and skips /api/parks for hikers-viewer', async () => {
   mockSession(['hikers-viewer']); render(<App />)

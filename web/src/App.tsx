@@ -12,9 +12,6 @@ import type { Trail, TrailInput } from './types/trail.ts'
 type TrailsStatus = 'loading' | 'ok' | 'unauthorized' | 'forbidden' | 'error'
 type FormMode = { kind: 'create' } | { kind: 'edit'; trail: Trail } | null
 
-const responseStatus = (res: Response): Exclude<TrailsStatus, 'loading' | 'ok'> | null =>
-  res.status === 401 ? 'unauthorized' : res.status === 403 ? 'forbidden' : res.ok ? null : 'error'
-
 function TrailsView({ canEdit }: { canEdit: boolean }) {
   const api = useHikersApi()
   const [trails, setTrails] = useState<Trail[]>([])
@@ -28,34 +25,13 @@ function TrailsView({ canEdit }: { canEdit: boolean }) {
 
   useEffect(() => {
     let cancelled = false
-    void (async () => {
-      try {
-        const { tokens } = await fetchAuthSession()
-        if (cancelled) return
-        const accessToken = tokens?.accessToken?.toString()
-        if (!accessToken) {
-          setStatus('unauthorized')
-          return
-        }
-        const headers = { Authorization: `Bearer ${accessToken}` }
-        const [trailsRes, parksRes] = await Promise.all([
-          fetch('/api/trails', { headers }),
-          canEdit ? fetch('/api/parks', { headers }) : Promise.resolve(null),
-        ])
-        if (cancelled) return
-        const failed = responseStatus(trailsRes) ?? (parksRes ? responseStatus(parksRes) : null)
-        if (failed) { setStatus(failed); return }
-        const data = (await trailsRes.json()) as Trail[]
-        const loadedParks = parksRes ? ((await parksRes.json()) as Park[]) : []
-        if (!cancelled) { setParks(loadedParks); setTrails(data); setStatus('ok') }
-      } catch {
-        if (!cancelled) setStatus('error')
-      }
-    })()
-    return () => {
-      cancelled = true
-    }
-  }, [attempt, canEdit])
+    void Promise.all([api.trails.list(), canEdit ? api.parks.list() : null]).then(([loadedTrails, loadedParks]) => {
+      if (cancelled || loadedTrails.kind === 'interrupted' || loadedParks?.kind === 'interrupted') return
+      if (loadedTrails.kind === 'failed' || loadedParks?.kind === 'failed') { setStatus('error'); return }
+      setParks(loadedParks?.value ?? []); setTrails(loadedTrails.value); setStatus('ok')
+    })
+    return () => { cancelled = true }
+  }, [api, attempt, canEdit])
 
   const handleSignIn = () => {
     void signInWithRedirect({ options: { prompt: 'LOGIN' } }).catch(() => {})

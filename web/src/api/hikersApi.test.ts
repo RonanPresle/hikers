@@ -32,3 +32,10 @@ test('reports no access on 403 when reading', async () => {
 test.each([['a 500 response', res(500)], ['a rejected fetch', new Error('offline')]])('parks.list fails on %s', async (_label, response) => {
   expect(await setup(response).api.parks.list()).toEqual({ kind: 'failed' })
 })
+test('parks.create posts the park as JSON and returns the saved park', async () => {
+  const { api, fetch } = setup(res(201, bic))
+  expect(await api.parks.create({ name: bic.name })).toEqual({ kind: 'ok', value: bic })
+  expect(fetch).toHaveBeenCalledWith('/api/parks', {
+    method: 'POST', headers: { Authorization: 'Bearer tok', 'Content-Type': 'application/json' }, body: JSON.stringify({ name: bic.name }),
+  })
+})

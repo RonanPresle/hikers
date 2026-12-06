@@ -4,6 +4,10 @@ A catalogue of hiking **Trails** grouped by **Park**. Anyone who is signed in wi
 
 ## Catalogue
 
+**Catalogue**:
+The whole collection of **Parks** and their **Trails** that **Editors** maintain and **Viewers** browse.
+_Avoid_: Catalog, directory
+
 **Park**:
 A named protected area (for example, a national park) that contains **Trails**. No two Parks can share the same name; names are compared ignoring case, accents and surrounding spaces.
 _Avoid_: Area, reserve

@@ -1,4 +1,5 @@
 import type { Park, ParkInput } from '../types/park.ts'
+import type { Trail, TrailInput } from '../types/trail.ts'
 
 export type Ok<T> = { kind: 'ok'; value: T }
 export type Failed = { kind: 'failed' }
@@ -26,6 +27,12 @@ export type HikersApi = {
     update: (id: string, input: ParkInput) => Promise<SaveOutcome<Park>>
     remove: (id: string) => Promise<ParkRemoveOutcome>
   }
+  trails: {
+    list: () => Promise<ListOutcome<Trail>>
+    create: (input: TrailInput) => Promise<SaveOutcome<Trail>>
+    update: (id: string, input: TrailInput) => Promise<SaveOutcome<Trail>>
+    remove: (id: string) => Promise<RemoveOutcome>
+  }
 }
 
 const INTERRUPTED: Interrupted = { kind: 'interrupted' }
@@ -35,6 +42,7 @@ type ErrorBody = { error?: string; issues?: Array<{ path: string; message: strin
 const readError = async (res: Response): Promise<ErrorBody> => (await res.json().catch(() => ({}))) as ErrorBody
 
 const PARK_MESSAGES = { invalid: 'Invalid park', conflict: 'A park with this name already exists' }
+const TRAIL_MESSAGES = { invalid: 'Invalid trail', conflict: 'A trail with this name already exists in this park' }
 
 export function createHikersApi(deps: HikersApiDeps): HikersApi {
   const doFetch = deps.fetch ?? ((input, init) => fetch(input, init))
@@ -57,6 +65,12 @@ export function createHikersApi(deps: HikersApiDeps): HikersApi {
     try { return { kind: 'ok', value: (await res.json()) as T } } catch { return FAILED }
   }
 
+  const list = async <T>(path: string): Promise<ListOutcome<T>> => {
+    const res = await send('GET', path)
+    if (!(res instanceof Response)) return res
+    return res.ok ? readOk<T[]>(res) : FAILED
+  }
+
   const save = async <T>(method: string, path: string, input: unknown, messages: { invalid: string; conflict: string }): Promise<SaveOutcome<T>> => {
     const res = await send(method, path, input)
     if (!(res instanceof Response)) return res
@@ -70,17 +84,23 @@ export function createHikersApi(deps: HikersApiDeps): HikersApi {
 
   return {
     parks: {
-      list: async () => {
-        const res = await send('GET', '/api/parks')
-        if (!(res instanceof Response)) return res
-        return res.ok ? readOk<Park[]>(res) : FAILED
-      },
+      list: () => list<Park>('/api/parks'),
       create: (input) => save<Park>('POST', '/api/parks', input, PARK_MESSAGES),
       update: (id, input) => save<Park>('PUT', `/api/parks/${encodeURIComponent(id)}`, input, PARK_MESSAGES),
       remove: async (id) => {
         const res = await send('DELETE', `/api/parks/${encodeURIComponent(id)}`)
         if (!(res instanceof Response)) return res
         if (res.status === 409) return { kind: 'conflict', message: (await readError(res)).error ?? 'Cannot delete a park that still has trails' }
+        return res.ok ? { kind: 'ok' } : FAILED
+      },
+    },
+    trails: {
+      list: () => list<Trail>('/api/trails'),
+      create: (input) => save<Trail>('POST', '/api/trails', input, TRAIL_MESSAGES),
+      update: (id, input) => save<Trail>('PUT', `/api/trails/${encodeURIComponent(id)}`, input, TRAIL_MESSAGES),
+      remove: async (id) => {
+        const res = await send('DELETE', `/api/trails/${encodeURIComponent(id)}`)
+        if (!(res instanceof Response)) return res
         return res.ok ? { kind: 'ok' } : FAILED
       },
     },

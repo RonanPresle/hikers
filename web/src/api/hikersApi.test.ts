@@ -72,3 +72,22 @@ test.each([
 ])('parks.remove conflicts on 409 with body %j', async (body, message) => {
   expect(await setup(res(409, body)).api.parks.remove('bic')).toEqual({ kind: 'conflict', message })
 })
+const trail = { id: 'loop', name: 'Le Chemin du Nord', parkId: 'bic', parkName: bic.name, lengthKm: 3.2, elevationGainM: null }
+const trailInput = { name: trail.name, parkId: 'bic', lengthKm: 3.2, elevationGainM: null }
+test('trails use /api/trails with trail messages', async () => {
+  const listed = setup(res(200, [trail]))
+  expect(await listed.api.trails.list()).toEqual({ kind: 'ok', value: [trail] })
+  expect(listed.fetch).toHaveBeenCalledWith('/api/trails', expect.objectContaining({ method: 'GET' }))
+  const created = setup(res(201, trail))
+  expect(await created.api.trails.create(trailInput)).toEqual({ kind: 'ok', value: trail })
+  expect(created.fetch).toHaveBeenCalledWith('/api/trails', expect.objectContaining({ method: 'POST' }))
+  const updated = setup(res(400))
+  expect(await updated.api.trails.update('a/b', trailInput)).toEqual({ kind: 'invalid', message: 'Invalid trail', fields: {} })
+  expect(updated.fetch).toHaveBeenCalledWith('/api/trails/a%2Fb', expect.objectContaining({ method: 'PUT' }))
+  expect(await setup(res(409)).api.trails.create(trailInput)).toEqual({ kind: 'conflict', message: 'A trail with this name already exists in this park' })
+})
+test.each([[204, { kind: 'ok' }], [409, { kind: 'failed' }]])('trails.remove on %i', async (status, outcome) => {
+  const { api, fetch } = setup(res(status))
+  expect(await api.trails.remove('a/b')).toEqual(outcome)
+  expect(fetch).toHaveBeenCalledWith('/api/trails/a%2Fb', expect.objectContaining({ method: 'DELETE' }))
+})

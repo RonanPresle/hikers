@@ -37,7 +37,7 @@ export function createHikersApi(deps: HikersApiDeps): HikersApi {
         ? { method, headers: auth }
         : { method, headers: { ...auth, 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
       if (res.status === 401) { deps.onSessionExpired(); return INTERRUPTED }
-      if (res.status === 403) { deps.onNoAccess(); return INTERRUPTED }
+      if (res.status === 403) { (method === 'GET' ? deps.onNoAccess : deps.onNotEditor)(); return INTERRUPTED }
       return res
     } catch { return FAILED }
   }

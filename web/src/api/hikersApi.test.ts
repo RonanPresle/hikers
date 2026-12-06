@@ -39,3 +39,8 @@ test('parks.create posts the park as JSON and returns the saved park', async () 
     method: 'POST', headers: { Authorization: 'Bearer tok', 'Content-Type': 'application/json' }, body: JSON.stringify({ name: bic.name }),
   })
 })
+test('reports not an editor on 403 when writing', async () => {
+  const { api, onNoAccess, onNotEditor } = setup(res(403))
+  expect(await api.parks.create({ name: bic.name })).toEqual({ kind: 'interrupted' })
+  expect(onNotEditor).toHaveBeenCalledOnce(); expect(onNoAccess).not.toHaveBeenCalled()
+})

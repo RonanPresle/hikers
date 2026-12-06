@@ -19,3 +19,8 @@ test('reports session expired without calling the API when there is no access to
   expect(await api.parks.list()).toEqual({ kind: 'interrupted' })
   expect(onSessionExpired).toHaveBeenCalledOnce(); expect(fetch).not.toHaveBeenCalled()
 })
+test('reports session expired on 401', async () => {
+  const { api, onSessionExpired } = setup(res(401))
+  expect(await api.parks.list()).toEqual({ kind: 'interrupted' })
+  expect(onSessionExpired).toHaveBeenCalledOnce()
+})

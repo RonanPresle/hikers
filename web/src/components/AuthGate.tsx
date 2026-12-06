@@ -1,5 +1,7 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { fetchAuthSession, signInWithRedirect, signOut } from 'aws-amplify/auth'
+import { createHikersApi } from '../api/hikersApi.ts'
+import { HikersApiContext } from '../api/HikersApiContext.ts'
 import { initAuth } from '../auth/config.ts'
 import { isEditor } from '../auth/groups.ts'
 
@@ -15,6 +17,12 @@ const toMessage = (error: unknown) =>
 
 function AuthGate({ children }: AuthGateProps) {
   const [state, setState] = useState<AuthState>({ status: 'loading' })
+  const api = useMemo(() => createHikersApi({
+    getAccessToken: async () => (await fetchAuthSession()).tokens?.accessToken?.toString(),
+    onSessionExpired: () => {},
+    onNoAccess: () => {},
+    onNotEditor: () => {},
+  }), [])
 
   const handleSignIn = () => {
     setState({ status: 'redirecting' })
@@ -68,7 +76,9 @@ function AuthGate({ children }: AuthGateProps) {
         {state.email && <span>{state.email}</span>}
         <button type="button" onClick={handleSignOut}>Sign out</button>
       </header>
-      {typeof children === 'function' ? children({ canEdit: state.canEdit }) : children}
+      <HikersApiContext.Provider value={api}>
+        {typeof children === 'function' ? children({ canEdit: state.canEdit }) : children}
+      </HikersApiContext.Provider>
     </>
   )
   return <p role="status">Loading…</p>

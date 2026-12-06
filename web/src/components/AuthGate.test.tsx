@@ -1,5 +1,5 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { beforeEach, expect, test, vi } from 'vitest'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
   initAuth: vi.fn(), fetchAuthSession: vi.fn(), signInWithRedirect: vi.fn(), signOut: vi.fn(),
@@ -7,7 +7,25 @@ const mocks = vi.hoisted(() => ({
 vi.mock('../auth/config.ts', () => ({ initAuth: mocks.initAuth }))
 vi.mock('aws-amplify/auth', () => mocks)
 
+import { useHikersApi } from '../api/HikersApiContext.ts'
 import AuthGate from './AuthGate.tsx'
+
+const fetchMock = vi.fn()
+afterEach(() => vi.unstubAllGlobals())
+function ApiCaller({ canEdit }: { canEdit: boolean }) {
+  const api = useHikersApi()
+  return (<>
+    <p>{canEdit ? 'editor' : 'viewer'}</p>
+    <button type="button" onClick={() => { void api.parks.list() }}>Read</button>
+    <button type="button" onClick={() => { void api.parks.create({ name: 'Bic' }) }}>Write</button>
+  </>)
+}
+const renderApiCaller = async (status: number) => {
+  mockSession({ accessToken: { toString: () => 'tok', payload: { 'cognito:groups': ['hikers-editor'] } }, idToken: { payload: {} } })
+  fetchMock.mockResolvedValue(new Response('[]', { status })); vi.stubGlobal('fetch', fetchMock)
+  render(<AuthGate>{({ canEdit }) => <ApiCaller canEdit={canEdit} />}</AuthGate>)
+  return screen.findByRole('button', { name: 'Read' })
+}
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -94,4 +112,8 @@ test('passes canEdit false to render-prop children for hikers-viewer', async () 
   mockSession({ accessToken: { payload: { 'cognito:groups': ['hikers-viewer'] } }, idToken: { payload: { email: 'viewer@example.com' } } })
   render(<AuthGate>{({ canEdit }) => <p>{canEdit ? 'editor' : 'viewer'}</p>}</AuthGate>)
   expect(await screen.findByText('viewer')).toBeInTheDocument()
+})
+test('provides a Hikers API client that calls the API with the session access token', async () => {
+  fireEvent.click(await renderApiCaller(200))
+  await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/parks', { method: 'GET', headers: { Authorization: 'Bearer tok' } }))
 })

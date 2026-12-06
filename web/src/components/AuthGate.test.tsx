@@ -117,3 +117,11 @@ test('provides a Hikers API client that calls the API with the session access to
   fireEvent.click(await renderApiCaller(200))
   await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/parks', { method: 'GET', headers: { Authorization: 'Bearer tok' } }))
 })
+test('replaces the app with a session-expired alert when the API reports 401', async () => {
+  fireEvent.click(await renderApiCaller(401))
+  const alert = await screen.findByRole('alert')
+  expect(alert).toHaveTextContent('Your session has expired. Please sign in again.')
+  expect(screen.queryByRole('button', { name: 'Read' })).not.toBeInTheDocument()
+  fireEvent.click(within(alert).getByRole('button', { name: 'Sign in again' }))
+  expect(mocks.signInWithRedirect).toHaveBeenCalledWith({ options: { prompt: 'LOGIN' } })
+})

@@ -6,7 +6,7 @@ import { initAuth } from '../auth/config.ts'
 import { isEditor } from '../auth/groups.ts'
 
 type AuthState =
-  | { status: 'loading' | 'config-error' | 'redirecting' }
+  | { status: 'loading' | 'config-error' | 'redirecting' | 'session-expired' }
   | { status: 'auth-error'; message: string }
   | { status: 'authenticated'; email: string; canEdit: boolean }
 
@@ -19,7 +19,7 @@ function AuthGate({ children }: AuthGateProps) {
   const [state, setState] = useState<AuthState>({ status: 'loading' })
   const api = useMemo(() => createHikersApi({
     getAccessToken: async () => (await fetchAuthSession()).tokens?.accessToken?.toString(),
-    onSessionExpired: () => {},
+    onSessionExpired: () => setState({ status: 'session-expired' }),
     onNoAccess: () => {},
     onNotEditor: () => {},
   }), [])
@@ -64,6 +64,12 @@ function AuthGate({ children }: AuthGateProps) {
   }, [])
   if (state.status === 'config-error') return <p role="alert">Failed to load authentication configuration.</p>
   if (state.status === 'redirecting') return <p role="status">Redirecting to sign in…</p>
+  if (state.status === 'session-expired') return (
+    <div role="alert">
+      <p>Your session has expired. Please sign in again.</p>
+      <button type="button" onClick={() => { void signInWithRedirect({ options: { prompt: 'LOGIN' } }).catch(() => {}) }}>Sign in again</button>
+    </div>
+  )
   if (state.status === 'auth-error') return (
     <div role="alert">
       <p>{state.message}</p>

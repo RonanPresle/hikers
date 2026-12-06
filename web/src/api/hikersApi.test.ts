@@ -29,3 +29,6 @@ test('reports no access on 403 when reading', async () => {
   expect(await api.parks.list()).toEqual({ kind: 'interrupted' })
   expect(onNoAccess).toHaveBeenCalledOnce(); expect(onNotEditor).not.toHaveBeenCalled()
 })
+test.each([['a 500 response', res(500)], ['a rejected fetch', new Error('offline')]])('parks.list fails on %s', async (_label, response) => {
+  expect(await setup(response).api.parks.list()).toEqual({ kind: 'failed' })
+})

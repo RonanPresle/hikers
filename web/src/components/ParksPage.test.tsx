@@ -21,7 +21,7 @@ const mockSession = (token: string | null = 'test-token') =>
   authMocks.fetchAuthSession.mockResolvedValue({ tokens: token ? { accessToken: { toString: () => token } } : undefined })
 const mockApi = (save?: [number, unknown] | Error) =>
   fetchMock.mockImplementation((_u: string, init?: RequestInit) =>
-    init?.method && save ? (save instanceof Error ? Promise.reject(save) : Promise.resolve(jsonRes(...save))) : Promise.resolve(jsonRes(200, apiParks)))
+    init?.method !== 'GET' && save ? (save instanceof Error ? Promise.reject(save) : Promise.resolve(jsonRes(...save))) : Promise.resolve(jsonRes(200, apiParks)))
 const submitEdit = async (save: [number, unknown] | Error) => {
   mockApi(save); renderPage(); fireEvent.click(await screen.findByRole('button', { name: 'Edit' })); fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 }
@@ -44,29 +44,17 @@ test('renders Parks heading and loading status while fetching parks', () => {
 test('fetches /api/parks with Bearer token and renders parks', async () => {
   renderPage()
   expect(await screen.findByRole('cell', { name: 'Parc national du Bic' })).toBeInTheDocument()
-  expect(fetchMock).toHaveBeenCalledWith('/api/parks', { headers: { Authorization: 'Bearer test-token' } })
+  expect(fetchMock).toHaveBeenCalledWith('/api/parks', { method: 'GET', headers: { Authorization: 'Bearer test-token' } })
 })
 test('shows empty message when no parks are returned', async () => {
   fetchMock.mockResolvedValue(jsonRes(200, [])); renderPage()
   expect(await screen.findByText('No parks yet.')).toBeInTheDocument()
   expect(screen.queryByRole('table')).not.toBeInTheDocument()
 })
-test('shows session-expired alert with Sign in again when token is missing', async () => {
-  mockSession(null); renderPage()
-  const alert = await screen.findByRole('alert')
-  expect(alert).toHaveTextContent('Your session has expired. Please sign in again.')
-  fireEvent.click(within(alert).getByRole('button', { name: 'Sign in again' }))
-  expect(authMocks.signInWithRedirect).toHaveBeenCalledWith({ options: { prompt: 'LOGIN' } }); expect(fetchMock).not.toHaveBeenCalled()
-})
-test('shows session-expired alert on 401 when loading parks', async () => {
-  fetchMock.mockResolvedValue(jsonRes(401, {})); renderPage()
-  expect(await screen.findByRole('alert')).toHaveTextContent('Your session has expired. Please sign in again.')
-})
-test('shows forbidden alert with Sign out on 403 when loading parks', async () => {
-  fetchMock.mockResolvedValue(jsonRes(403, {})); renderPage()
-  const alert = await screen.findByRole('alert')
-  expect(alert).toHaveTextContent('You do not have access to Hikers')
-  fireEvent.click(within(alert).getByRole('button', { name: 'Sign out' })); expect(authMocks.signOut).toHaveBeenCalledTimes(1)
+test.each([[401, access.onSessionExpired], [403, access.onNoAccess]])('reports a %i to AuthGate and shows nothing more when loading parks', async (status, callback) => {
+  fetchMock.mockResolvedValue(jsonRes(status, {})); renderPage()
+  await waitFor(() => expect(callback).toHaveBeenCalledOnce())
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
 })
 test('shows error alert on 500 and retries when clicking Retry', async () => {
   fetchMock.mockResolvedValueOnce(jsonRes(500, {})).mockResolvedValueOnce(jsonRes(200, apiParks)); renderPage()
@@ -145,7 +133,7 @@ test('deletes park via DELETE /api/parks/{id} on Confirm delete and removes it o
   expect(fetchMock).toHaveBeenCalledWith('/api/parks/bic', { method: 'DELETE', headers: { Authorization: 'Bearer test-token' } })
 })
 test('disables confirmation dialog buttons while delete is in progress', async () => {
-  fetchMock.mockImplementation((_u: string, init?: RequestInit) => init?.method ? new Promise(() => {}) : Promise.resolve(jsonRes(200, apiParks)))
+  fetchMock.mockImplementation((_u: string, init?: RequestInit) => init?.method !== 'GET' ? new Promise(() => {}) : Promise.resolve(jsonRes(200, apiParks)))
   renderPage()
   fireEvent.click(await screen.findByRole('button', { name: 'Delete' }))
   fireEvent.click(screen.getByRole('button', { name: 'Confirm delete' }))

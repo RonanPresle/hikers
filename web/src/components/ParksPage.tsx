@@ -1,14 +1,12 @@
 import { useEffect, useState } from 'react'
 import { fetchAuthSession, signInWithRedirect, signOut } from 'aws-amplify/auth'
+import { useHikersApi } from '../api/HikersApiContext.ts'
 import type { Park, ParkInput } from '../types/park.ts'
 import ParkForm, { type ParkFormErrors } from './ParkForm.tsx'
 import ParkList from './ParkList.tsx'
 
 type ParksStatus = 'loading' | 'ok' | 'unauthorized' | 'forbidden' | 'error'
 type FormMode = { kind: 'create' } | { kind: 'edit'; park: Park } | null
-
-const responseStatus = (res: Response): Exclude<ParksStatus, 'loading' | 'ok'> | null =>
-  res.status === 401 ? 'unauthorized' : res.status === 403 ? 'forbidden' : res.ok ? null : 'error'
 
 function ParksPage() {
   const [parks, setParks] = useState<Park[]>([])
@@ -19,23 +17,16 @@ function ParksPage() {
   const [status, setStatus] = useState<ParksStatus>('loading')
   const [attempt, setAttempt] = useState(0)
 
+  const api = useHikersApi()
+
   useEffect(() => {
     let cancelled = false
-    void (async () => {
-      try {
-        const accessToken = (await fetchAuthSession()).tokens?.accessToken?.toString()
-        if (cancelled) return
-        if (!accessToken) { setStatus('unauthorized'); return }
-        const res = await fetch('/api/parks', { headers: { Authorization: `Bearer ${accessToken}` } })
-        if (cancelled) return
-        const failed = responseStatus(res)
-        if (failed) { setStatus(failed); return }
-        const data = (await res.json()) as Park[]
-        if (!cancelled) { setParks(data); setStatus('ok') }
-      } catch { if (!cancelled) setStatus('error') }
-    })()
+    void api.parks.list().then((outcome) => {
+      if (cancelled) return
+      if (outcome.kind === 'ok') { setParks(outcome.value); setStatus('ok') } else if (outcome.kind === 'failed') setStatus('error')
+    })
     return () => { cancelled = true }
-  }, [attempt])
+  }, [api, attempt])
 
   const handleSavePark = async (input: ParkInput): Promise<ParkFormErrors | null> => {
     const mode = formMode

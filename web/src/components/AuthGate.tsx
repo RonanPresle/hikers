@@ -1,12 +1,14 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { fetchAuthSession, signInWithRedirect, signOut } from 'aws-amplify/auth'
+import { createHikersApi } from '../api/hikersApi.ts'
+import { HikersApiContext } from '../api/HikersApiContext.ts'
 import { initAuth } from '../auth/config.ts'
 import { isEditor } from '../auth/groups.ts'
 
 type AuthState =
-  | { status: 'loading' | 'config-error' | 'redirecting' }
+  | { status: 'loading' | 'config-error' | 'redirecting' | 'session-expired' | 'no-access' }
   | { status: 'auth-error'; message: string }
-  | { status: 'authenticated'; email: string; canEdit: boolean }
+  | { status: 'authenticated'; email: string; canEdit: boolean; notEditor?: boolean }
 
 type AuthGateProps = { children: ReactNode | ((auth: { canEdit: boolean }) => ReactNode) }
 
@@ -15,6 +17,12 @@ const toMessage = (error: unknown) =>
 
 function AuthGate({ children }: AuthGateProps) {
   const [state, setState] = useState<AuthState>({ status: 'loading' })
+  const api = useMemo(() => createHikersApi({
+    getAccessToken: async () => (await fetchAuthSession()).tokens?.accessToken?.toString(),
+    onSessionExpired: () => setState({ status: 'session-expired' }),
+    onNoAccess: () => setState({ status: 'no-access' }),
+    onNotEditor: () => setState((s) => (s.status === 'authenticated' ? { ...s, canEdit: false, notEditor: true } : s)),
+  }), [])
 
   const handleSignIn = () => {
     setState({ status: 'redirecting' })
@@ -56,6 +64,18 @@ function AuthGate({ children }: AuthGateProps) {
   }, [])
   if (state.status === 'config-error') return <p role="alert">Failed to load authentication configuration.</p>
   if (state.status === 'redirecting') return <p role="status">Redirecting to sign in…</p>
+  if (state.status === 'session-expired') return (
+    <div role="alert">
+      <p>Your session has expired. Please sign in again.</p>
+      <button type="button" onClick={() => { void signInWithRedirect({ options: { prompt: 'LOGIN' } }).catch(() => {}) }}>Sign in again</button>
+    </div>
+  )
+  if (state.status === 'no-access') return (
+    <div role="alert">
+      <p>You do not have access to Hikers</p>
+      <button type="button" onClick={handleSignOut}>Sign out</button>
+    </div>
+  )
   if (state.status === 'auth-error') return (
     <div role="alert">
       <p>{state.message}</p>
@@ -67,8 +87,11 @@ function AuthGate({ children }: AuthGateProps) {
       <header>
         {state.email && <span>{state.email}</span>}
         <button type="button" onClick={handleSignOut}>Sign out</button>
+        {state.notEditor && <p role="status">You can no longer edit Hikers.</p>}
       </header>
-      {typeof children === 'function' ? children({ canEdit: state.canEdit }) : children}
+      <HikersApiContext.Provider value={api}>
+        {typeof children === 'function' ? children({ canEdit: state.canEdit }) : children}
+      </HikersApiContext.Provider>
     </>
   )
   return <p role="status">Loading…</p>

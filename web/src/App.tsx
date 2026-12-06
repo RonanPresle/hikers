@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
-import { fetchAuthSession, signInWithRedirect, signOut } from 'aws-amplify/auth'
 import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom'
-import { isEditor } from './auth/groups.ts'
+import { useHikersApi } from './api/HikersApiContext.ts'
 import AuthGate from './components/AuthGate.tsx'
 import ParksPage from './components/ParksPage.tsx'
 import TrailForm, { type TrailFormErrors } from './components/TrailForm.tsx'
@@ -9,16 +8,13 @@ import TrailList from './components/TrailList.tsx'
 import type { Park } from './types/park.ts'
 import type { Trail, TrailInput } from './types/trail.ts'
 
-type TrailsStatus = 'loading' | 'ok' | 'unauthorized' | 'forbidden' | 'error'
+type TrailsStatus = 'loading' | 'ok' | 'error'
 type FormMode = { kind: 'create' } | { kind: 'edit'; trail: Trail } | null
 
-const responseStatus = (res: Response): Exclude<TrailsStatus, 'loading' | 'ok'> | null =>
-  res.status === 401 ? 'unauthorized' : res.status === 403 ? 'forbidden' : res.ok ? null : 'error'
-
-function TrailsView() {
+function TrailsView({ canEdit }: { canEdit: boolean }) {
+  const api = useHikersApi()
   const [trails, setTrails] = useState<Trail[]>([])
   const [parks, setParks] = useState<Park[]>([])
-  const [canEdit, setCanEdit] = useState(false)
   const [formMode, setFormMode] = useState<FormMode>(null)
   const [pendingDelete, setPendingDelete] = useState<Trail | null>(null)
   const [deleting, setDeleting] = useState(false)
@@ -28,42 +24,14 @@ function TrailsView() {
 
   useEffect(() => {
     let cancelled = false
-    void (async () => {
-      try {
-        const { tokens } = await fetchAuthSession()
-        if (cancelled) return
-        const accessToken = tokens?.accessToken?.toString()
-        if (!accessToken) {
-          setStatus('unauthorized')
-          return
-        }
-        const editor = isEditor(tokens?.accessToken?.payload)
-        const headers = { Authorization: `Bearer ${accessToken}` }
-        const [trailsRes, parksRes] = await Promise.all([
-          fetch('/api/trails', { headers }),
-          editor ? fetch('/api/parks', { headers }) : Promise.resolve(null),
-        ])
-        if (cancelled) return
-        const failed = responseStatus(trailsRes) ?? (parksRes ? responseStatus(parksRes) : null)
-        if (failed) { setStatus(failed); return }
-        const data = (await trailsRes.json()) as Trail[]
-        const loadedParks = parksRes ? ((await parksRes.json()) as Park[]) : []
-        if (!cancelled) { setCanEdit(editor); setParks(loadedParks); setTrails(data); setStatus('ok') }
-      } catch {
-        if (!cancelled) setStatus('error')
-      }
-    })()
-    return () => {
-      cancelled = true
-    }
-  }, [attempt])
+    void Promise.all([api.trails.list(), canEdit ? api.parks.list() : null]).then(([loadedTrails, loadedParks]) => {
+      if (cancelled || loadedTrails.kind === 'interrupted' || loadedParks?.kind === 'interrupted') return
+      if (loadedTrails.kind === 'failed' || loadedParks?.kind === 'failed') { setStatus('error'); return }
+      setParks(loadedParks?.value ?? []); setTrails(loadedTrails.value); setStatus('ok')
+    })
+    return () => { cancelled = true }
+  }, [api, attempt, canEdit])
 
-  const handleSignIn = () => {
-    void signInWithRedirect({ options: { prompt: 'LOGIN' } }).catch(() => {})
-  }
-  const handleSignOut = () => {
-    void signOut().catch(() => {})
-  }
   const handleRetry = () => {
     setStatus('loading')
     setAttempt((count) => count + 1)
@@ -71,73 +39,33 @@ function TrailsView() {
   const handleSaveTrail = async (input: TrailInput): Promise<TrailFormErrors | null> => {
     const mode = formMode
     if (!mode) return null
-    try {
-      const accessToken = (await fetchAuthSession()).tokens?.accessToken?.toString()
-      if (!accessToken) { setStatus('unauthorized'); setFormMode(null); return null }
-      const response = await fetch(
-        mode.kind === 'edit' ? `/api/trails/${encodeURIComponent(mode.trail.id)}` : '/api/trails',
-        { method: mode.kind === 'edit' ? 'PUT' : 'POST', headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' }, body: JSON.stringify(input) },
-      )
-      if (response.status === 401 || response.status === 403) { setStatus(response.status === 401 ? 'unauthorized' : 'forbidden'); setFormMode(null); return null }
-      if (response.status === 400) {
-        const data = (await response.json().catch(() => ({}))) as { error?: string; issues?: Array<{ path: string; message: string }> }
-        return { form: data.error ?? 'Invalid trail', fields: Object.fromEntries((data.issues ?? []).map((i) => [i.path, i.message])) }
-      }
-      if (response.status === 409) {
-        const data = (await response.json().catch(() => ({}))) as { error?: string }
-        return { form: data.error ?? 'A trail with this name already exists in this park' }
-      }
-      if (!response.ok) return { form: 'Could not save trail. Please try again.' }
-      const saved = (await response.json()) as Trail
-      setTrails((current) => mode.kind === 'edit' ? current.map((t) => (t.id === saved.id ? saved : t)) : [...current, saved])
-      setFormMode(null); return null
-    } catch {
-      return { form: 'Could not save trail. Please try again.' }
+    const outcome = mode.kind === 'edit' ? await api.trails.update(mode.trail.id, input) : await api.trails.create(input)
+    switch (outcome.kind) {
+      case 'ok':
+        setTrails((current) => mode.kind === 'edit' ? current.map((t) => (t.id === outcome.value.id ? outcome.value : t)) : [...current, outcome.value])
+        setFormMode(null); return null
+      case 'invalid': return { form: outcome.message, fields: outcome.fields }
+      case 'conflict': return { form: outcome.message }
+      case 'failed': return { form: 'Could not save trail. Please try again.' }
+      case 'interrupted': return null
     }
   }
   const handleConfirmDelete = async () => {
     const trail = pendingDelete
     if (!trail || deleting) return
     setDeleting(true)
-    try {
-      const accessToken = (await fetchAuthSession()).tokens?.accessToken?.toString()
-      if (!accessToken) { setStatus('unauthorized'); setPendingDelete(null); setFormMode(null); return }
-      const response = await fetch(`/api/trails/${encodeURIComponent(trail.id)}`, {
-        method: 'DELETE', headers: { Authorization: `Bearer ${accessToken}` },
-      })
-      if (response.status === 401 || response.status === 403) {
-        setStatus(response.status === 401 ? 'unauthorized' : 'forbidden'); setPendingDelete(null); setFormMode(null); return
-      }
-      if (!response.ok) {
-        setPendingDelete(null)
-        setDeleteError('Could not delete trail. Please try again.')
-        return
-      }
+    const outcome = await api.trails.remove(trail.id)
+    setDeleting(false); setPendingDelete(null)
+    if (outcome.kind === 'ok') {
       setTrails((current) => current.filter((t) => t.id !== trail.id))
-      setPendingDelete(null)
       setFormMode((current) => current?.kind === 'edit' && current.trail.id === trail.id ? null : current)
-    } catch {
-      setPendingDelete(null)
-      setDeleteError('Could not delete trail. Please try again.')
-    } finally {
-      setDeleting(false)
-    }
+    } else if (outcome.kind === 'failed') setDeleteError('Could not delete trail. Please try again.')
   }
 
   return (
     <main>
       <h1>Hikers</h1>
-      {status === 'unauthorized' ? (
-        <div role="alert">
-          <p>Your session has expired. Please sign in again.</p>
-          <button type="button" onClick={handleSignIn}>Sign in again</button>
-        </div>
-      ) : status === 'forbidden' ? (
-        <div role="alert">
-          <p>You do not have access to Hikers</p>
-          <button type="button" onClick={handleSignOut}>Sign out</button>
-        </div>
-      ) : status === 'error' ? (
+      {status === 'error' ? (
         <div role="alert">
           <p>Could not load trails. Please try again.</p>
           <button type="button" onClick={handleRetry}>Retry</button>
@@ -188,7 +116,7 @@ function App() {
               </nav>
             )}
             <Routes>
-              <Route path="/" element={<TrailsView />} />
+              <Route path="/" element={<TrailsView canEdit={canEdit} />} />
               <Route path="/parks" element={canEdit ? <ParksPage /> : <Navigate to="/" replace />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>

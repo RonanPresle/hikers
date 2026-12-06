@@ -50,6 +50,7 @@ test('fetches trails from /api/trails with Bearer access token', async () => {
 
   await waitFor(() =>
     expect(fetchMock).toHaveBeenCalledWith('/api/trails', {
+      method: 'GET',
       headers: { Authorization: 'Bearer test-access-token' },
     }),
   )

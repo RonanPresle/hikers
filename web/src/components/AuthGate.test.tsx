@@ -1,5 +1,5 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { beforeEach, expect, test, vi } from 'vitest'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
   initAuth: vi.fn(), fetchAuthSession: vi.fn(), signInWithRedirect: vi.fn(), signOut: vi.fn(),
@@ -7,7 +7,25 @@ const mocks = vi.hoisted(() => ({
 vi.mock('../auth/config.ts', () => ({ initAuth: mocks.initAuth }))
 vi.mock('aws-amplify/auth', () => mocks)
 
+import { useHikersApi } from '../api/HikersApiContext.ts'
 import AuthGate from './AuthGate.tsx'
+
+const fetchMock = vi.fn()
+afterEach(() => vi.unstubAllGlobals())
+function ApiCaller({ canEdit }: { canEdit: boolean }) {
+  const api = useHikersApi()
+  return (<>
+    <p>{canEdit ? 'editor' : 'viewer'}</p>
+    <button type="button" onClick={() => { void api.parks.list() }}>Read</button>
+    <button type="button" onClick={() => { void api.parks.create({ name: 'Bic' }) }}>Write</button>
+  </>)
+}
+const renderApiCaller = async (status: number) => {
+  mockSession({ accessToken: { toString: () => 'tok', payload: { 'cognito:groups': ['hikers-editor'] } }, idToken: { payload: {} } })
+  fetchMock.mockResolvedValue(new Response('[]', { status })); vi.stubGlobal('fetch', fetchMock)
+  render(<AuthGate>{({ canEdit }) => <ApiCaller canEdit={canEdit} />}</AuthGate>)
+  return screen.findByRole('button', { name: 'Read' })
+}
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -94,4 +112,32 @@ test('passes canEdit false to render-prop children for hikers-viewer', async () 
   mockSession({ accessToken: { payload: { 'cognito:groups': ['hikers-viewer'] } }, idToken: { payload: { email: 'viewer@example.com' } } })
   render(<AuthGate>{({ canEdit }) => <p>{canEdit ? 'editor' : 'viewer'}</p>}</AuthGate>)
   expect(await screen.findByText('viewer')).toBeInTheDocument()
+})
+test('provides a Hikers API client that calls the API with the session access token', async () => {
+  fireEvent.click(await renderApiCaller(200))
+  await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/parks', { method: 'GET', headers: { Authorization: 'Bearer tok' } }))
+})
+test('replaces the app with a session-expired alert when the API reports 401', async () => {
+  fireEvent.click(await renderApiCaller(401))
+  const alert = await screen.findByRole('alert')
+  expect(alert).toHaveTextContent('Your session has expired. Please sign in again.')
+  expect(screen.queryByRole('button', { name: 'Read' })).not.toBeInTheDocument()
+  fireEvent.click(within(alert).getByRole('button', { name: 'Sign in again' }))
+  expect(mocks.signInWithRedirect).toHaveBeenCalledWith({ options: { prompt: 'LOGIN' } })
+})
+test('replaces the app with a no-access alert when a read is forbidden', async () => {
+  fireEvent.click(await renderApiCaller(403))
+  const alert = await screen.findByRole('alert')
+  expect(alert).toHaveTextContent('You do not have access to Hikers')
+  expect(screen.queryByRole('button', { name: 'Read' })).not.toBeInTheDocument()
+  fireEvent.click(within(alert).getByRole('button', { name: 'Sign out' }))
+  expect(mocks.signOut).toHaveBeenCalledTimes(1)
+})
+test('turns canEdit off and keeps the app when a write is forbidden', async () => {
+  await renderApiCaller(403)
+  expect(screen.getByText('editor')).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Write' }))
+  expect(await screen.findByText('viewer')).toBeInTheDocument()
+  expect(screen.getByRole('status')).toHaveTextContent('You can no longer edit Hikers.')
+  expect(screen.getByRole('button', { name: 'Read' })).toBeInTheDocument()
 })

@@ -1,3 +1,4 @@
+import { z } from 'zod'
 import type { Park, ParkInput } from '../types/park.ts'
 import type { Trail, TrailInput } from '../types/trail.ts'
 
@@ -38,8 +39,21 @@ export type HikersApi = {
 const INTERRUPTED: Interrupted = { kind: 'interrupted' }
 const FAILED: Failed = { kind: 'failed' }
 
-type ErrorBody = { error?: string; issues?: Array<{ path: string; message: string }> }
-const readError = async (res: Response): Promise<ErrorBody> => (await res.json().catch(() => ({}))) as ErrorBody
+const parkSchema = z.object({ id: z.string(), name: z.string() }) satisfies z.ZodType<Park>
+const trailSchema = z.object({
+  id: z.string(), name: z.string(), parkId: z.string(), parkName: z.string(), lengthKm: z.number(), elevationGainM: z.number().nullable(),
+}) satisfies z.ZodType<Trail>
+// Error bodies only refine the message: anything malformed falls back to the defaults.
+const errorBodySchema = z.object({
+  error: z.string().optional().catch(undefined),
+  issues: z.array(z.object({ path: z.string(), message: z.string() })).optional().catch(undefined),
+}).catch({})
+
+const readError = async (res: Response) => {
+  const body: unknown = await res.json().catch(() => undefined)
+  return errorBodySchema.parse(body)
+}
+const removed = (res: Response): RemoveOutcome => (res.ok ? { kind: 'ok' } : FAILED)
 
 const PARK_MESSAGES = { invalid: 'Invalid park', conflict: 'A park with this name already exists' }
 const TRAIL_MESSAGES = { invalid: 'Invalid trail', conflict: 'A trail with this name already exists in this park' }
@@ -61,17 +75,20 @@ export function createHikersApi(deps: HikersApiDeps): HikersApi {
     } catch { return FAILED }
   }
 
-  const readOk = async <T>(res: Response): Promise<Ok<T> | Failed> => {
-    try { return { kind: 'ok', value: (await res.json()) as T } } catch { return FAILED }
+  const readOk = async <T>(res: Response, schema: z.ZodType<T>): Promise<Ok<T> | Failed> => {
+    try {
+      const parsed = schema.safeParse(await res.json())
+      return parsed.success ? { kind: 'ok', value: parsed.data } : FAILED
+    } catch { return FAILED }
   }
 
-  const list = async <T>(path: string): Promise<ListOutcome<T>> => {
+  const list = async <T>(path: string, schema: z.ZodType<T>): Promise<ListOutcome<T>> => {
     const res = await send('GET', path)
     if ('kind' in res) return res
-    return res.ok ? readOk<T[]>(res) : FAILED
+    return res.ok ? readOk(res, z.array(schema)) : FAILED
   }
 
-  const save = async <T>(method: string, path: string, input: unknown, messages: { invalid: string; conflict: string }): Promise<SaveOutcome<T>> => {
+  const save = async <T>(method: string, path: string, input: unknown, schema: z.ZodType<T>, messages: { invalid: string; conflict: string }): Promise<SaveOutcome<T>> => {
     const res = await send(method, path, input)
     if ('kind' in res) return res
     if (res.status === 400) {
@@ -79,29 +96,29 @@ export function createHikersApi(deps: HikersApiDeps): HikersApi {
       return { kind: 'invalid', message: error ?? messages.invalid, fields: Object.fromEntries((issues ?? []).map((i) => [i.path, i.message])) }
     }
     if (res.status === 409) return { kind: 'conflict', message: (await readError(res)).error ?? messages.conflict }
-    return res.ok ? readOk<T>(res) : FAILED
-  }
-
-  const remove = async (path: string, conflict?: string): Promise<ParkRemoveOutcome> => {
-    const res = await send('DELETE', path)
-    if ('kind' in res) return res
-    if (res.status === 409 && conflict) return { kind: 'conflict', message: (await readError(res)).error ?? conflict }
-    return res.ok ? { kind: 'ok' } : FAILED
+    return res.ok ? readOk(res, schema) : FAILED
   }
 
   return {
     parks: {
-      list: () => list<Park>('/api/parks'),
-      create: (input) => save<Park>('POST', '/api/parks', input, PARK_MESSAGES),
-      update: (id, input) => save<Park>('PUT', `/api/parks/${encodeURIComponent(id)}`, input, PARK_MESSAGES),
-      remove: (id) => remove(`/api/parks/${encodeURIComponent(id)}`, 'Cannot delete a park that still has trails'),
+      list: () => list('/api/parks', parkSchema),
+      create: (input) => save('POST', '/api/parks', input, parkSchema, PARK_MESSAGES),
+      update: (id, input) => save('PUT', `/api/parks/${encodeURIComponent(id)}`, input, parkSchema, PARK_MESSAGES),
+      remove: async (id) => {
+        const res = await send('DELETE', `/api/parks/${encodeURIComponent(id)}`)
+        if ('kind' in res) return res
+        if (res.status === 409) return { kind: 'conflict', message: (await readError(res)).error ?? 'Cannot delete a park that still has trails' }
+        return removed(res)
+      },
     },
     trails: {
-      list: () => list<Trail>('/api/trails'),
-      create: (input) => save<Trail>('POST', '/api/trails', input, TRAIL_MESSAGES),
-      update: (id, input) => save<Trail>('PUT', `/api/trails/${encodeURIComponent(id)}`, input, TRAIL_MESSAGES),
-      // Without a conflict message, remove never returns a conflict.
-      remove: (id) => remove(`/api/trails/${encodeURIComponent(id)}`) as Promise<RemoveOutcome>,
+      list: () => list('/api/trails', trailSchema),
+      create: (input) => save('POST', '/api/trails', input, trailSchema, TRAIL_MESSAGES),
+      update: (id, input) => save('PUT', `/api/trails/${encodeURIComponent(id)}`, input, trailSchema, TRAIL_MESSAGES),
+      remove: async (id) => {
+        const res = await send('DELETE', `/api/trails/${encodeURIComponent(id)}`)
+        return 'kind' in res ? res : removed(res)
+      },
     },
   }
 }

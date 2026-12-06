@@ -91,3 +91,13 @@ test.each([[204, { kind: 'ok' }], [409, { kind: 'failed' }]])('trails.remove on 
   expect(await api.trails.remove('a/b')).toEqual(outcome)
   expect(fetch).toHaveBeenCalledWith('/api/trails/a%2Fb', expect.objectContaining({ method: 'DELETE' }))
 })
+test.each([
+  ['a park without a name', () => setup(res(200, [{ id: 'bic' }])).api.parks.list()],
+  ['a saved trail with a text length', () => setup(res(201, { ...trail, lengthKm: '3.2' })).api.trails.create(trailInput)],
+])('fails when the API returns %s', async (_label, call) => {
+  expect(await call()).toEqual({ kind: 'failed' })
+})
+test('falls back to default messages when the error body is malformed', async () => {
+  expect(await setup(res(400, { error: 42, issues: 'name' })).api.parks.create({ name: '' })).toEqual({ kind: 'invalid', message: 'Invalid park', fields: {} })
+  expect(await setup(res(409, ['taken'])).api.parks.remove('bic')).toEqual({ kind: 'conflict', message: 'Cannot delete a park that still has trails' })
+})

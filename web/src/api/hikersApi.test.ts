@@ -24,3 +24,8 @@ test('reports session expired on 401', async () => {
   expect(await api.parks.list()).toEqual({ kind: 'interrupted' })
   expect(onSessionExpired).toHaveBeenCalledOnce()
 })
+test('reports no access on 403 when reading', async () => {
+  const { api, onNoAccess, onNotEditor } = setup(res(403))
+  expect(await api.parks.list()).toEqual({ kind: 'interrupted' })
+  expect(onNoAccess).toHaveBeenCalledOnce(); expect(onNotEditor).not.toHaveBeenCalled()
+})

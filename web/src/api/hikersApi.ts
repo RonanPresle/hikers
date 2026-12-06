@@ -28,6 +28,7 @@ export function createHikersApi(deps: HikersApiDeps): HikersApi {
     if (!token) { deps.onSessionExpired(); return INTERRUPTED }
     const res = await doFetch(path, { method, headers: { Authorization: `Bearer ${token}` } })
     if (res.status === 401) { deps.onSessionExpired(); return INTERRUPTED }
+    if (res.status === 403) { deps.onNoAccess(); return INTERRUPTED }
     return res
   }
 

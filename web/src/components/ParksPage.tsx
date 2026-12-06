@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react'
-import { fetchAuthSession, signInWithRedirect, signOut } from 'aws-amplify/auth'
 import { useHikersApi } from '../api/HikersApiContext.ts'
 import type { Park, ParkInput } from '../types/park.ts'
 import ParkForm, { type ParkFormErrors } from './ParkForm.tsx'
 import ParkList from './ParkList.tsx'
 
-type ParksStatus = 'loading' | 'ok' | 'unauthorized' | 'forbidden' | 'error'
+type ParksStatus = 'loading' | 'ok' | 'error'
 type FormMode = { kind: 'create' } | { kind: 'edit'; park: Park } | null
 
 function ParksPage() {
@@ -47,32 +46,19 @@ function ParksPage() {
     const park = pendingDelete
     if (!park || deleting) return
     setDeleting(true)
-    try {
-      const accessToken = (await fetchAuthSession()).tokens?.accessToken?.toString()
-      if (!accessToken) { setStatus('unauthorized'); setPendingDelete(null); setFormMode(null); return }
-      const response = await fetch(`/api/parks/${encodeURIComponent(park.id)}`, { method: 'DELETE', headers: { Authorization: `Bearer ${accessToken}` } })
-      if (response.status === 401 || response.status === 403) {
-        setStatus(response.status === 401 ? 'unauthorized' : 'forbidden'); setPendingDelete(null); setFormMode(null); return
-      }
-      if (response.status === 409) {
-        const data = (await response.json().catch(() => ({}))) as { error?: string }
-        setPendingDelete(null); setDeleteError(data.error ?? 'Cannot delete a park that still has trails'); return
-      }
-      if (!response.ok) { setPendingDelete(null); setDeleteError('Could not delete park. Please try again.'); return }
+    const outcome = await api.parks.remove(park.id)
+    setDeleting(false); setPendingDelete(null)
+    if (outcome.kind === 'ok') {
       setParks((current) => current.filter((p) => p.id !== park.id))
-      setPendingDelete(null)
       setFormMode((current) => current?.kind === 'edit' && current.park.id === park.id ? null : current)
-    } catch { setPendingDelete(null); setDeleteError('Could not delete park. Please try again.') } finally { setDeleting(false) }
+    } else if (outcome.kind === 'conflict') setDeleteError(outcome.message)
+    else if (outcome.kind === 'failed') setDeleteError('Could not delete park. Please try again.')
   }
 
   return (
     <main>
       <h1>Parks</h1>
-      {status === 'unauthorized' ? (
-        <div role="alert"><p>Your session has expired. Please sign in again.</p><button type="button" onClick={() => { void signInWithRedirect({ options: { prompt: 'LOGIN' } }).catch(() => {}) }}>Sign in again</button></div>
-      ) : status === 'forbidden' ? (
-        <div role="alert"><p>You do not have access to Hikers</p><button type="button" onClick={() => { void signOut().catch(() => {}) }}>Sign out</button></div>
-      ) : status === 'error' ? (
+      {status === 'error' ? (
         <div role="alert"><p>Could not load parks. Please try again.</p><button type="button" onClick={() => { setStatus('loading'); setAttempt((c) => c + 1) }}>Retry</button></div>
       ) : status === 'loading' ? <p role="status">Loading parks…</p> : (
         <>

@@ -165,26 +165,10 @@ test('keeps park and shows error alert on rejected fetch when deleting', async (
   expect(screen.queryByRole('dialog', { name: 'Confirm deletion' })).not.toBeInTheDocument()
   expect(screen.getByRole('cell', { name: 'Parc national du Bic' })).toBeInTheDocument()
 })
-test('transitions to session-expired alert when token is missing on delete', async () => {
-  renderPage()
-  fireEvent.click(await screen.findByRole('button', { name: 'Edit' }))
-  fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
-  mockSession(null)
-  fireEvent.click(screen.getByRole('button', { name: 'Confirm delete' }))
-  expect(await screen.findByRole('alert')).toHaveTextContent('Your session has expired. Please sign in again.')
-  expect(screen.queryByRole('dialog', { name: 'Confirm deletion' })).not.toBeInTheDocument()
-  expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
-  expect(fetchMock).not.toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ method: 'DELETE' }))
-})
-test('transitions to session-expired alert on 401 when deleting', async () => {
-  await confirmDelete([401, {}])
-  expect(await screen.findByRole('alert')).toHaveTextContent('Your session has expired. Please sign in again.')
-  expect(screen.queryByRole('dialog', { name: 'Confirm deletion' })).not.toBeInTheDocument()
-})
-test('transitions to forbidden alert on 403 when deleting', async () => {
-  await confirmDelete([403, {}])
-  expect(await screen.findByRole('alert')).toHaveTextContent('You do not have access to Hikers')
-  expect(screen.queryByRole('dialog', { name: 'Confirm deletion' })).not.toBeInTheDocument()
+test.each([[401, access.onSessionExpired], [403, access.onNotEditor]])('reports a %i to AuthGate and closes the dialog without alert when deleting', async (status, callback) => {
+  await confirmDelete([status, {}])
+  await waitFor(() => expect(callback).toHaveBeenCalledOnce())
+  expect(screen.queryByRole('dialog', { name: 'Confirm deletion' })).not.toBeInTheDocument(); expect(screen.queryByRole('alert')).not.toBeInTheDocument()
 })
 test('clears delete error alert when clicking Delete', async () => {
   await confirmDelete([500, {}])

@@ -50,3 +50,9 @@ test.each([
 ])('parks.create is invalid on 400 with body %j', async (body, outcome) => {
   expect(await setup(res(400, body)).api.parks.create({ name: '' })).toEqual(outcome)
 })
+test.each([
+  [{ error: 'Name taken' }, 'Name taken'],
+  [undefined, 'A park with this name already exists'],
+])('parks.create conflicts on 409 with body %j', async (body, message) => {
+  expect(await setup(res(409, body)).api.parks.create({ name: bic.name })).toEqual({ kind: 'conflict', message })
+})

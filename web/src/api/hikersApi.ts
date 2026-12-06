@@ -6,7 +6,8 @@ export type Failed = { kind: 'failed' }
 export type Interrupted = { kind: 'interrupted' }
 export type ListOutcome<T> = Ok<T[]> | Failed | Interrupted
 export type Invalid = { kind: 'invalid'; message: string; fields: Record<string, string> }
-export type SaveOutcome<T> = Ok<T> | Invalid | Failed | Interrupted
+export type Conflict = { kind: 'conflict'; message: string }
+export type SaveOutcome<T> = Ok<T> | Invalid | Conflict | Failed | Interrupted
 
 export type HikersApiDeps = {
   getAccessToken: () => Promise<string | undefined>
@@ -29,6 +30,8 @@ const FAILED: Failed = { kind: 'failed' }
 type ErrorBody = { error?: string; issues?: Array<{ path: string; message: string }> }
 const readError = async (res: Response): Promise<ErrorBody> => (await res.json().catch(() => ({}))) as ErrorBody
 
+const PARK_MESSAGES = { invalid: 'Invalid park', conflict: 'A park with this name already exists' }
+
 export function createHikersApi(deps: HikersApiDeps): HikersApi {
   const doFetch = deps.fetch ?? ((input, init) => fetch(input, init))
 
@@ -50,13 +53,14 @@ export function createHikersApi(deps: HikersApiDeps): HikersApi {
     try { return { kind: 'ok', value: (await res.json()) as T } } catch { return FAILED }
   }
 
-  const save = async <T>(method: string, path: string, input: unknown, messages: { invalid: string }): Promise<SaveOutcome<T>> => {
+  const save = async <T>(method: string, path: string, input: unknown, messages: { invalid: string; conflict: string }): Promise<SaveOutcome<T>> => {
     const res = await send(method, path, input)
     if (!(res instanceof Response)) return res
     if (res.status === 400) {
       const { error, issues } = await readError(res)
       return { kind: 'invalid', message: error ?? messages.invalid, fields: Object.fromEntries((issues ?? []).map((i) => [i.path, i.message])) }
     }
+    if (res.status === 409) return { kind: 'conflict', message: (await readError(res)).error ?? messages.conflict }
     return res.ok ? readOk<T>(res) : FAILED
   }
 
@@ -67,7 +71,7 @@ export function createHikersApi(deps: HikersApiDeps): HikersApi {
         if (!(res instanceof Response)) return res
         return res.ok ? readOk<Park[]>(res) : FAILED
       },
-      create: (input) => save<Park>('POST', '/api/parks', input, { invalid: 'Invalid park' }),
+      create: (input) => save<Park>('POST', '/api/parks', input, PARK_MESSAGES),
     },
   }
 }

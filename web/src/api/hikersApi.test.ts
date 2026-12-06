@@ -56,3 +56,8 @@ test.each([
 ])('parks.create conflicts on 409 with body %j', async (body, message) => {
   expect(await setup(res(409, body)).api.parks.create({ name: bic.name })).toEqual({ kind: 'conflict', message })
 })
+test('parks.update puts the park to its encoded id', async () => {
+  const { api, fetch } = setup(res(200, bic))
+  expect(await api.parks.update('a/b', { name: bic.name })).toEqual({ kind: 'ok', value: bic })
+  expect(fetch).toHaveBeenCalledWith('/api/parks/a%2Fb', expect.objectContaining({ method: 'PUT', body: JSON.stringify({ name: bic.name }) }))
+})

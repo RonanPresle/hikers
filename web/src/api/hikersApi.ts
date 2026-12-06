@@ -21,6 +21,7 @@ export type HikersApi = {
   parks: {
     list: () => Promise<ListOutcome<Park>>
     create: (input: ParkInput) => Promise<SaveOutcome<Park>>
+    update: (id: string, input: ParkInput) => Promise<SaveOutcome<Park>>
   }
 }
 
@@ -72,6 +73,7 @@ export function createHikersApi(deps: HikersApiDeps): HikersApi {
         return res.ok ? readOk<Park[]>(res) : FAILED
       },
       create: (input) => save<Park>('POST', '/api/parks', input, PARK_MESSAGES),
+      update: (id, input) => save<Park>('PUT', `/api/parks/${encodeURIComponent(id)}`, input, PARK_MESSAGES),
     },
   }
 }

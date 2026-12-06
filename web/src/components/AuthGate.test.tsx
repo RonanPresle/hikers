@@ -125,3 +125,11 @@ test('replaces the app with a session-expired alert when the API reports 401', a
   fireEvent.click(within(alert).getByRole('button', { name: 'Sign in again' }))
   expect(mocks.signInWithRedirect).toHaveBeenCalledWith({ options: { prompt: 'LOGIN' } })
 })
+test('replaces the app with a no-access alert when a read is forbidden', async () => {
+  fireEvent.click(await renderApiCaller(403))
+  const alert = await screen.findByRole('alert')
+  expect(alert).toHaveTextContent('You do not have access to Hikers')
+  expect(screen.queryByRole('button', { name: 'Read' })).not.toBeInTheDocument()
+  fireEvent.click(within(alert).getByRole('button', { name: 'Sign out' }))
+  expect(mocks.signOut).toHaveBeenCalledTimes(1)
+})

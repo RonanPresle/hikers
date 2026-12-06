@@ -28,14 +28,14 @@ afterEach(() => { window.history.replaceState({}, '', '/'); vi.unstubAllGlobals(
 
 test('shows Trails and Parks navigation links for hikers-editor', async () => {
   render(<App />)
-  const nav = await screen.findByRole('navigation', { name: 'Main' })
+  const nav = await screen.findByRole('navigation', { name: 'Sections' })
   expect(within(nav).getByRole('link', { name: 'Trails' })).toHaveAttribute('href', '/')
   expect(within(nav).getByRole('link', { name: 'Parks' })).toHaveAttribute('href', '/parks')
 })
 test('hides navigation links for hikers-viewer', async () => {
   mockSession(['hikers-viewer']); render(<App />)
   expect(await screen.findByRole('heading', { name: 'Hikers' })).toBeInTheDocument()
-  expect(screen.queryByRole('navigation', { name: 'Main' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('navigation', { name: 'Sections' })).not.toBeInTheDocument()
   expect(screen.queryByRole('link', { name: 'Parks' })).not.toBeInTheDocument()
 })
 test('navigates between Parks and Trails when editor clicks nav links', async () => {

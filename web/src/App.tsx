@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom'
 import { useHikersApi } from './api/HikersApiContext.ts'
+import AppHeader from './components/AppHeader.tsx'
 import AuthGate from './components/AuthGate.tsx'
 import ParksPage from './components/ParksPage.tsx'
 import TrailForm, { type TrailFormErrors } from './components/TrailForm.tsx'
@@ -107,10 +108,12 @@ function App() {
   return (
     <BrowserRouter>
       <AuthGate>
-        {({ canEdit }) => (
+        {({ email, canEdit, notEditor, signOut }) => (
           <>
+            <AppHeader email={email} canEdit={canEdit} onSignOut={signOut} />
+            {notEditor && <p role="status">You can no longer edit Hikers.</p>}
             {canEdit && (
-              <nav aria-label="Main">
+              <nav aria-label="Sections">
                 <Link to="/">Trails</Link>
                 <Link to="/parks">Parks</Link>
               </nav>

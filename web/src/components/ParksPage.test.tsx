@@ -96,13 +96,9 @@ test('shows conflict alert and keeps form open on 409 when saving', async () => 
   await submitEdit([409, { error: 'A park with this name already exists' }])
   expect(await screen.findByRole('alert')).toHaveTextContent('A park with this name already exists'); expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument()
 })
-test('transitions to session-expired alert on 401 when saving', async () => {
-  await submitEdit([401, {}])
-  expect(await screen.findByRole('alert')).toHaveTextContent('Your session has expired. Please sign in again.'); expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
-})
-test('transitions to forbidden alert on 403 when saving', async () => {
-  await submitEdit([403, {}])
-  expect(await screen.findByRole('alert')).toHaveTextContent('You do not have access to Hikers'); expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
+test.each([[401, access.onSessionExpired], [403, access.onNotEditor]])('reports a %i to AuthGate and shows no alert when saving', async (status, callback) => {
+  await submitEdit([status, {}])
+  await waitFor(() => expect(callback).toHaveBeenCalledOnce()); expect(screen.queryByRole('alert')).not.toBeInTheDocument()
 })
 test('shows generic error alert on 500 when saving', async () => {
   await submitEdit([500, {}]); expect(await screen.findByRole('alert')).toHaveTextContent('Could not save park. Please try again.')

@@ -133,3 +133,11 @@ test('replaces the app with a no-access alert when a read is forbidden', async (
   fireEvent.click(within(alert).getByRole('button', { name: 'Sign out' }))
   expect(mocks.signOut).toHaveBeenCalledTimes(1)
 })
+test('turns canEdit off and keeps the app when a write is forbidden', async () => {
+  await renderApiCaller(403)
+  expect(screen.getByText('editor')).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Write' }))
+  expect(await screen.findByText('viewer')).toBeInTheDocument()
+  expect(screen.getByRole('status')).toHaveTextContent('You can no longer edit Hikers.')
+  expect(screen.getByRole('button', { name: 'Read' })).toBeInTheDocument()
+})

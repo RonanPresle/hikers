@@ -8,7 +8,7 @@ import { isEditor } from '../auth/groups.ts'
 type AuthState =
   | { status: 'loading' | 'config-error' | 'redirecting' | 'session-expired' | 'no-access' }
   | { status: 'auth-error'; message: string }
-  | { status: 'authenticated'; email: string; canEdit: boolean }
+  | { status: 'authenticated'; email: string; canEdit: boolean; notEditor?: boolean }
 
 type AuthGateProps = { children: ReactNode | ((auth: { canEdit: boolean }) => ReactNode) }
 
@@ -21,7 +21,7 @@ function AuthGate({ children }: AuthGateProps) {
     getAccessToken: async () => (await fetchAuthSession()).tokens?.accessToken?.toString(),
     onSessionExpired: () => setState({ status: 'session-expired' }),
     onNoAccess: () => setState({ status: 'no-access' }),
-    onNotEditor: () => {},
+    onNotEditor: () => setState((s) => (s.status === 'authenticated' ? { ...s, canEdit: false, notEditor: true } : s)),
   }), [])
 
   const handleSignIn = () => {
@@ -87,6 +87,7 @@ function AuthGate({ children }: AuthGateProps) {
       <header>
         {state.email && <span>{state.email}</span>}
         <button type="button" onClick={handleSignOut}>Sign out</button>
+        {state.notEditor && <p role="status">You can no longer edit Hikers.</p>}
       </header>
       <HikersApiContext.Provider value={api}>
         {typeof children === 'function' ? children({ canEdit: state.canEdit }) : children}

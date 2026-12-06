@@ -67,13 +67,13 @@ export function createHikersApi(deps: HikersApiDeps): HikersApi {
 
   const list = async <T>(path: string): Promise<ListOutcome<T>> => {
     const res = await send('GET', path)
-    if (!(res instanceof Response)) return res
+    if ('kind' in res) return res
     return res.ok ? readOk<T[]>(res) : FAILED
   }
 
   const save = async <T>(method: string, path: string, input: unknown, messages: { invalid: string; conflict: string }): Promise<SaveOutcome<T>> => {
     const res = await send(method, path, input)
-    if (!(res instanceof Response)) return res
+    if ('kind' in res) return res
     if (res.status === 400) {
       const { error, issues } = await readError(res)
       return { kind: 'invalid', message: error ?? messages.invalid, fields: Object.fromEntries((issues ?? []).map((i) => [i.path, i.message])) }
@@ -84,7 +84,7 @@ export function createHikersApi(deps: HikersApiDeps): HikersApi {
 
   const remove = async (path: string, conflict?: string): Promise<ParkRemoveOutcome> => {
     const res = await send('DELETE', path)
-    if (!(res instanceof Response)) return res
+    if ('kind' in res) return res
     if (res.status === 409 && conflict) return { kind: 'conflict', message: (await readError(res)).error ?? conflict }
     return res.ok ? { kind: 'ok' } : FAILED
   }

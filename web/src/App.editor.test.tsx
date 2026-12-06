@@ -165,3 +165,10 @@ test('clears delete error alert when starting another action', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
   expect(screen.queryByRole('alert')).not.toBeInTheDocument()
 })
+test('hides trail edit actions and keeps trails visible when a save reports not an editor', async () => {
+  mockApi({ save: [403, {}] }); await submitEdit()
+  expect(await screen.findByText('You can no longer edit Hikers.')).toBeInTheDocument()
+  expect(screen.getByRole('cell', { name: 'Mont Royal Loop' })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Add trail' })).not.toBeInTheDocument()
+})

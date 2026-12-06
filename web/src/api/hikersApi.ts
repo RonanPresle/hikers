@@ -82,27 +82,26 @@ export function createHikersApi(deps: HikersApiDeps): HikersApi {
     return res.ok ? readOk<T>(res) : FAILED
   }
 
+  const remove = async (path: string, conflict?: string): Promise<ParkRemoveOutcome> => {
+    const res = await send('DELETE', path)
+    if (!(res instanceof Response)) return res
+    if (res.status === 409 && conflict) return { kind: 'conflict', message: (await readError(res)).error ?? conflict }
+    return res.ok ? { kind: 'ok' } : FAILED
+  }
+
   return {
     parks: {
       list: () => list<Park>('/api/parks'),
       create: (input) => save<Park>('POST', '/api/parks', input, PARK_MESSAGES),
       update: (id, input) => save<Park>('PUT', `/api/parks/${encodeURIComponent(id)}`, input, PARK_MESSAGES),
-      remove: async (id) => {
-        const res = await send('DELETE', `/api/parks/${encodeURIComponent(id)}`)
-        if (!(res instanceof Response)) return res
-        if (res.status === 409) return { kind: 'conflict', message: (await readError(res)).error ?? 'Cannot delete a park that still has trails' }
-        return res.ok ? { kind: 'ok' } : FAILED
-      },
+      remove: (id) => remove(`/api/parks/${encodeURIComponent(id)}`, 'Cannot delete a park that still has trails'),
     },
     trails: {
       list: () => list<Trail>('/api/trails'),
       create: (input) => save<Trail>('POST', '/api/trails', input, TRAIL_MESSAGES),
       update: (id, input) => save<Trail>('PUT', `/api/trails/${encodeURIComponent(id)}`, input, TRAIL_MESSAGES),
-      remove: async (id) => {
-        const res = await send('DELETE', `/api/trails/${encodeURIComponent(id)}`)
-        if (!(res instanceof Response)) return res
-        return res.ok ? { kind: 'ok' } : FAILED
-      },
+      // Without a conflict message, remove never returns a conflict.
+      remove: (id) => remove(`/api/trails/${encodeURIComponent(id)}`) as Promise<RemoveOutcome>,
     },
   }
 }

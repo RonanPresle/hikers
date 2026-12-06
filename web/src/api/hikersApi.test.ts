@@ -44,3 +44,9 @@ test('reports not an editor on 403 when writing', async () => {
   expect(await api.parks.create({ name: bic.name })).toEqual({ kind: 'interrupted' })
   expect(onNotEditor).toHaveBeenCalledOnce(); expect(onNoAccess).not.toHaveBeenCalled()
 })
+test.each([
+  [{ error: 'Bad park', issues: [{ path: 'name', message: 'Too long' }] }, { kind: 'invalid', message: 'Bad park', fields: { name: 'Too long' } }],
+  [undefined, { kind: 'invalid', message: 'Invalid park', fields: {} }],
+])('parks.create is invalid on 400 with body %j', async (body, outcome) => {
+  expect(await setup(res(400, body)).api.parks.create({ name: '' })).toEqual(outcome)
+})

@@ -61,3 +61,14 @@ test('parks.update puts the park to its encoded id', async () => {
   expect(await api.parks.update('a/b', { name: bic.name })).toEqual({ kind: 'ok', value: bic })
   expect(fetch).toHaveBeenCalledWith('/api/parks/a%2Fb', expect.objectContaining({ method: 'PUT', body: JSON.stringify({ name: bic.name }) }))
 })
+test('parks.remove deletes the park by encoded id', async () => {
+  const { api, fetch } = setup(res(204))
+  expect(await api.parks.remove('a/b')).toEqual({ kind: 'ok' })
+  expect(fetch).toHaveBeenCalledWith('/api/parks/a%2Fb', { method: 'DELETE', headers: { Authorization: 'Bearer tok' } })
+})
+test.each([
+  [{ error: 'Park has 2 trails' }, 'Park has 2 trails'],
+  [undefined, 'Cannot delete a park that still has trails'],
+])('parks.remove conflicts on 409 with body %j', async (body, message) => {
+  expect(await setup(res(409, body)).api.parks.remove('bic')).toEqual({ kind: 'conflict', message })
+})

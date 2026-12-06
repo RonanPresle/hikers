@@ -8,6 +8,8 @@ export type ListOutcome<T> = Ok<T[]> | Failed | Interrupted
 export type Invalid = { kind: 'invalid'; message: string; fields: Record<string, string> }
 export type Conflict = { kind: 'conflict'; message: string }
 export type SaveOutcome<T> = Ok<T> | Invalid | Conflict | Failed | Interrupted
+export type RemoveOutcome = { kind: 'ok' } | Failed | Interrupted
+export type ParkRemoveOutcome = RemoveOutcome | Conflict
 
 export type HikersApiDeps = {
   getAccessToken: () => Promise<string | undefined>
@@ -22,6 +24,7 @@ export type HikersApi = {
     list: () => Promise<ListOutcome<Park>>
     create: (input: ParkInput) => Promise<SaveOutcome<Park>>
     update: (id: string, input: ParkInput) => Promise<SaveOutcome<Park>>
+    remove: (id: string) => Promise<ParkRemoveOutcome>
   }
 }
 
@@ -74,6 +77,12 @@ export function createHikersApi(deps: HikersApiDeps): HikersApi {
       },
       create: (input) => save<Park>('POST', '/api/parks', input, PARK_MESSAGES),
       update: (id, input) => save<Park>('PUT', `/api/parks/${encodeURIComponent(id)}`, input, PARK_MESSAGES),
+      remove: async (id) => {
+        const res = await send('DELETE', `/api/parks/${encodeURIComponent(id)}`)
+        if (!(res instanceof Response)) return res
+        if (res.status === 409) return { kind: 'conflict', message: (await readError(res)).error ?? 'Cannot delete a park that still has trails' }
+        return res.ok ? { kind: 'ok' } : FAILED
+      },
     },
   }
 }

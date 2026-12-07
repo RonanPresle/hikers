@@ -41,10 +41,11 @@ test('moves focus to the first button when there is no field', () => {
 })
 test('keeps Tab inside the dialog', () => {
   open()
-  screen.getByRole('button', { name: 'Save' }).focus()
-  fireEvent.keyDown(document.activeElement!, { key: 'Tab' })
+  const save = screen.getByRole('button', { name: 'Save' })
+  save.focus()
+  fireEvent.keyDown(save, { key: 'Tab' })
   expect(screen.getByLabelText('Name')).toHaveFocus()
-  fireEvent.keyDown(document.activeElement!, { key: 'Tab', shiftKey: true })
+  fireEvent.keyDown(screen.getByLabelText('Name'), { key: 'Tab', shiftKey: true })
   expect(screen.getByRole('button', { name: 'Save' })).toHaveFocus()
 })
 test('brings Tab back inside when focus has left the dialog', () => {

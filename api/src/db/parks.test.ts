@@ -58,3 +58,8 @@ test('getPark returns null when item is missing', async () => {
   const { client } = mockClient({})
   expect(await getPark('missing', { client, tableName: 't' })).toBeNull()
 })
+
+test('listParks rejects a stored item that is not a Park instead of returning it', async () => {
+  const { client } = mockClient({ Items: [{ pk: 'PARK', sk: 'ID#p1', id: 'p1' }] })
+  await expect(listParks({ client, tableName: 't' })).rejects.toThrow(/name/)
+})

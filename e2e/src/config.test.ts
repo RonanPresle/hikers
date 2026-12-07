@@ -2,8 +2,8 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { resolveE2eCredentials } from './config.ts'
 
-describe('resolveE2eCredentials', () => {
-  it('returns email and preserves leading/trailing spaces in password', () => {
+void describe('resolveE2eCredentials', () => {
+  void it('returns email and preserves leading/trailing spaces in password', () => {
     const credentials = resolveE2eCredentials({
       E2E_USER_EMAIL: 'hiker@example.com',
       E2E_USER_PASSWORD: ' secret pass ',
@@ -15,7 +15,7 @@ describe('resolveE2eCredentials', () => {
     })
   })
 
-  it('trims surrounding whitespace from E2E_USER_EMAIL', () => {
+  void it('trims surrounding whitespace from E2E_USER_EMAIL', () => {
     const credentials = resolveE2eCredentials({
       E2E_USER_EMAIL: '  hiker@example.com  ',
       E2E_USER_PASSWORD: 'secret',
@@ -24,7 +24,7 @@ describe('resolveE2eCredentials', () => {
     assert.equal(credentials.email, 'hiker@example.com')
   })
 
-  it('throws when E2E_USER_EMAIL is missing or blank', () => {
+  void it('throws when E2E_USER_EMAIL is missing or blank', () => {
     for (const email of [undefined, '', '   ']) {
       assert.throws(
         () => resolveE2eCredentials({ E2E_USER_EMAIL: email, E2E_USER_PASSWORD: 'secret' }),
@@ -33,7 +33,7 @@ describe('resolveE2eCredentials', () => {
     }
   })
 
-  it('throws when E2E_USER_PASSWORD is missing or empty', () => {
+  void it('throws when E2E_USER_PASSWORD is missing or empty', () => {
     for (const password of [undefined, '']) {
       assert.throws(
         () => resolveE2eCredentials({ E2E_USER_EMAIL: 'hiker@example.com', E2E_USER_PASSWORD: password }),

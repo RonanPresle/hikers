@@ -4,7 +4,7 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "lint": "oxlint",
+    "lint": "oxlint --type-aware",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --passWithNoTests"
   },
@@ -12,6 +12,7 @@
     "@types/aws-lambda": "^8.10.164",
     "@types/node": "^26.6.11",
     "oxlint": "^1.95.0",
+    "oxlint-tsgolint": "^7.0.2009",
     "typescript": "~7.0.2",
     "vitest": "^5.1.2"
   },

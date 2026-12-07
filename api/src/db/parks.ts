@@ -1,14 +1,17 @@
 import { randomUUID } from 'node:crypto'
 import { GetCommand, QueryCommand, TransactWriteCommand } from '@aws-sdk/lib-dynamodb'
+import { z } from 'zod'
 import type { Park } from '../types/park.ts'
 import type { ParkInput } from '../validation/park.ts'
 import {
-  idSk, PARK_PK, ParkConflictError, ParkHasTrailsError, ParkNotFoundError, resolveRepo, UNIQUE_PARK_PK,
+  cancellationReasons, idSk, PARK_PK, ParkConflictError, ParkHasTrailsError, ParkNotFoundError, resolveRepo, UNIQUE_PARK_PK,
   UNIQUE_TRAIL_PK, uniqueParkSk, type RepoOptions,
 } from './client.ts'
 
-type ParkItem = { id: string; name: string }
-const toPark = (item: ParkItem): Park => ({ id: item.id, name: item.name })
+// A stored Park item is untrusted until parsed.
+const parkItemSchema = z.object({ id: z.string(), name: z.string() })
+type ParkItem = z.infer<typeof parkItemSchema>
+const toPark = ({ id, name }: ParkItem): Park => ({ id, name })
 
 export const listParks = async (options?: RepoOptions): Promise<Park[]> => {
   const { client, tableName } = resolveRepo(options)
@@ -23,7 +26,7 @@ export const listParks = async (options?: RepoOptions): Promise<Park[]> => {
         ExclusiveStartKey: exclusiveStartKey,
       }),
     )
-    for (const item of (res.Items ?? []) as ParkItem[]) parks.push(toPark(item))
+    for (const item of res.Items ?? []) parks.push(toPark(parkItemSchema.parse(item)))
     exclusiveStartKey = res.LastEvaluatedKey
   } while (exclusiveStartKey)
   return parks
@@ -34,15 +37,8 @@ export const getPark = async (id: string, options?: RepoOptions): Promise<Park |
   const res = await client.send(
     new GetCommand({ TableName: tableName, Key: { pk: PARK_PK, sk: idSk(id) } }),
   )
-  return res.Item ? toPark(res.Item as ParkItem) : null
+  return res.Item ? toPark(parkItemSchema.parse(res.Item)) : null
 }
-
-type TransactionCanceledLike = Error & { CancellationReasons?: Array<{ Code?: string }> }
-
-const cancellationReasons = (err: unknown): Array<{ Code?: string }> | null =>
-  err instanceof Error && err.name === 'TransactionCanceledException'
-    ? ((err as TransactionCanceledLike).CancellationReasons ?? [])
-    : null
 
 export const createPark = async (input: ParkInput, options?: RepoOptions): Promise<Park> => {
   const { client, tableName } = resolveRepo(options)
@@ -88,7 +84,7 @@ export const updatePark = async (id: string, input: ParkInput, options?: RepoOpt
   const { client, tableName } = resolveRepo(options)
   const res = await client.send(new GetCommand({ TableName: tableName, Key: { pk: PARK_PK, sk: idSk(id) } }))
   if (!res.Item) throw new ParkNotFoundError(`Park ${id} not found`)
-  const existing = res.Item as ParkItem
+  const existing = parkItemSchema.parse(res.Item)
   const oldLockSk = uniqueParkSk(existing.name)
   const newLockSk = uniqueParkSk(input.name)
   const lockChanged = oldLockSk !== newLockSk
@@ -129,7 +125,7 @@ export const deletePark = async (id: string, options?: RepoOptions): Promise<voi
   const { client, tableName } = resolveRepo(options)
   const res = await client.send(new GetCommand({ TableName: tableName, Key: { pk: PARK_PK, sk: idSk(id) } }))
   if (!res.Item) throw new ParkNotFoundError(`Park ${id} not found`)
-  const existing = res.Item as ParkItem
+  const existing = parkItemSchema.parse(res.Item)
   const trailCheck = await client.send(
     new QueryCommand({
       TableName: tableName, KeyConditionExpression: 'pk = :pk AND begins_with(sk, :prefix)',

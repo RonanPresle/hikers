@@ -1,20 +1,23 @@
 import { randomUUID } from 'node:crypto'
 import { GetCommand, QueryCommand, TransactWriteCommand } from '@aws-sdk/lib-dynamodb'
+import { z } from 'zod'
 import type { Trail } from '../types/trail.ts'
 import type { TrailInput } from '../validation/trail.ts'
 import {
-  idSk, PARK_PK, ParkNotFoundError, resolveRepo, TRAIL_PK, TrailConflictError, TrailNotFoundError,
+  cancellationReasons, idSk, PARK_PK, ParkNotFoundError, resolveRepo, TRAIL_PK, TrailConflictError, TrailNotFoundError,
   UNIQUE_TRAIL_PK, uniqueTrailSk, type RepoOptions,
 } from './client.ts'
 import { getPark, listParks } from './parks.ts'
 
-type TrailItem = {
-  id: string
-  name: string
-  parkId: string
-  lengthKm: number
-  elevationGainM?: number | null
-}
+// A stored Trail item is untrusted until parsed: the table may hold older or hand-edited items.
+const trailItemSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  parkId: z.string(),
+  lengthKm: z.number(),
+  elevationGainM: z.number().nullish(),
+})
+type TrailItem = z.infer<typeof trailItemSchema>
 
 const toTrail = (item: TrailItem, parkName: string): Trail => ({
   id: item.id,
@@ -38,7 +41,7 @@ export const listTrails = async (options?: RepoOptions): Promise<Trail[]> => {
         ExclusiveStartKey: exclusiveStartKey,
       }),
     )
-    for (const item of (res.Items ?? []) as TrailItem[]) items.push(item)
+    for (const item of res.Items ?? []) items.push(trailItemSchema.parse(item))
     exclusiveStartKey = res.LastEvaluatedKey
   } while (exclusiveStartKey)
   if (items.length === 0) return []
@@ -53,17 +56,10 @@ export const getTrail = async (id: string, options?: RepoOptions): Promise<Trail
     new GetCommand({ TableName: tableName, Key: { pk: TRAIL_PK, sk: idSk(id) } }),
   )
   if (!res.Item) return null
-  const item = res.Item as TrailItem
+  const item = trailItemSchema.parse(res.Item)
   const park = await getPark(item.parkId, options)
   return toTrail(item, park?.name ?? '')
 }
-
-type TransactionCanceledLike = Error & { CancellationReasons?: Array<{ Code?: string }> }
-
-const cancellationReasons = (err: unknown): Array<{ Code?: string }> | null =>
-  err instanceof Error && err.name === 'TransactionCanceledException'
-    ? ((err as TransactionCanceledLike).CancellationReasons ?? [])
-    : null
 
 export const createTrail = async (input: TrailInput, options?: RepoOptions): Promise<Trail> => {
   const { client, tableName } = resolveRepo(options)
@@ -112,7 +108,7 @@ export const deleteTrail = async (id: string, options?: RepoOptions): Promise<vo
     new GetCommand({ TableName: tableName, Key: { pk: TRAIL_PK, sk: idSk(id) } }),
   )
   if (!res.Item) throw new TrailNotFoundError(`Trail ${id} not found`)
-  const existing = res.Item as TrailItem
+  const existing = trailItemSchema.parse(res.Item)
   try {
     await client.send(
       new TransactWriteCommand({
@@ -134,7 +130,7 @@ export const updateTrail = async (id: string, input: TrailInput, options?: RepoO
     new GetCommand({ TableName: tableName, Key: { pk: TRAIL_PK, sk: idSk(id) } }),
   )
   if (!res.Item) throw new TrailNotFoundError(`Trail ${id} not found`)
-  const existing = res.Item as TrailItem
+  const existing = trailItemSchema.parse(res.Item)
   const park = await getPark(input.parkId, options)
   if (!park) throw new ParkNotFoundError(`Park ${input.parkId} not found`)
   const now = new Date().toISOString()

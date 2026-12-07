@@ -1,5 +1,6 @@
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb'
 import { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb'
+import { z } from 'zod'
 
 export const PARK_PK = 'PARK'
 export const TRAIL_PK = 'TRAIL'
@@ -26,6 +27,18 @@ export class ParkConflictError extends Error {
 }
 export class ParkHasTrailsError extends Error {
   override readonly name = 'ParkHasTrailsError'
+}
+
+const transactionCanceledSchema = z.object({
+  name: z.literal('TransactionCanceledException'),
+  CancellationReasons: z.array(z.object({ Code: z.string().optional() })).optional(),
+})
+
+// The per-item reasons of a cancelled transaction, or null when err is another failure.
+export const cancellationReasons = (err: unknown): Array<{ Code?: string }> | null => {
+  if (!(err instanceof Error)) return null
+  const parsed = transactionCanceledSchema.safeParse(err)
+  return parsed.success ? (parsed.data.CancellationReasons ?? []) : null
 }
 
 export type DynamoClient = Pick<DynamoDBDocumentClient, 'send'>

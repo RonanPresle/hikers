@@ -4,7 +4,7 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "lint": "oxlint",
+    "lint": "oxlint --type-aware",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --passWithNoTests",
     "cdk:synth": "cdk synth -c env=dev",
@@ -22,6 +22,7 @@
     "aws-cdk": "^2.1149.0",
     "esbuild": "^0.28.2",
     "oxlint": "^1.95.0",
+    "oxlint-tsgolint": "^7.0.2009",
     "typescript": "~7.0.2",
     "vitest": "^5.1.2"
   }

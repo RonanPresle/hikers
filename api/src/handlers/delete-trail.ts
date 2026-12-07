@@ -2,7 +2,7 @@ import type { APIGatewayProxyEventV2WithJWTAuthorizer, APIGatewayProxyStructured
 import { forbiddenResponse, hasAnyGroup, HIKERS_EDITOR_GROUP } from '../auth/groups.ts'
 import { TrailNotFoundError } from '../db/client.ts'
 import { deleteTrail } from '../db/trails.ts'
-import { errorResponse } from '../http/responses.ts'
+import { errorResponse, internalError } from '../http/responses.ts'
 
 const ALLOWED_GROUPS = [HIKERS_EDITOR_GROUP] as const
 
@@ -19,8 +19,7 @@ export const createHandler =
       return { statusCode: 204 }
     } catch (error) {
       if (error instanceof TrailNotFoundError) return errorResponse(404, 'Trail not found')
-      console.error('Failed to delete trail', error)
-      return errorResponse(500, 'Internal server error')
+      return internalError('Failed to delete trail', error)
     }
   }
 

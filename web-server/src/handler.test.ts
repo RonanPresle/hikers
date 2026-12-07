@@ -220,7 +220,7 @@ describe('handler', () => {
       COGNITO_DOMAIN: ' auth.example.com ',
       COGNITO_REGION: ' ca-central-1 ',
     })
-    expect(JSON.parse(response.body!)).toEqual({
+    expect(JSON.parse(response.body ?? '')).toEqual({
       userPoolId: 'ca-central-1_abc123',
       clientId: 'client-123',
       domain: 'auth.example.com',

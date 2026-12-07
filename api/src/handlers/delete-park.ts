@@ -2,7 +2,7 @@ import type { APIGatewayProxyEventV2WithJWTAuthorizer, APIGatewayProxyStructured
 import { forbiddenResponse, hasAnyGroup, HIKERS_EDITOR_GROUP } from '../auth/groups.ts'
 import { ParkHasTrailsError, ParkNotFoundError } from '../db/client.ts'
 import { deletePark } from '../db/parks.ts'
-import { errorResponse } from '../http/responses.ts'
+import { errorResponse, internalError } from '../http/responses.ts'
 
 const ALLOWED_GROUPS = [HIKERS_EDITOR_GROUP] as const
 
@@ -22,8 +22,7 @@ export const createHandler =
       if (error instanceof ParkHasTrailsError) {
         return errorResponse(409, 'Cannot delete a park that still has trails')
       }
-      console.error('Failed to delete park', error)
-      return errorResponse(500, 'Internal server error')
+      return internalError('Failed to delete park', error)
     }
   }
 

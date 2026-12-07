@@ -37,7 +37,7 @@ export async function fetchAuthConfig(fetcher: typeof fetch = fetch): Promise<Au
   if (typeof data !== 'object' || data === null) {
     throw new Error('Invalid auth config: expected JSON object')
   }
-  const record = data as Record<string, unknown>
+  const record: Record<string, unknown> = Object.fromEntries(Object.entries(data))
   return {
     userPoolId: requireString(record, 'userPoolId'),
     clientId: requireString(record, 'clientId'),

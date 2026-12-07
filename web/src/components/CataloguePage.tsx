@@ -139,7 +139,7 @@ function CataloguePage({ canEdit, notEditor }: { canEdit: boolean; notEditor: bo
             ))}
             {tab === 'parks' && (parks.length === 0 ? <p className="app-table-empty">No parks yet.</p> : (
               <ParkList
-                parks={parks}
+                parks={parks} trails={trails}
                 onEdit={canEdit ? (park) => startEditing({ kind: 'park', park }) : undefined}
                 onDelete={canEdit ? (park) => askToDelete({ kind: 'park', park }) : undefined}
               />

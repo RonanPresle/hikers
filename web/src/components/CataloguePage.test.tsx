@@ -106,6 +106,13 @@ test('reports a 401 while loading to the session gate without an alert', async (
   await waitFor(() => expect(access.onSessionExpired).toHaveBeenCalledOnce())
   expect(screen.queryByRole('alert')).not.toBeInTheDocument()
 })
+const parkTrailCount = (park: string) => within(row(park)).getAllByRole('cell')[1].textContent
+test('shows how many trails each park has, read-only for a Viewer', async () => {
+  renderPage({ canEdit: false })
+  await openParksTab()
+  expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Name', 'Trails'])
+  expect([parkTrailCount('Parc national du Bic'), parkTrailCount("Parc national d'Oka")]).toEqual(['1', '0'])
+})
 test('creates a trail and counts it', async () => {
   const created: Trail = { id: 'trail-3', name: 'Sentier du Lac', parkId: 'oka', parkName: "Parc national d'Oka", lengthKm: 4, elevationGainM: null }
   const { fetch } = renderPage({ replies: { 'POST /api/trails': [201, created] } })
@@ -114,7 +121,19 @@ test('creates a trail and counts it', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Save' }))
   expect(await screen.findByRole('cell', { name: 'Sentier du Lac' })).toBeInTheDocument()
   expect(tab(/^Trails/)).toHaveAccessibleName('Trails (3)')
+  await openParksTab()
+  expect(parkTrailCount("Parc national d'Oka")).toBe('1')
   expect(fetch).toHaveBeenCalledWith('/api/trails', expect.objectContaining({ method: 'POST', body: JSON.stringify({ name: 'Sentier du Lac', parkId: 'oka', lengthKm: 4, elevationGainM: null }) }))
+})
+test('moves a trail to another park and recounts both', async () => {
+  renderPage({ replies: { 'PUT /api/trails/trail-1': [200, { ...trails[0], parkId: 'bic', parkName: 'Parc national du Bic' }] } })
+  await screen.findByRole('cell', { name: 'Mont Royal Loop' })
+  fireEvent.click(within(row('Mont Royal Loop')).getByRole('button', { name: 'Edit' }))
+  fill('Park', 'bic')
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument())
+  await openParksTab()
+  expect([parkTrailCount('Parc du Mont-Royal'), parkTrailCount('Parc national du Bic')]).toEqual(['0', '2'])
 })
 test('edits a trail and keeps the form open on a conflict', async () => {
   renderPage({ replies: { 'PUT /api/trails/trail-1': [[409, { error: 'A trail with this name already exists in this park' }], [200, { ...trails[0], name: 'Mont Royal Summit' }]] } })
@@ -135,6 +154,8 @@ test('deletes a trail after confirmation', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Confirm delete' }))
   await waitFor(() => expect(screen.queryByRole('cell', { name: 'Mont Royal Loop' })).not.toBeInTheDocument())
   expect(tab(/^Trails/)).toHaveAccessibleName('Trails (1)')
+  await openParksTab()
+  expect(parkTrailCount('Parc du Mont-Royal')).toBe('0')
   expect(fetch).toHaveBeenCalledWith('/api/trails/trail-1', { method: 'DELETE', headers: { Authorization: 'Bearer test-token' } })
 })
 test('shows a failed trail deletion in a dismissible page banner', async () => {

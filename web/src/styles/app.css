@@ -75,6 +75,7 @@
   border-radius: calc(var(--radius-lg) + 4px); background: var(--color-surface);
 }
 .app-table-trails { min-width: 680px; }
+.app-table-parks { min-width: 480px; }
 .app-table-empty { margin: 0; padding: var(--space-4) var(--space-2); color: var(--color-neutral-700); }
 .table .app-cell-name { font-weight: 600; }
 .table .app-cell-actions { text-align: right; white-space: nowrap; }

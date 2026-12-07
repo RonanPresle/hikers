@@ -106,10 +106,10 @@ test('offers "All parks" and the parks that have trails, sorted in fr-CA locale'
     />,
   )
 
-  const select = screen.getByLabelText('Park') as HTMLSelectElement
+  const select = screen.getByLabelText('Park')
   expect(select).toHaveAttribute('id', 'park-filter')
-  expect(select.value).toBe('')
-  expect(Array.from(select.options).map((o) => [o.value, o.textContent])).toEqual([
+  expect(select).toHaveValue('')
+  expect(within(select).getAllByRole('option').map((o) => [o.getAttribute('value'), o.textContent])).toEqual([
     ['', 'All parks'],
     ['bic', 'Bic'],
     ['etang', 'Étang-des-Caps'],
@@ -128,7 +128,7 @@ test('reports the chosen park', () => {
 test('shows "All parks" when the chosen park no longer has trails', () => {
   render(<ParkFilter trails={[fixtureTrails[2]]} value="mont-tremblant" onChange={() => {}} />)
 
-  expect((screen.getByLabelText('Park') as HTMLSelectElement).value).toBe('')
+  expect(screen.getByLabelText('Park')).toHaveValue('')
 })
 
 function bodyRowNames(container: HTMLElement) {

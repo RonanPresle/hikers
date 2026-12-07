@@ -1,11 +1,11 @@
 import { useState, type ReactNode } from 'react'
-import type { SaveOutcome } from '../api/hikersApi.ts'
 import type { Park, ParkInput } from '../types/park.ts'
 import type { Trail, TrailInput } from '../types/trail.ts'
 import Dialog from './Dialog.tsx'
+import { formErrors } from './formErrors.ts'
 import ParkForm from './ParkForm.tsx'
 import ParkList from './ParkList.tsx'
-import TrailForm, { type TrailFormErrors } from './TrailForm.tsx'
+import TrailForm from './TrailForm.tsx'
 import TrailList, { ParkFilter } from './TrailList.tsx'
 import { useCatalogue } from './useCatalogue.ts'
 
@@ -13,21 +13,13 @@ type Tab = 'trails' | 'parks'
 type Editing = { kind: 'trail'; trail: Trail | null } | { kind: 'park'; park: Park | null }
 type PendingDelete = { kind: 'trail'; trail: Trail } | { kind: 'park'; park: Park }
 
-const formErrors = (outcome: SaveOutcome<unknown>, failedMessage: string): TrailFormErrors | null => {
-  switch (outcome.kind) {
-    case 'ok':
-    case 'interrupted': return null
-    case 'invalid': return { form: outcome.message, fields: outcome.fields }
-    case 'conflict': return { form: outcome.message }
-    case 'failed': return { form: failedMessage }
-  }
-}
+type BannerProps = { role: 'alert' | 'status'; action: string; onAction: () => void; children: ReactNode }
 
-function Banner({ role, onDismiss, children }: { role: 'alert' | 'status'; onDismiss: () => void; children: ReactNode }) {
+function Banner({ role, action, onAction, children }: BannerProps) {
   return (
     <div role={role} className="app-banner">
       {children}
-      <button type="button" className="btn btn-ghost app-banner-dismiss" onClick={onDismiss}>Dismiss</button>
+      <button type="button" className="btn btn-ghost app-banner-action" onClick={onAction}>{action}</button>
     </div>
   )
 }
@@ -98,13 +90,10 @@ function CataloguePage({ canEdit, notEditor }: { canEdit: boolean; notEditor: bo
           : <button type="button" className="btn btn-primary" onClick={() => startEditing({ kind: 'park', park: null })}>Add park</button>)}
       </div>
       {notEditor && !noticeDismissed && (
-        <Banner role="status" onDismiss={() => setNoticeDismissed(true)}>You can no longer edit Hikers.</Banner>
+        <Banner role="status" action="Dismiss" onAction={() => setNoticeDismissed(true)}>You can no longer edit Hikers.</Banner>
       )}
       {status === 'error' ? (
-        <div role="alert" className="app-banner">
-          Could not load the catalogue.
-          <button type="button" className="btn btn-ghost app-banner-dismiss" onClick={catalogue.retry}>Retry</button>
-        </div>
+        <Banner role="alert" action="Retry" onAction={catalogue.retry}>Could not load the catalogue.</Banner>
       ) : status === 'loading' ? (
         <p role="status">Loading catalogue…</p>
       ) : (
@@ -117,7 +106,7 @@ function CataloguePage({ canEdit, notEditor }: { canEdit: boolean; notEditor: bo
             </div>
             {tab === 'trails' && trails.length > 0 && <ParkFilter trails={trails} value={parkFilter} onChange={setParkFilter} />}
           </div>
-          {pageError && <Banner role="alert" onDismiss={() => setPageError(null)}>{pageError}</Banner>}
+          {pageError && <Banner role="alert" action="Dismiss" onAction={() => setPageError(null)}>{pageError}</Banner>}
           {form?.kind === 'trail' && (
             <TrailForm key={form.trail?.id ?? 'create'} parks={parks} initialTrail={form.trail ?? undefined} onSubmit={handleSaveTrail} onCancel={() => setEditing(null)} />
           )}

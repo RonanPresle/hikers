@@ -64,7 +64,7 @@
   padding: var(--space-3) var(--space-4); border-radius: 999px; font-size: 14px;
   background: var(--color-accent-100); color: var(--color-accent-800);
 }
-.btn.app-banner-dismiss { margin-left: auto; padding: var(--space-1) var(--space-2); color: var(--color-accent-800); }
+.btn.app-banner-action { margin-left: auto; padding: var(--space-1) var(--space-2); color: var(--color-accent-800); }
 
 /* — Catalogue tables — */
 .app-filter { display: flex; align-items: center; gap: var(--space-2); }

@@ -1,18 +1,17 @@
 import { useState, type FormEvent } from 'react'
 import type { Park, ParkInput } from '../types/park.ts'
 import Dialog from './Dialog.tsx'
-
-export type ParkFormErrors = { form?: string; fields?: Record<string, string> }
+import type { FormErrors } from './formErrors.ts'
 
 type ParkFormProps = {
   initialPark?: Park
-  onSubmit: (input: ParkInput) => Promise<ParkFormErrors | null>
+  onSubmit: (input: ParkInput) => Promise<FormErrors | null>
   onCancel: () => void
 }
 
 function ParkForm({ initialPark, onSubmit, onCancel }: ParkFormProps) {
   const [name, setName] = useState(initialPark?.name ?? '')
-  const [errors, setErrors] = useState<ParkFormErrors>({})
+  const [errors, setErrors] = useState<FormErrors>({})
   const [submitting, setSubmitting] = useState(false)
 
   const handleSubmit = async (e: FormEvent) => {

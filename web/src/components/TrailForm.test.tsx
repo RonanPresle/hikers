@@ -2,13 +2,14 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
 import type { Park } from '../types/park.ts'
 import type { Trail } from '../types/trail.ts'
-import TrailForm, { type TrailFormErrors } from './TrailForm.tsx'
+import type { FormErrors } from './formErrors.ts'
+import TrailForm from './TrailForm.tsx'
 
 const parks: readonly Park[] = [
   { id: 'forillon', name: 'Forillon' }, { id: 'etang', name: 'Étang-des-Caps' }, { id: 'bic', name: 'Bic' },
 ]
 const existingTrail: Trail = { id: 't1', name: 'La Roche', parkId: 'bic', parkName: 'Bic', lengthKm: 5.4, elevationGainM: null }
-const renderForm = (opts?: { initialTrail?: Trail; onSubmit?: (i: unknown) => Promise<TrailFormErrors | null> }) => {
+const renderForm = (opts?: { initialTrail?: Trail; onSubmit?: (i: unknown) => Promise<FormErrors | null> }) => {
   const onSubmit = opts?.onSubmit ?? vi.fn().mockResolvedValue(null)
   const onCancel = vi.fn()
   return { onSubmit, onCancel, ...render(<TrailForm parks={parks} initialTrail={opts?.initialTrail} onSubmit={onSubmit} onCancel={onCancel} />) }
@@ -76,7 +77,7 @@ test('shows inline errors for non-positive length and negative elevation gain', 
   expect(onSubmit).not.toHaveBeenCalled()
 })
 test('disables Save button while onSubmit is pending', async () => {
-  let resolveSubmit!: (v: TrailFormErrors | null) => void
+  let resolveSubmit!: (v: FormErrors | null) => void
   renderForm({ initialTrail: existingTrail, onSubmit: () => new Promise((r) => { resolveSubmit = r }) })
   const save = screen.getByRole('button', { name: 'Save' })
   fireEvent.click(save)

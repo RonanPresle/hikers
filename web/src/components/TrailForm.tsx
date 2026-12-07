@@ -2,13 +2,12 @@ import { useState, type FormEvent } from 'react'
 import type { Park } from '../types/park.ts'
 import type { Trail, TrailInput } from '../types/trail.ts'
 import Dialog from './Dialog.tsx'
-
-export type TrailFormErrors = { form?: string; fields?: Record<string, string> }
+import type { FormErrors } from './formErrors.ts'
 
 type TrailFormProps = {
   parks: readonly Park[]
   initialTrail?: Trail
-  onSubmit: (input: TrailInput) => Promise<TrailFormErrors | null>
+  onSubmit: (input: TrailInput) => Promise<FormErrors | null>
   onCancel: () => void
 }
 
@@ -17,7 +16,7 @@ function TrailForm({ parks, initialTrail, onSubmit, onCancel }: TrailFormProps) 
   const [parkId, setParkId] = useState(initialTrail?.parkId ?? '')
   const [lengthKm, setLengthKm] = useState(initialTrail ? String(initialTrail.lengthKm) : '')
   const [elevationGainM, setElevationGainM] = useState(initialTrail?.elevationGainM != null ? String(initialTrail.elevationGainM) : '')
-  const [errors, setErrors] = useState<TrailFormErrors>({})
+  const [errors, setErrors] = useState<FormErrors>({})
   const [submitting, setSubmitting] = useState(false)
   const sortedParks = [...parks].sort((a, b) => a.name.localeCompare(b.name, 'fr-CA'))
 

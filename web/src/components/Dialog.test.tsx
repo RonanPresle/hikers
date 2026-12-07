@@ -49,7 +49,7 @@ test('keeps Tab inside the dialog', () => {
 })
 test('brings Tab back inside when focus has left the dialog', () => {
   open()
-  ;(document.activeElement as HTMLElement).blur()
+  screen.getByLabelText('Name').blur()
   fireEvent.keyDown(document.body, { key: 'Tab' })
   expect(screen.getByLabelText('Name')).toHaveFocus()
 })
@@ -64,7 +64,9 @@ test('closes on Escape and returns focus to the opener', () => {
 test('ignores clicks on the backdrop', () => {
   const onClose = vi.fn()
   const { dialog } = open({ onClose })
-  fireEvent.click(dialog.parentElement!)
+  const backdrop = dialog.parentElement
+  if (!backdrop) throw new Error('The dialog has no backdrop')
+  fireEvent.click(backdrop)
   expect(onClose).not.toHaveBeenCalled()
   expect(screen.getByRole('dialog')).toBeInTheDocument()
 })

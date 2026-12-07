@@ -1,10 +1,11 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
 import type { Park } from '../types/park.ts'
-import ParkForm, { type ParkFormErrors } from './ParkForm.tsx'
+import type { FormErrors } from './formErrors.ts'
+import ParkForm from './ParkForm.tsx'
 
 const existingPark: Park = { id: 'bic', name: 'Bic' }
-const renderForm = (opts?: { initialPark?: Park; onSubmit?: (i: unknown) => Promise<ParkFormErrors | null> }) => {
+const renderForm = (opts?: { initialPark?: Park; onSubmit?: (i: unknown) => Promise<FormErrors | null> }) => {
   const onSubmit = opts?.onSubmit ?? vi.fn().mockResolvedValue(null)
   const onCancel = vi.fn()
   return { onSubmit, onCancel, ...render(<ParkForm initialPark={opts?.initialPark} onSubmit={onSubmit} onCancel={onCancel} />) }
@@ -47,7 +48,7 @@ test('shows inline error for blank name without calling onSubmit', () => {
   expect(onSubmit).not.toHaveBeenCalled()
 })
 test('disables Save button while onSubmit is pending', async () => {
-  let resolveSubmit!: (v: ParkFormErrors | null) => void
+  let resolveSubmit!: (v: FormErrors | null) => void
   renderForm({ initialPark: existingPark, onSubmit: () => new Promise((r) => { resolveSubmit = r }) })
   const save = screen.getByRole('button', { name: 'Save' })
   fireEvent.click(save)

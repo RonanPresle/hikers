@@ -28,7 +28,7 @@ test('sorts parks alphabetically in fr-CA locale', () => {
 test('counts the trails of each park, zero included', () => {
   const { container } = render(<ParkList parks={fixtureParks} trails={fixtureTrails} />)
   const [, body] = within(container).getAllByRole('rowgroup')
-  const counts = (within(body).getAllByRole('row') as HTMLTableRowElement[]).map((r) => [r.cells[0].textContent, r.cells[1].textContent])
+  const counts = within(body).getAllByRole('row').map((r) => within(r).getAllByRole('cell').slice(0, 2).map((c) => c.textContent))
   expect(counts).toEqual([['Bic', '1'], ['Étang-des-Caps', '0'], ['Forillon', '2']])
 })
 test('renders Actions column with Edit button calling onEdit', () => {

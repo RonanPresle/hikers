@@ -60,12 +60,18 @@ test('authenticated editor can manage parks and trails and sign out', async ({
   await passwordInput.fill(password)
   await submitButton.click()
 
-  await expect(page.getByRole('banner')).toContainText(email)
+  const banner = page.getByRole('banner')
+  const signOutButton = banner.getByRole('button', { name: `${email} · Sign out` })
+  await expect(signOutButton).toHaveText(email.charAt(0).toUpperCase())
+  await expect(banner.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Catalogue' })).toBeVisible()
   const addTrailButton = page.getByRole('button', { name: 'Add trail' })
   await expect(addTrailButton).toBeVisible()
   expect(authHeader, 'Expected Bearer Authorization header from API request').toMatch(/^Bearer .+/)
 
-  const mainNav = page.getByRole('navigation', { name: 'Main' })
+  const catalogueTabs = page.getByRole('radiogroup', { name: 'Catalogue' })
+  // The tab radios are visually hidden by the design system: click their labels, as people do.
+  const openTab = (name: 'Trails' | 'Parks') =>
+    catalogueTabs.locator('label').filter({ hasText: new RegExp(`^${name} \\(`) }).click()
   const addParkButton = page.getByRole('button', { name: 'Add park' })
   const parksTable = page.getByRole('table', { name: 'Parks' })
   const parkRow = (name: string) =>
@@ -79,8 +85,8 @@ test('authenticated editor can manage parks and trails and sign out', async ({
       .locator('tbody tr')
       .filter({ has: page.getByRole('cell', { name, exact: true }) })
 
-  const form = page.locator('form')
-  const confirmDialog = page.getByRole('dialog', { name: 'Confirm deletion' })
+  const form = page.getByRole('dialog').locator('form')
+  const confirmDialog = page.getByRole('dialog', { name: /^Delete "/ })
 
   const suffix = randomUUID().slice(0, 8)
   const initialParkName = `E2E Park ${suffix}`
@@ -91,7 +97,7 @@ test('authenticated editor can manage parks and trails and sign out', async ({
   let createdTrailId: string | null = null
 
   try {
-    await mainNav.getByRole('link', { name: 'Parks' }).click()
+    await openTab('Parks')
     await expect(addParkButton).toBeVisible()
 
     await addParkButton.click()
@@ -134,7 +140,7 @@ test('authenticated editor can manage parks and trails and sign out', async ({
     await expect(parkRow(updatedParkName)).toBeVisible()
     await expect(parkRow(initialParkName)).toHaveCount(0)
 
-    await mainNav.getByRole('link', { name: 'Trails' }).click()
+    await openTab('Trails')
     await expect(addTrailButton).toBeVisible()
 
     await addTrailButton.click()
@@ -187,7 +193,7 @@ test('authenticated editor can manage parks and trails and sign out', async ({
       /Edit\s*Delete/,
     ])
 
-    await mainNav.getByRole('link', { name: 'Parks' }).click()
+    await openTab('Parks')
     await expect(parkRow(updatedParkName)).toBeVisible()
     await parkRow(updatedParkName).getByRole('button', { name: 'Delete' }).click()
     await expect(confirmDialog).toContainText(`Delete "${updatedParkName}"?`)
@@ -197,21 +203,21 @@ test('authenticated editor can manage parks and trails and sign out', async ({
           new URL(res.url()).pathname === `/api/parks/${encodeURIComponent(parkId)}` &&
           res.request().method() === 'DELETE',
       ),
-      confirmDialog.getByRole('button', { name: 'Confirm delete' }).click(),
+      confirmDialog.getByRole('button', { name: 'Delete' }).click(),
     ])
     expect(deleteConflictResponse.status()).toBe(409)
     await expect(page.getByRole('alert')).toContainText('Cannot delete a park that still has trails')
     await expect(parkRow(updatedParkName)).toBeVisible()
 
-    await mainNav.getByRole('link', { name: 'Trails' }).click()
+    await openTab('Trails')
     await expect(trailRow(updatedTrailName)).toBeVisible()
     await trailRow(updatedTrailName).getByRole('button', { name: 'Delete' }).click()
     await expect(confirmDialog).toContainText(`Delete "${updatedTrailName}"?`)
-    await confirmDialog.getByRole('button', { name: 'Confirm delete' }).click()
+    await confirmDialog.getByRole('button', { name: 'Delete' }).click()
     await expect(trailRow(updatedTrailName)).toHaveCount(0)
     createdTrailId = null
 
-    await mainNav.getByRole('link', { name: 'Parks' }).click()
+    await openTab('Parks')
     await expect(parkRow(updatedParkName)).toBeVisible()
     await parkRow(updatedParkName).getByRole('button', { name: 'Delete' }).click()
     await expect(confirmDialog).toContainText(`Delete "${updatedParkName}"?`)
@@ -221,13 +227,13 @@ test('authenticated editor can manage parks and trails and sign out', async ({
           new URL(res.url()).pathname === `/api/parks/${encodeURIComponent(parkId)}` &&
           res.request().method() === 'DELETE',
       ),
-      confirmDialog.getByRole('button', { name: 'Confirm delete' }).click(),
+      confirmDialog.getByRole('button', { name: 'Delete' }).click(),
     ])
     expect(deleteParkResponse.status()).toBe(204)
     await expect(parkRow(updatedParkName)).toHaveCount(0)
     createdParkId = null
 
-    await page.getByRole('button', { name: 'Sign out' }).click()
+    await signOutButton.click()
     await expect(page).toHaveURL((url) => url.origin === cognitoOrigin)
   } finally {
     if (createdTrailId) {

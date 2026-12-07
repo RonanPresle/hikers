@@ -1,13 +1,13 @@
 import { useState, type FormEvent } from 'react'
 import type { Park } from '../types/park.ts'
 import type { Trail, TrailInput } from '../types/trail.ts'
-
-export type TrailFormErrors = { form?: string; fields?: Record<string, string> }
+import Dialog from './Dialog.tsx'
+import type { FormErrors } from './formErrors.ts'
 
 type TrailFormProps = {
   parks: readonly Park[]
   initialTrail?: Trail
-  onSubmit: (input: TrailInput) => Promise<TrailFormErrors | null>
+  onSubmit: (input: TrailInput) => Promise<FormErrors | null>
   onCancel: () => void
 }
 
@@ -16,7 +16,7 @@ function TrailForm({ parks, initialTrail, onSubmit, onCancel }: TrailFormProps) 
   const [parkId, setParkId] = useState(initialTrail?.parkId ?? '')
   const [lengthKm, setLengthKm] = useState(initialTrail ? String(initialTrail.lengthKm) : '')
   const [elevationGainM, setElevationGainM] = useState(initialTrail?.elevationGainM != null ? String(initialTrail.elevationGainM) : '')
-  const [errors, setErrors] = useState<TrailFormErrors>({})
+  const [errors, setErrors] = useState<FormErrors>({})
   const [submitting, setSubmitting] = useState(false)
   const sortedParks = [...parks].sort((a, b) => a.name.localeCompare(b.name, 'fr-CA'))
 
@@ -39,38 +39,43 @@ function TrailForm({ parks, initialTrail, onSubmit, onCancel }: TrailFormProps) 
     } finally { setSubmitting(false) }
   }
 
+  const fieldError = (field: string) => errors.fields?.[field] && <p className="app-field-error">{errors.fields[field]}</p>
+
   return (
-    <form noValidate onSubmit={(e) => { void handleSubmit(e) }}>
-      <h2>{initialTrail ? 'Edit trail' : 'Add trail'}</h2>
-      {errors.form && <p role="alert">{errors.form}</p>}
-      <div>
-        <label htmlFor="trail-name">Name</label>
-        <input id="trail-name" type="text" value={name} onChange={(e) => setName(e.target.value)} />
-        {errors.fields?.name && <p>{errors.fields.name}</p>}
-      </div>
-      <div>
-        <label htmlFor="trail-park">Park</label>
-        <select id="trail-park" value={parkId} onChange={(e) => setParkId(e.target.value)}>
-          <option value="">Select a park</option>
-          {sortedParks.map((park) => <option key={park.id} value={park.id}>{park.name}</option>)}
-        </select>
-        {errors.fields?.parkId && <p>{errors.fields.parkId}</p>}
-      </div>
-      <div>
-        <label htmlFor="trail-length">Length (km)</label>
-        <input id="trail-length" type="number" step="any" value={lengthKm} onChange={(e) => setLengthKm(e.target.value)} />
-        {errors.fields?.lengthKm && <p>{errors.fields.lengthKm}</p>}
-      </div>
-      <div>
-        <label htmlFor="trail-elevation">Elevation gain (m)</label>
-        <input id="trail-elevation" type="number" step="any" value={elevationGainM} onChange={(e) => setElevationGainM(e.target.value)} />
-        {errors.fields?.elevationGainM && <p>{errors.fields.elevationGainM}</p>}
-      </div>
-      <div>
-        <button type="submit" disabled={submitting}>Save</button>
-        <button type="button" onClick={onCancel}>Cancel</button>
-      </div>
-    </form>
+    <Dialog title={initialTrail ? 'Edit trail' : 'Add trail'} onClose={onCancel}>
+      <form noValidate className="app-dialog-form" onSubmit={(e) => { void handleSubmit(e) }}>
+        {errors.form && <p role="alert" className="app-form-alert">{errors.form}</p>}
+        <div className="field">
+          <label htmlFor="trail-name">Name</label>
+          <input id="trail-name" className="input" type="text" value={name} onChange={(e) => setName(e.target.value)} />
+          {fieldError('name')}
+        </div>
+        <div className="field">
+          <label htmlFor="trail-park">Park</label>
+          <select id="trail-park" className="input" value={parkId} onChange={(e) => setParkId(e.target.value)}>
+            <option value="">Select a park</option>
+            {sortedParks.map((park) => <option key={park.id} value={park.id}>{park.name}</option>)}
+          </select>
+          {fieldError('parkId')}
+        </div>
+        <div className="app-field-row">
+          <div className="field">
+            <label htmlFor="trail-length">Length (km)</label>
+            <input id="trail-length" className="input" type="number" step="any" value={lengthKm} onChange={(e) => setLengthKm(e.target.value)} />
+            {fieldError('lengthKm')}
+          </div>
+          <div className="field">
+            <label htmlFor="trail-elevation">Elevation gain (m)</label>
+            <input id="trail-elevation" className="input" type="number" step="any" value={elevationGainM} onChange={(e) => setElevationGainM(e.target.value)} />
+            {fieldError('elevationGainM')}
+          </div>
+        </div>
+        <div className="dialog-actions">
+          <button type="button" className="btn btn-secondary" onClick={onCancel}>Cancel</button>
+          <button type="submit" className="btn btn-primary" disabled={submitting}>Save</button>
+        </div>
+      </form>
+    </Dialog>
   )
 }
 

@@ -8,9 +8,12 @@ import { isEditor } from '../auth/groups.ts'
 type AuthState =
   | { status: 'loading' | 'config-error' | 'redirecting' | 'session-expired' | 'no-access' }
   | { status: 'auth-error'; message: string }
-  | { status: 'authenticated'; email: string; canEdit: boolean; notEditor?: boolean }
+  | { status: 'authenticated'; email: string; canEdit: boolean; notEditor: boolean }
 
-type AuthGateProps = { children: ReactNode | ((auth: { canEdit: boolean }) => ReactNode) }
+/** What the signed-in app needs from the session. `notEditor` turns on when a write is refused mid-session. */
+export type Session = { email: string; canEdit: boolean; notEditor: boolean; signOut: () => void }
+
+type AuthGateProps = { children: ReactNode | ((session: Session) => ReactNode) }
 
 const toMessage = (error: unknown) =>
   error instanceof Error && error.message ? error.message : 'Sign-in failed.'
@@ -45,7 +48,7 @@ function AuthGate({ children }: AuthGateProps) {
         if (tokens?.accessToken) {
           const p = tokens.idToken?.payload
           const email = [p?.email, p?.['cognito:username']].find((v): v is string => typeof v === 'string') ?? ''
-          setState({ status: 'authenticated', email, canEdit: isEditor(tokens.accessToken.payload) })
+          setState({ status: 'authenticated', email, canEdit: isEditor(tokens.accessToken.payload), notEditor: false })
           return
         }
         const params = new URLSearchParams(window.location.search)
@@ -82,18 +85,14 @@ function AuthGate({ children }: AuthGateProps) {
       <button type="button" onClick={handleSignIn}>Sign in</button>
     </div>
   )
-  if (state.status === 'authenticated') return (
-    <>
-      <header>
-        {state.email && <span>{state.email}</span>}
-        <button type="button" onClick={handleSignOut}>Sign out</button>
-        {state.notEditor && <p role="status">You can no longer edit Hikers.</p>}
-      </header>
+  if (state.status === 'authenticated') {
+    const { email, canEdit, notEditor } = state
+    return (
       <HikersApiContext.Provider value={api}>
-        {typeof children === 'function' ? children({ canEdit: state.canEdit }) : children}
+        {typeof children === 'function' ? children({ email, canEdit, notEditor, signOut: handleSignOut }) : children}
       </HikersApiContext.Provider>
-    </>
-  )
+    )
+  }
   return <p role="status">Loading…</p>
 }
 

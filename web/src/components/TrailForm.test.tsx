@@ -2,23 +2,24 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
 import type { Park } from '../types/park.ts'
 import type { Trail } from '../types/trail.ts'
-import TrailForm, { type TrailFormErrors } from './TrailForm.tsx'
+import type { FormErrors } from './formErrors.ts'
+import TrailForm from './TrailForm.tsx'
 
 const parks: readonly Park[] = [
   { id: 'forillon', name: 'Forillon' }, { id: 'etang', name: 'Étang-des-Caps' }, { id: 'bic', name: 'Bic' },
 ]
 const existingTrail: Trail = { id: 't1', name: 'La Roche', parkId: 'bic', parkName: 'Bic', lengthKm: 5.4, elevationGainM: null }
-const renderForm = (opts?: { initialTrail?: Trail; onSubmit?: (i: unknown) => Promise<TrailFormErrors | null> }) => {
+const renderForm = (opts?: { initialTrail?: Trail; onSubmit?: (i: unknown) => Promise<FormErrors | null> }) => {
   const onSubmit = opts?.onSubmit ?? vi.fn().mockResolvedValue(null)
   const onCancel = vi.fn()
   return { onSubmit, onCancel, ...render(<TrailForm parks={parks} initialTrail={opts?.initialTrail} onSubmit={onSubmit} onCancel={onCancel} />) }
 }
 const set = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } })
 
-test('renders Add trail heading and labeled fields in a noValidate form', () => {
+test('renders Add trail dialog and labeled fields in a noValidate form', () => {
   const { container } = renderForm()
   expect(container.querySelector('form')).toHaveAttribute('novalidate')
-  expect(screen.getByRole('heading', { name: 'Add trail' })).toBeInTheDocument()
+  expect(screen.getByRole('dialog', { name: 'Add trail' })).toContainElement(container.querySelector('form'))
   expect(screen.getByLabelText('Name')).toHaveAttribute('type', 'text')
   expect(screen.getByLabelText('Park').tagName).toBe('SELECT')
   for (const label of ['Length (km)', 'Elevation gain (m)']) {
@@ -33,13 +34,18 @@ test('lists Select a park followed by parks sorted in fr-CA locale', () => {
     ['', 'Select a park'], ['bic', 'Bic'], ['etang', 'Étang-des-Caps'], ['forillon', 'Forillon'],
   ])
 })
-test('renders Edit trail heading and prefills fields from initialTrail', () => {
+test('renders Edit trail dialog and prefills fields from initialTrail', () => {
   renderForm({ initialTrail: existingTrail })
-  expect(screen.getByRole('heading', { name: 'Edit trail' })).toBeInTheDocument()
+  expect(screen.getByRole('dialog', { name: 'Edit trail' })).toBeInTheDocument()
   expect(screen.getByLabelText('Name')).toHaveValue('La Roche')
   expect(screen.getByLabelText('Park')).toHaveValue('bic')
   expect(screen.getByLabelText('Length (km)')).toHaveValue(5.4)
   expect(screen.getByLabelText('Elevation gain (m)')).toHaveValue(null)
+})
+test('calls onCancel on Escape', () => {
+  const { onCancel } = renderForm()
+  fireEvent.keyDown(screen.getByLabelText('Name'), { key: 'Escape' })
+  expect(onCancel).toHaveBeenCalledTimes(1)
 })
 test('calls onCancel when clicking the Cancel button', () => {
   const { onCancel } = renderForm()
@@ -71,7 +77,7 @@ test('shows inline errors for non-positive length and negative elevation gain', 
   expect(onSubmit).not.toHaveBeenCalled()
 })
 test('disables Save button while onSubmit is pending', async () => {
-  let resolveSubmit!: (v: TrailFormErrors | null) => void
+  let resolveSubmit!: (v: FormErrors | null) => void
   renderForm({ initialTrail: existingTrail, onSubmit: () => new Promise((r) => { resolveSubmit = r }) })
   const save = screen.getByRole('button', { name: 'Save' })
   fireEvent.click(save)

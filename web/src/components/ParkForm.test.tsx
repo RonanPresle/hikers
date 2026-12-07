@@ -1,25 +1,31 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
 import type { Park } from '../types/park.ts'
-import ParkForm, { type ParkFormErrors } from './ParkForm.tsx'
+import type { FormErrors } from './formErrors.ts'
+import ParkForm from './ParkForm.tsx'
 
 const existingPark: Park = { id: 'bic', name: 'Bic' }
-const renderForm = (opts?: { initialPark?: Park; onSubmit?: (i: unknown) => Promise<ParkFormErrors | null> }) => {
+const renderForm = (opts?: { initialPark?: Park; onSubmit?: (i: unknown) => Promise<FormErrors | null> }) => {
   const onSubmit = opts?.onSubmit ?? vi.fn().mockResolvedValue(null)
   const onCancel = vi.fn()
   return { onSubmit, onCancel, ...render(<ParkForm initialPark={opts?.initialPark} onSubmit={onSubmit} onCancel={onCancel} />) }
 }
 
-test('renders Add park heading and labeled Name input in a noValidate form', () => {
+test('renders Add park dialog and labeled Name input in a noValidate form', () => {
   const { container } = renderForm()
   expect(container.querySelector('form')).toHaveAttribute('novalidate')
-  expect(screen.getByRole('heading', { name: 'Add park' })).toBeInTheDocument()
+  expect(screen.getByRole('dialog', { name: 'Add park' })).toContainElement(container.querySelector('form'))
   expect(screen.getByLabelText('Name')).toHaveAttribute('type', 'text')
 })
-test('renders Edit park heading and prefills Name from initialPark', () => {
+test('renders Edit park dialog and prefills Name from initialPark', () => {
   renderForm({ initialPark: existingPark })
-  expect(screen.getByRole('heading', { name: 'Edit park' })).toBeInTheDocument()
+  expect(screen.getByRole('dialog', { name: 'Edit park' })).toBeInTheDocument()
   expect(screen.getByLabelText('Name')).toHaveValue('Bic')
+})
+test('calls onCancel on Escape', () => {
+  const { onCancel } = renderForm()
+  fireEvent.keyDown(screen.getByLabelText('Name'), { key: 'Escape' })
+  expect(onCancel).toHaveBeenCalledTimes(1)
 })
 test('calls onCancel when clicking the Cancel button', () => {
   const { onCancel } = renderForm()
@@ -42,7 +48,7 @@ test('shows inline error for blank name without calling onSubmit', () => {
   expect(onSubmit).not.toHaveBeenCalled()
 })
 test('disables Save button while onSubmit is pending', async () => {
-  let resolveSubmit!: (v: ParkFormErrors | null) => void
+  let resolveSubmit!: (v: FormErrors | null) => void
   renderForm({ initialPark: existingPark, onSubmit: () => new Promise((r) => { resolveSubmit = r }) })
   const save = screen.getByRole('button', { name: 'Save' })
   fireEvent.click(save)

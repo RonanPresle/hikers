@@ -12,10 +12,11 @@ import AuthGate from './AuthGate.tsx'
 
 const fetchMock = vi.fn()
 afterEach(() => vi.unstubAllGlobals())
-function ApiCaller({ canEdit }: { canEdit: boolean }) {
+function ApiCaller({ canEdit, notEditor }: { canEdit: boolean; notEditor: boolean }) {
   const api = useHikersApi()
   return (<>
     <p>{canEdit ? 'editor' : 'viewer'}</p>
+    {notEditor && <p>not an editor</p>}
     <button type="button" onClick={() => { void api.parks.list() }}>Read</button>
     <button type="button" onClick={() => { void api.parks.create({ name: 'Bic' }) }}>Write</button>
   </>)
@@ -23,7 +24,7 @@ function ApiCaller({ canEdit }: { canEdit: boolean }) {
 const renderApiCaller = async (status: number) => {
   mockSession({ accessToken: { toString: () => 'tok', payload: { 'cognito:groups': ['hikers-editor'] } }, idToken: { payload: {} } })
   fetchMock.mockResolvedValue(new Response('[]', { status })); vi.stubGlobal('fetch', fetchMock)
-  render(<AuthGate>{({ canEdit }) => <ApiCaller canEdit={canEdit} />}</AuthGate>)
+  render(<AuthGate>{({ canEdit, notEditor }) => <ApiCaller canEdit={canEdit} notEditor={notEditor} />}</AuthGate>)
   return screen.findByRole('button', { name: 'Read' })
 }
 
@@ -56,27 +57,41 @@ test('shows config error alert when initAuth fails', async () => {
   expect(mocks.fetchAuthSession).not.toHaveBeenCalled()
   expect(mocks.signInWithRedirect).not.toHaveBeenCalled()
 })
-test('renders user email and children when authenticated', async () => {
+type Session = { email: string; canEdit: boolean; notEditor: boolean; signOut: () => void }
+function SessionProbe({ session }: { session: Session }) {
+  return (<>
+    <p>{`email:${session.email}`}</p>
+    <button type="button" onClick={session.signOut}>Sign out</button>
+  </>)
+}
+const renderSessionProbe = () => render(<AuthGate>{(session) => <SessionProbe session={session} />}</AuthGate>)
+
+test('renders children without a header when authenticated', async () => {
   mockSignedIn({ email: 'hiker@example.com' })
   renderGate()
   expect(await screen.findByText('Protected')).toBeInTheDocument()
-  expect(screen.getByRole('banner')).toHaveTextContent('hiker@example.com')
+  expect(screen.queryByRole('banner')).not.toBeInTheDocument()
+})
+test('passes the signed-in email to render-prop children', async () => {
+  mockSignedIn({ email: 'hiker@example.com' })
+  renderSessionProbe()
+  expect(await screen.findByText('email:hiker@example.com')).toBeInTheDocument()
 })
 test('falls back to cognito:username when idToken email is absent', async () => {
   mockSignedIn({ 'cognito:username': 'hiker1' })
-  renderGate()
-  expect(await screen.findByRole('banner')).toHaveTextContent('hiker1')
+  renderSessionProbe()
+  expect(await screen.findByText('email:hiker1')).toBeInTheDocument()
 })
-test('calls signOut when clicking Sign out', async () => {
+test('calls signOut through the signOut passed to children', async () => {
   mockSignedIn()
-  renderGate()
+  renderSessionProbe()
   fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }))
   expect(mocks.signOut).toHaveBeenCalledTimes(1)
 })
 test('shows alert when signOut rejects', async () => {
   mockSignedIn()
   mocks.signOut.mockRejectedValueOnce(new Error('Sign-out failed'))
-  renderGate()
+  renderSessionProbe()
   fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }))
   expect(await screen.findByRole('alert')).toHaveTextContent('Sign-out failed')
 })
@@ -138,6 +153,6 @@ test('turns canEdit off and keeps the app when a write is forbidden', async () =
   expect(screen.getByText('editor')).toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: 'Write' }))
   expect(await screen.findByText('viewer')).toBeInTheDocument()
-  expect(screen.getByRole('status')).toHaveTextContent('You can no longer edit Hikers.')
+  expect(screen.getByText('not an editor')).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Read' })).toBeInTheDocument()
 })

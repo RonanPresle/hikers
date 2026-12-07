@@ -1,6 +1,7 @@
 import { fireEvent, render, within } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
 import type { Park } from '../types/park.ts'
+import type { Trail } from '../types/trail.ts'
 import ParkList from './ParkList.tsx'
 
 const fixtureParks: readonly Park[] = [
@@ -8,24 +9,32 @@ const fixtureParks: readonly Park[] = [
   { id: 'etang', name: 'Étang-des-Caps' },
   { id: 'bic', name: 'Bic' },
 ]
+const trail = (id: string, parkId: string): Trail => ({ id, name: id, parkId, parkName: parkId, lengthKm: 1, elevationGainM: null })
+const fixtureTrails: readonly Trail[] = [trail('t1', 'forillon'), trail('t2', 'bic'), trail('t3', 'forillon')]
 
-test('renders Parks table with Name column and one row per park', () => {
-  const { container } = render(<ParkList parks={fixtureParks} />)
+test('renders Parks table with Name and Trails columns and one row per park', () => {
+  const { container } = render(<ParkList parks={fixtureParks} trails={fixtureTrails} />)
   expect(within(container).getByRole('table', { name: 'Parks' })).toBeInTheDocument()
-  expect(within(container).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Name'])
+  expect(within(container).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Name', 'Trails'])
   const [, body] = within(container).getAllByRole('rowgroup')
   expect(within(body).getAllByRole('row')).toHaveLength(fixtureParks.length)
 })
 test('sorts parks alphabetically in fr-CA locale', () => {
-  const { container } = render(<ParkList parks={fixtureParks} />)
+  const { container } = render(<ParkList parks={fixtureParks} trails={fixtureTrails} />)
   const [, body] = within(container).getAllByRole('rowgroup')
   const names = (within(body).getAllByRole('row') as HTMLTableRowElement[]).map((r) => r.cells[0].textContent)
   expect(names).toEqual(['Bic', 'Étang-des-Caps', 'Forillon'])
 })
+test('counts the trails of each park, zero included', () => {
+  const { container } = render(<ParkList parks={fixtureParks} trails={fixtureTrails} />)
+  const [, body] = within(container).getAllByRole('rowgroup')
+  const counts = within(body).getAllByRole('row').map((r) => within(r).getAllByRole('cell').slice(0, 2).map((c) => c.textContent))
+  expect(counts).toEqual([['Bic', '1'], ['Étang-des-Caps', '0'], ['Forillon', '2']])
+})
 test('renders Actions column with Edit button calling onEdit', () => {
   const onEdit = vi.fn()
-  const { container } = render(<ParkList parks={[fixtureParks[2]]} onEdit={onEdit} />)
-  expect(within(container).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Name', 'Actions'])
+  const { container } = render(<ParkList parks={[fixtureParks[2]]} trails={fixtureTrails} onEdit={onEdit} />)
+  expect(within(container).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Name', 'Trails', 'Actions'])
   const editButton = within(container).getByRole('button', { name: 'Edit' })
   expect(editButton).toHaveAttribute('type', 'button')
   fireEvent.click(editButton)
@@ -33,8 +42,8 @@ test('renders Actions column with Edit button calling onEdit', () => {
 })
 test('renders Actions column with Delete button calling onDelete', () => {
   const onDelete = vi.fn()
-  const { container } = render(<ParkList parks={[fixtureParks[2]]} onDelete={onDelete} />)
-  expect(within(container).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Name', 'Actions'])
+  const { container } = render(<ParkList parks={[fixtureParks[2]]} trails={fixtureTrails} onDelete={onDelete} />)
+  expect(within(container).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Name', 'Trails', 'Actions'])
   const deleteButton = within(container).getByRole('button', { name: 'Delete' })
   expect(deleteButton).toHaveAttribute('type', 'button')
   fireEvent.click(deleteButton)

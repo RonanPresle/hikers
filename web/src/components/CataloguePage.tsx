@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react'
 import type { SaveOutcome } from '../api/hikersApi.ts'
 import type { Park, ParkInput } from '../types/park.ts'
 import type { Trail, TrailInput } from '../types/trail.ts'
+import Dialog from './Dialog.tsx'
 import ParkForm from './ParkForm.tsx'
 import ParkList from './ParkList.tsx'
 import TrailForm, { type TrailFormErrors } from './TrailForm.tsx'
@@ -75,6 +76,7 @@ function CataloguePage({ canEdit, notEditor }: { canEdit: boolean; notEditor: bo
       case 'failed': return 'Could not delete park. Please try again.'
     }
   }
+  const cancelDelete = () => { if (!deleting) setPendingDelete(null) }
   const handleConfirmDelete = async () => {
     if (!confirmation || deleting) return
     setDeleting(true)
@@ -123,11 +125,12 @@ function CataloguePage({ canEdit, notEditor }: { canEdit: boolean; notEditor: bo
             <ParkForm key={form.park?.id ?? 'create'} initialPark={form.park ?? undefined} onSubmit={handleSavePark} onCancel={() => setEditing(null)} />
           )}
           {confirmation && (
-            <div role="dialog" aria-label="Confirm deletion">
-              <p>{`Delete "${confirmation.kind === 'trail' ? confirmation.trail.name : confirmation.park.name}"?`}</p>
-              <button type="button" disabled={deleting} onClick={() => { void handleConfirmDelete() }}>Confirm delete</button>
-              <button type="button" disabled={deleting} onClick={() => setPendingDelete(null)}>Cancel</button>
-            </div>
+            <Dialog title={`Delete "${confirmation.kind === 'trail' ? confirmation.trail.name : confirmation.park.name}"?`} onClose={cancelDelete}>
+              <div className="dialog-actions">
+                <button type="button" className="btn btn-secondary" disabled={deleting} onClick={cancelDelete}>Cancel</button>
+                <button type="button" className="btn btn-primary" disabled={deleting} onClick={() => { void handleConfirmDelete() }}>Delete</button>
+              </div>
+            </Dialog>
           )}
           <div className="app-table-wrap">
             {tab === 'trails' && (trails.length === 0 ? <p className="app-table-empty">No trails yet.</p> : (

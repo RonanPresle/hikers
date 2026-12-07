@@ -40,6 +40,7 @@ const openParksTab = async () => fireEvent.click(await screen.findByRole('radio'
 const form = () => screen.getByRole('button', { name: 'Save' }).closest('form')!
 const fill = (label: string, value: string) => fireEvent.change(within(form()).getByLabelText(label), { target: { value } })
 const row = (name: string) => screen.getByRole('cell', { name }).closest('tr')!
+const confirmDelete = () => fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }))
 
 afterEach(() => vi.clearAllMocks())
 
@@ -150,19 +151,34 @@ test('deletes a trail after confirmation', async () => {
   const { fetch } = renderPage({ replies: { 'DELETE /api/trails/trail-1': [204, null] } })
   await screen.findByRole('cell', { name: 'Mont Royal Loop' })
   fireEvent.click(within(row('Mont Royal Loop')).getByRole('button', { name: 'Delete' }))
-  expect(screen.getByRole('dialog', { name: 'Confirm deletion' })).toHaveTextContent('Delete "Mont Royal Loop"?')
-  fireEvent.click(screen.getByRole('button', { name: 'Confirm delete' }))
+  expect(screen.getByRole('dialog', { name: 'Delete "Mont Royal Loop"?' })).toBeInTheDocument()
+  confirmDelete()
   await waitFor(() => expect(screen.queryByRole('cell', { name: 'Mont Royal Loop' })).not.toBeInTheDocument())
   expect(tab(/^Trails/)).toHaveAccessibleName('Trails (1)')
   await openParksTab()
   expect(parkTrailCount('Parc du Mont-Royal')).toBe('0')
   expect(fetch).toHaveBeenCalledWith('/api/trails/trail-1', { method: 'DELETE', headers: { Authorization: 'Bearer test-token' } })
 })
+test.each([
+  ['Cancel', () => fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }))],
+  ['Escape', () => fireEvent.keyDown(document.activeElement!, { key: 'Escape' })],
+])('closes the delete confirmation on %s without calling the API and refocuses Delete', async (_how, close) => {
+  const { fetch } = renderPage()
+  await screen.findByRole('cell', { name: 'Mont Royal Loop' })
+  const deleteButton = within(row('Mont Royal Loop')).getByRole('button', { name: 'Delete' })
+  deleteButton.focus()
+  fireEvent.click(deleteButton)
+  expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' })).toHaveFocus()
+  close()
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(deleteButton).toHaveFocus()
+  expect(fetch).not.toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ method: 'DELETE' }))
+})
 test('shows a failed trail deletion in a dismissible page banner', async () => {
   renderPage({ replies: { 'DELETE /api/trails/trail-1': new Error('offline') } })
   await screen.findByRole('cell', { name: 'Mont Royal Loop' })
   fireEvent.click(within(row('Mont Royal Loop')).getByRole('button', { name: 'Delete' }))
-  fireEvent.click(screen.getByRole('button', { name: 'Confirm delete' }))
+  confirmDelete()
   const alert = await screen.findByRole('alert')
   expect(alert).toHaveTextContent('Could not delete trail. Please try again.')
   expect(screen.getByRole('cell', { name: 'Mont Royal Loop' })).toBeInTheDocument()
@@ -173,7 +189,7 @@ test('shows the server refusal to delete a park that has trails', async () => {
   renderPage({ replies: { 'DELETE /api/parks/bic': [409, { error: 'Cannot delete a park that still has trails' }] } })
   await openParksTab()
   fireEvent.click(within(row('Parc national du Bic')).getByRole('button', { name: 'Delete' }))
-  fireEvent.click(screen.getByRole('button', { name: 'Confirm delete' }))
+  confirmDelete()
   expect(await screen.findByRole('alert')).toHaveTextContent('Cannot delete a park that still has trails')
   expect(screen.getByRole('cell', { name: 'Parc national du Bic' })).toBeInTheDocument()
 })
@@ -185,7 +201,7 @@ test('offers a created park in the trail form and drops a deleted one', async ()
   fireEvent.click(screen.getByRole('button', { name: 'Save' }))
   expect(await screen.findByRole('cell', { name: 'Parc de la Jacques-Cartier' })).toBeInTheDocument()
   fireEvent.click(within(row("Parc national d'Oka")).getByRole('button', { name: 'Delete' }))
-  fireEvent.click(screen.getByRole('button', { name: 'Confirm delete' }))
+  confirmDelete()
   await waitFor(() => expect(screen.queryByRole('cell', { name: "Parc national d'Oka" })).not.toBeInTheDocument())
   fireEvent.click(tab(/^Trails/))
   fireEvent.click(screen.getByRole('button', { name: 'Add trail' }))

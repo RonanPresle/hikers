@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import type { Park, ParkInput } from '../types/park.ts'
+import Dialog from './Dialog.tsx'
 
 export type ParkFormErrors = { form?: string; fields?: Record<string, string> }
 
@@ -27,19 +28,20 @@ function ParkForm({ initialPark, onSubmit, onCancel }: ParkFormProps) {
   }
 
   return (
-    <form noValidate onSubmit={(e) => { void handleSubmit(e) }}>
-      <h2>{initialPark ? 'Edit park' : 'Add park'}</h2>
-      {errors.form && <p role="alert">{errors.form}</p>}
-      <div>
-        <label htmlFor="park-name">Name</label>
-        <input id="park-name" type="text" value={name} onChange={(e) => setName(e.target.value)} />
-        {errors.fields?.name && <p>{errors.fields.name}</p>}
-      </div>
-      <div>
-        <button type="submit" disabled={submitting}>Save</button>
-        <button type="button" onClick={onCancel}>Cancel</button>
-      </div>
-    </form>
+    <Dialog title={initialPark ? 'Edit park' : 'Add park'} onClose={onCancel}>
+      <form noValidate className="app-dialog-form" onSubmit={(e) => { void handleSubmit(e) }}>
+        {errors.form && <p role="alert" className="app-form-alert">{errors.form}</p>}
+        <div className="field">
+          <label htmlFor="park-name">Name</label>
+          <input id="park-name" className="input" type="text" value={name} onChange={(e) => setName(e.target.value)} />
+          {errors.fields?.name && <p className="app-field-error">{errors.fields.name}</p>}
+        </div>
+        <div className="dialog-actions">
+          <button type="button" className="btn btn-secondary" onClick={onCancel}>Cancel</button>
+          <button type="submit" className="btn btn-primary" disabled={submitting}>Save</button>
+        </div>
+      </form>
+    </Dialog>
   )
 }
 

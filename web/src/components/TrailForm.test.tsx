@@ -15,10 +15,10 @@ const renderForm = (opts?: { initialTrail?: Trail; onSubmit?: (i: unknown) => Pr
 }
 const set = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } })
 
-test('renders Add trail heading and labeled fields in a noValidate form', () => {
+test('renders Add trail dialog and labeled fields in a noValidate form', () => {
   const { container } = renderForm()
   expect(container.querySelector('form')).toHaveAttribute('novalidate')
-  expect(screen.getByRole('heading', { name: 'Add trail' })).toBeInTheDocument()
+  expect(screen.getByRole('dialog', { name: 'Add trail' })).toContainElement(container.querySelector('form'))
   expect(screen.getByLabelText('Name')).toHaveAttribute('type', 'text')
   expect(screen.getByLabelText('Park').tagName).toBe('SELECT')
   for (const label of ['Length (km)', 'Elevation gain (m)']) {
@@ -33,13 +33,18 @@ test('lists Select a park followed by parks sorted in fr-CA locale', () => {
     ['', 'Select a park'], ['bic', 'Bic'], ['etang', 'Étang-des-Caps'], ['forillon', 'Forillon'],
   ])
 })
-test('renders Edit trail heading and prefills fields from initialTrail', () => {
+test('renders Edit trail dialog and prefills fields from initialTrail', () => {
   renderForm({ initialTrail: existingTrail })
-  expect(screen.getByRole('heading', { name: 'Edit trail' })).toBeInTheDocument()
+  expect(screen.getByRole('dialog', { name: 'Edit trail' })).toBeInTheDocument()
   expect(screen.getByLabelText('Name')).toHaveValue('La Roche')
   expect(screen.getByLabelText('Park')).toHaveValue('bic')
   expect(screen.getByLabelText('Length (km)')).toHaveValue(5.4)
   expect(screen.getByLabelText('Elevation gain (m)')).toHaveValue(null)
+})
+test('calls onCancel on Escape', () => {
+  const { onCancel } = renderForm()
+  fireEvent.keyDown(screen.getByLabelText('Name'), { key: 'Escape' })
+  expect(onCancel).toHaveBeenCalledTimes(1)
 })
 test('calls onCancel when clicking the Cancel button', () => {
   const { onCancel } = renderForm()

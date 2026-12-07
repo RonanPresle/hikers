@@ -85,8 +85,8 @@ test('authenticated editor can manage parks and trails and sign out', async ({
       .locator('tbody tr')
       .filter({ has: page.getByRole('cell', { name, exact: true }) })
 
-  const form = page.locator('form')
-  const confirmDialog = page.getByRole('dialog', { name: 'Confirm deletion' })
+  const form = page.getByRole('dialog').locator('form')
+  const confirmDialog = page.getByRole('dialog', { name: /^Delete "/ })
 
   const suffix = randomUUID().slice(0, 8)
   const initialParkName = `E2E Park ${suffix}`
@@ -203,7 +203,7 @@ test('authenticated editor can manage parks and trails and sign out', async ({
           new URL(res.url()).pathname === `/api/parks/${encodeURIComponent(parkId)}` &&
           res.request().method() === 'DELETE',
       ),
-      confirmDialog.getByRole('button', { name: 'Confirm delete' }).click(),
+      confirmDialog.getByRole('button', { name: 'Delete' }).click(),
     ])
     expect(deleteConflictResponse.status()).toBe(409)
     await expect(page.getByRole('alert')).toContainText('Cannot delete a park that still has trails')
@@ -213,7 +213,7 @@ test('authenticated editor can manage parks and trails and sign out', async ({
     await expect(trailRow(updatedTrailName)).toBeVisible()
     await trailRow(updatedTrailName).getByRole('button', { name: 'Delete' }).click()
     await expect(confirmDialog).toContainText(`Delete "${updatedTrailName}"?`)
-    await confirmDialog.getByRole('button', { name: 'Confirm delete' }).click()
+    await confirmDialog.getByRole('button', { name: 'Delete' }).click()
     await expect(trailRow(updatedTrailName)).toHaveCount(0)
     createdTrailId = null
 
@@ -227,7 +227,7 @@ test('authenticated editor can manage parks and trails and sign out', async ({
           new URL(res.url()).pathname === `/api/parks/${encodeURIComponent(parkId)}` &&
           res.request().method() === 'DELETE',
       ),
-      confirmDialog.getByRole('button', { name: 'Confirm delete' }).click(),
+      confirmDialog.getByRole('button', { name: 'Delete' }).click(),
     ])
     expect(deleteParkResponse.status()).toBe(204)
     await expect(parkRow(updatedParkName)).toHaveCount(0)

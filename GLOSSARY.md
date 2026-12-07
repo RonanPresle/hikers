@@ -16,6 +16,12 @@ _Avoid_: Area, reserve
 A named hiking route inside exactly one **Park**, with its length and optional elevation gain. A Trail's name is unique within its **Park**.
 _Avoid_: Hike, route, path
 
+## Hikes
+
+**Hiker**:
+A named person who goes on Hikes. A Hiker needs no sign-in, but a signed-in person can claim one Hiker as themselves. **Editors** add, rename and remove Hikers. No two Hikers can share the same name; names are compared ignoring case, accents and surrounding spaces.
+_Avoid_: User, member, participant
+
 ## Access
 
 **Viewer**:

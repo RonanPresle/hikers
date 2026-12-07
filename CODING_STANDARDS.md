@@ -2,7 +2,7 @@
 
 These are the rules to keep in mind when writing or reviewing code in this repo. Each rule gives the essence and, where it helps, an example from this codebase.
 
-If a rule can be checked mechanically, it belongs in oxlint or CI as well as here. This file is for rules that need judgement. The shared oxlint rules live in `.oxlintrc.standards.json`, which every package's `.oxlintrc.json` extends.
+If a rule can be checked mechanically, it belongs in oxlint or CI as well as here. This file is for rules that need judgement. The shared oxlint rules live in `.oxlintrc.standards.json`, which every package's `.oxlintrc.json` extends. `pnpm lint` runs them with type information (`oxlint --type-aware`, through `oxlint-tsgolint`), which checks 2.1, 3.1 and 3.2.
 
 ## 1. Types
 

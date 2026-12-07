@@ -18,7 +18,7 @@ const isQueue = (r: Reply | Reply[]): r is Reply[] => Array.isArray(r) && typeof
 const jsonRes = (status: number, body: unknown) => new Response(status === 204 ? null : JSON.stringify(body), { status })
 /** A fake API server: GET lists answer with the fixtures unless `replies` overrides "METHOD /path" (a list answers in turn). */
 const fakeFetch = (replies: Replies) => vi.fn((input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
-  const path = String(input)
+  const path = input instanceof Request ? input.url : String(input)
   const planned = replies[`${init?.method ?? 'GET'} ${path}`]
   const reply = planned && isQueue(planned) ? planned.shift() : planned
   if (reply === 'pending') return new Promise(() => {})

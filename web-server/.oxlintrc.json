@@ -1,4 +1,13 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["typescript", "oxc"]
+  "extends": [
+    "../.oxlintrc.standards.json"
+  ],
+  "plugins": [
+    "typescript",
+    "oxc"
+  ],
+  "ignorePatterns": [
+    "src/__fixtures__/**"
+  ]
 }

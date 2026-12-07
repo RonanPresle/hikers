@@ -37,9 +37,14 @@ const renderPage = ({ canEdit = true, replies = {} }: { canEdit?: boolean; repli
 }
 const tab = (name: RegExp) => screen.getByRole('radio', { name })
 const openParksTab = async () => fireEvent.click(await screen.findByRole('radio', { name: /^Parks/ }))
-const form = () => screen.getByRole('button', { name: 'Save' }).closest('form')!
+const closest = <K extends keyof HTMLElementTagNameMap>(element: Element, selector: K) => {
+  const found = element.closest(selector)
+  if (!found) throw new Error(`No ${selector} around the element`)
+  return found
+}
+const form = () => closest(screen.getByRole('button', { name: 'Save' }), 'form')
 const fill = (label: string, value: string) => fireEvent.change(within(form()).getByLabelText(label), { target: { value } })
-const row = (name: string) => screen.getByRole('cell', { name }).closest('tr')!
+const row = (name: string) => closest(screen.getByRole('cell', { name }), 'tr')
 const confirmDelete = () => fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }))
 
 afterEach(() => vi.clearAllMocks())
@@ -161,7 +166,7 @@ test('deletes a trail after confirmation', async () => {
 })
 test.each([
   ['Cancel', () => fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }))],
-  ['Escape', () => fireEvent.keyDown(document.activeElement!, { key: 'Escape' })],
+  ['Escape', () => fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })],
 ])('closes the delete confirmation on %s without calling the API and refocuses Delete', async (_how, close) => {
   const { fetch } = renderPage()
   await screen.findByRole('cell', { name: 'Mont Royal Loop' })

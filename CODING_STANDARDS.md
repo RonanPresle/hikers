@@ -2,7 +2,7 @@
 
 These are the rules to keep in mind when writing or reviewing code in this repo. Each rule gives the essence and, where it helps, an example from this codebase.
 
-If a rule can be checked mechanically, it belongs in oxlint or CI as well as here. This file is for rules that need judgement.
+If a rule can be checked mechanically, it belongs in oxlint or CI as well as here. This file is for rules that need judgement. The shared oxlint rules live in `.oxlintrc.standards.json`, which every package's `.oxlintrc.json` extends.
 
 ## 1. Types
 
@@ -61,6 +61,7 @@ If a rule can be checked mechanically, it belongs in oxlint or CI as well as her
 
 - Access `process.env`, `fetch`, `Date`, `Math.random`, timers, `console` and `localStorage` in one place per concern, and inject them elsewhere.
 - Example: `getTableName(env = process.env)` in `api/src/db/client.ts` is the only reader of the table name.
+- Example: `internalError` in `api/src/http/responses.ts` is the API's only `console` caller. oxlint's `no-console` allows that file only.
 
 ### 5.3 Design for testability
 

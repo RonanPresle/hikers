@@ -2,7 +2,7 @@ import type { APIGatewayProxyEventV2WithJWTAuthorizer, APIGatewayProxyStructured
 import { forbiddenResponse, hasAnyGroup, HIKERS_EDITOR_GROUP } from '../auth/groups.ts'
 import { ParkConflictError } from '../db/client.ts'
 import { createPark } from '../db/parks.ts'
-import { errorResponse, jsonResponse } from '../http/responses.ts'
+import { errorResponse, internalError, jsonResponse } from '../http/responses.ts'
 import { parkInputSchema } from '../validation/park.ts'
 import { formatZodIssues } from '../validation/trail.ts'
 
@@ -32,8 +32,7 @@ export const createHandler =
       if (error instanceof ParkConflictError) {
         return errorResponse(409, 'A park with this name already exists')
       }
-      console.error('Failed to create park', error)
-      return errorResponse(500, 'Internal server error')
+      return internalError('Failed to create park', error)
     }
   }
 

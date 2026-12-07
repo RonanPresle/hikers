@@ -2,7 +2,7 @@ import type { APIGatewayProxyEventV2WithJWTAuthorizer, APIGatewayProxyStructured
 import { forbiddenResponse, hasAnyGroup, HIKERS_EDITOR_GROUP } from '../auth/groups.ts'
 import { ParkNotFoundError, TrailConflictError, TrailNotFoundError } from '../db/client.ts'
 import { updateTrail } from '../db/trails.ts'
-import { errorResponse, jsonResponse } from '../http/responses.ts'
+import { errorResponse, internalError, jsonResponse } from '../http/responses.ts'
 import { formatZodIssues, trailInputSchema } from '../validation/trail.ts'
 
 const ALLOWED_GROUPS = [HIKERS_EDITOR_GROUP] as const
@@ -35,8 +35,7 @@ export const createHandler =
       if (error instanceof TrailConflictError) {
         return errorResponse(409, 'A trail with this name already exists in this park')
       }
-      console.error('Failed to update trail', error)
-      return errorResponse(500, 'Internal server error')
+      return internalError('Failed to update trail', error)
     }
   }
 

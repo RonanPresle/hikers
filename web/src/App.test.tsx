@@ -37,12 +37,22 @@ afterEach(() => {
   vi.clearAllMocks()
 })
 
-test('renders the Hikers heading', async () => {
+test('renders the app header and the Catalogue page', async () => {
   render(<App />)
 
+  expect(await screen.findByRole('banner')).toBeInTheDocument()
   expect(
-    await screen.findByRole('heading', { name: 'Hikers' }),
+    screen.getByRole('heading', { level: 1, name: 'Catalogue' }),
   ).toBeInTheDocument()
+})
+
+test('signs out from the header', async () => {
+  render(<App />)
+
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'hiker@example.com · Sign out' }),
+  )
+  expect(authMocks.signOut).toHaveBeenCalledTimes(1)
 })
 
 test('fetches trails from /api/trails with Bearer access token', async () => {
@@ -120,7 +130,7 @@ test('prompts to sign in again without calling fetch when access token is missin
         idToken: { payload: { email: 'hiker@example.com' } },
       },
     })
-    .mockResolvedValueOnce({ tokens: undefined })
+    .mockResolvedValue({ tokens: undefined })
   render(<App />)
 
   const alert = await screen.findByRole('alert')
@@ -128,69 +138,4 @@ test('prompts to sign in again without calling fetch when access token is missin
   expect(within(alert).getByRole('button', { name: 'Sign in again' })).toBeInTheDocument()
   expect(screen.queryByRole('table')).not.toBeInTheDocument()
   expect(fetchMock).not.toHaveBeenCalled()
-})
-
-test('shows loading status and hides trail table while fetching trails', async () => {
-  fetchMock.mockReturnValue(new Promise(() => {}))
-  render(<App />)
-
-  const status = await screen.findByText('Loading trails…')
-  expect(status).toHaveAttribute('role', 'status')
-  expect(screen.queryByRole('table')).not.toBeInTheDocument()
-})
-
-test('shows empty catalogue message and hides trail table when api returns no trails', async () => {
-  fetchMock.mockResolvedValue({ ok: true, status: 200, json: () => Promise.resolve([]) })
-  render(<App />)
-
-  expect(await screen.findByText('No trails yet.')).toBeInTheDocument()
-  expect(screen.queryByRole('table')).not.toBeInTheDocument()
-})
-
-test('shows error alert with Retry button and hides trail table on 500 response', async () => {
-  fetchMock.mockResolvedValue({ ok: false, status: 500, json: () => Promise.resolve({}) })
-  render(<App />)
-
-  const alert = await screen.findByRole('alert')
-  expect(alert).toHaveTextContent('Could not load trails. Please try again.')
-  expect(within(alert).getByRole('button', { name: 'Retry' })).toHaveAttribute('type', 'button')
-  expect(screen.queryByRole('table')).not.toBeInTheDocument()
-})
-
-test('shows error alert and hides trail table when fetching trails rejects', async () => {
-  fetchMock.mockRejectedValue(new TypeError('Failed to fetch'))
-  render(<App />)
-
-  const alert = await screen.findByRole('alert')
-  expect(alert).toHaveTextContent('Could not load trails. Please try again.')
-  expect(screen.queryByRole('table')).not.toBeInTheDocument()
-})
-
-test('refetches trails and renders them when clicking Retry after an error', async () => {
-  fetchMock
-    .mockResolvedValueOnce({ ok: false, status: 500, json: () => Promise.resolve({}) })
-    .mockResolvedValueOnce({ ok: true, status: 200, json: () => Promise.resolve(apiTrails) })
-  render(<App />)
-
-  const alert = await screen.findByRole('alert')
-  fireEvent.click(within(alert).getByRole('button', { name: 'Retry' }))
-
-  const table = await screen.findByRole('table')
-  expect(within(table).getByRole('cell', { name: apiTrails[0].name })).toBeInTheDocument()
-  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
-  expect(fetchMock).toHaveBeenCalledTimes(2)
-})
-
-test('shows loading status while retry request is in flight', async () => {
-  fetchMock
-    .mockResolvedValueOnce({ ok: false, status: 500, json: () => Promise.resolve({}) })
-    .mockReturnValueOnce(new Promise(() => {}))
-  render(<App />)
-
-  const alert = await screen.findByRole('alert')
-  fireEvent.click(within(alert).getByRole('button', { name: 'Retry' }))
-
-  expect(screen.getByRole('status')).toHaveTextContent('Loading trails…')
-  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
-  await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))
 })

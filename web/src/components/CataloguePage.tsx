@@ -22,7 +22,7 @@ const formErrors = (outcome: SaveOutcome<unknown>, failedMessage: string): Trail
   }
 }
 
-function Banner({ role, onDismiss, children }: { role: 'alert'; onDismiss: () => void; children: ReactNode }) {
+function Banner({ role, onDismiss, children }: { role: 'alert' | 'status'; onDismiss: () => void; children: ReactNode }) {
   return (
     <div role={role} className="app-banner">
       {children}
@@ -31,7 +31,7 @@ function Banner({ role, onDismiss, children }: { role: 'alert'; onDismiss: () =>
   )
 }
 
-function CataloguePage({ canEdit }: { canEdit: boolean }) {
+function CataloguePage({ canEdit, notEditor }: { canEdit: boolean; notEditor: boolean }) {
   const catalogue = useCatalogue()
   const { status, trails, parks } = catalogue
   const [tab, setTab] = useState<Tab>('trails')
@@ -39,6 +39,7 @@ function CataloguePage({ canEdit }: { canEdit: boolean }) {
   const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null)
   const [deleting, setDeleting] = useState(false)
   const [pageError, setPageError] = useState<string | null>(null)
+  const [noticeDismissed, setNoticeDismissed] = useState(false)
   // Forms and confirmations go away with the Editor rights, and don't come back.
   const form = canEdit ? editing : null
   const confirmation = canEdit ? pendingDelete : null
@@ -93,6 +94,9 @@ function CataloguePage({ canEdit }: { canEdit: boolean }) {
           ? <button type="button" className="btn btn-primary" onClick={() => startEditing({ kind: 'trail', trail: null })}>Add trail</button>
           : <button type="button" className="btn btn-primary" onClick={() => startEditing({ kind: 'park', park: null })}>Add park</button>)}
       </div>
+      {notEditor && !noticeDismissed && (
+        <Banner role="status" onDismiss={() => setNoticeDismissed(true)}>You can no longer edit Hikers.</Banner>
+      )}
       {status === 'error' ? (
         <div role="alert" className="app-banner">
           Could not load the catalogue.

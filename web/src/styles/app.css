@@ -42,3 +42,26 @@
 }
 .btn.app-avatar:hover { background: var(--color-accent-2-400); }
 .btn.app-avatar:active { background: var(--color-accent-2-500); }
+
+.catalogue {
+  max-width: 1240px; margin: 0 auto;
+  padding: clamp(var(--space-4), 4vw, var(--space-8)) clamp(var(--space-4), 4vw, var(--space-8)) 80px;
+}
+.catalogue-head {
+  display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between;
+  gap: var(--space-4) var(--space-8); margin-bottom: var(--space-6);
+}
+.catalogue-head h1 { margin: 0 0 6px; font-size: clamp(34px, 5vw, 48px); }
+.catalogue-subtitle { margin: 0; color: var(--color-neutral-700); }
+.catalogue-toolbar {
+  display: flex; flex-wrap: wrap; align-items: center;
+  gap: var(--space-3) var(--space-4); margin-bottom: var(--space-4);
+}
+
+/* A pill alert across the page, such as a failed deletion or the Not an Editor notice. */
+.app-banner {
+  display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-4);
+  padding: var(--space-3) var(--space-4); border-radius: 999px; font-size: 14px;
+  background: var(--color-accent-100); color: var(--color-accent-800);
+}
+.btn.app-banner-dismiss { margin-left: auto; padding: var(--space-1) var(--space-2); color: var(--color-accent-800); }

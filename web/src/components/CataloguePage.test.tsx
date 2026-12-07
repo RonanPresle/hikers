@@ -31,9 +31,9 @@ const access = { onSessionExpired: vi.fn(), onNoAccess: vi.fn(), onNotEditor: vi
 const renderPage = ({ canEdit = true, replies = {} }: { canEdit?: boolean; replies?: Replies } = {}) => {
   const fetch = fakeFetch(replies)
   const api = createHikersApi({ ...access, fetch, getAccessToken: () => Promise.resolve('test-token') })
-  const page = (props: { canEdit: boolean }) => <HikersApiContext.Provider value={api}><CataloguePage {...props} /></HikersApiContext.Provider>
-  const { rerender } = render(page({ canEdit }))
-  return { fetch, loseEditorRights: () => rerender(page({ canEdit: false })) }
+  const page = (props: { canEdit: boolean; notEditor: boolean }) => <HikersApiContext.Provider value={api}><CataloguePage {...props} /></HikersApiContext.Provider>
+  const { rerender } = render(page({ canEdit, notEditor: false }))
+  return { fetch, loseEditorRights: () => rerender(page({ canEdit: false, notEditor: true })) }
 }
 const tab = (name: RegExp) => screen.getByRole('radio', { name })
 const openParksTab = async () => fireEvent.click(await screen.findByRole('radio', { name: /^Parks/ }))
@@ -181,7 +181,7 @@ test('shows a renamed park on its trails without a reload', async () => {
   expect(within(row('Le Pic-Champlain')).getByRole('cell', { name: 'Parc du Bic' })).toBeInTheDocument()
   expect(fetch).toHaveBeenCalledTimes(3)
 })
-test('closes forms and hides actions when Editor rights are lost', async () => {
+test('closes forms, hides actions and shows a dismissible notice when Editor rights are lost', async () => {
   const { loseEditorRights } = renderPage()
   await openParksTab()
   fireEvent.click(screen.getByRole('button', { name: 'Add park' }))
@@ -189,4 +189,8 @@ test('closes forms and hides actions when Editor rights are lost', async () => {
   expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /Add|Edit|Delete/ })).not.toBeInTheDocument()
   expect(tab(/^Parks/)).toBeChecked()
+  const notice = screen.getByRole('status')
+  expect(notice).toHaveTextContent('You can no longer edit Hikers.')
+  fireEvent.click(within(notice).getByRole('button', { name: 'Dismiss' }))
+  expect(screen.queryByText('You can no longer edit Hikers.')).not.toBeInTheDocument()
 })

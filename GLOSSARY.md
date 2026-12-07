@@ -23,8 +23,20 @@ One time a group of **Hikers** walked one **Trail** on one date. A Hike may have
 _Avoid_: Outing, trip, activity
 
 **Hiker**:
-A named person who goes on **Hikes**. A Hiker needs no sign-in, but a signed-in person can claim one Hiker as themselves. **Editors** add, rename and remove Hikers. No two Hikers can share the same name; names are compared ignoring case, accents and surrounding spaces.
+A named person who goes on **Hikes**. A Hiker needs no sign-in, but an **Editor** can claim one Hiker as themselves. **Editors** add, rename and remove Hikers, and can mark a Hiker as occasional. No two Hikers can share the same name; names are compared ignoring case, accents and surrounding spaces.
 _Avoid_: User, member, participant
+
+**Occasional Hiker**:
+A **Hiker** who rarely comes along, so they are listed apart, after the regular Hikers, wherever Hikers are picked.
+_Avoid_: Hidden hiker, guest
+
+**Rating**:
+A **Hiker**'s own score for a **Hike**, a whole number from 1 to 5. Each Hiker on a Hike has at most one, and only the **Editor** who claimed that Hiker gives it.
+_Avoid_: Score, stars
+
+**Overall rating**:
+The average of the **Ratings** given on a **Hike**. It exists only when at least one Hiker rated the Hike.
+_Avoid_: Group rating, mean
 
 ## Access
 

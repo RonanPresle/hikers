@@ -17,7 +17,7 @@ If a rule can be checked mechanically, it belongs in oxlint or CI as well as her
 
 - Data from outside the program is `unknown` until it is validated. That includes request bodies, path parameters, DynamoDB items, `fetch` responses and environment variables.
 - Parse it with a zod schema where it enters, and pass typed values inward. Inner code trusts its types and does not re-check them.
-- Example: `res.Item as TrailItem` trusts whatever is stored in the table. Parse the item instead.
+- Example: `res.Item as TrailItem` would trust whatever is stored in the table. `api/src/db/trails.ts` parses each item with `trailItemSchema` instead.
 
 ## 2. Control flow
 

@@ -5,9 +5,14 @@
     "typescript/no-non-null-assertion": "error",
     "typescript/ban-ts-comment": "error",
     "eslint/no-console": "error",
-    "eslint/complexity": ["error", { "max": 15 }]
+    "eslint/complexity": ["error", { "max": 15 }],
+    "typescript/consistent-type-assertions": ["error", { "assertionStyle": "never" }]
   },
   "overrides": [
+    {
+      "files": ["**/*.test.ts", "**/*.test.tsx", "**/*.spec.ts"],
+      "rules": { "typescript/consistent-type-assertions": "off" }
+    },
     {
       "files": ["**/http/responses.ts"],
       "rules": { "eslint/no-console": "off" }

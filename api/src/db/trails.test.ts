@@ -113,3 +113,8 @@ test('getTrail falls back to empty parkName when park is missing', async () => {
     elevationGainM: null,
   })
 })
+
+test('getTrail rejects a stored item that is not a Trail instead of returning it', async () => {
+  const { client } = mockClient({ Item: { ...trailItem, lengthKm: '5.2' } })
+  await expect(getTrail('t1', { client, tableName: 't' })).rejects.toThrow(/lengthKm/)
+})

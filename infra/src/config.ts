@@ -12,7 +12,7 @@ export function loadConfig(env: string | undefined, configDir: string): HikersCo
   if (!env) {
     throw new Error('Missing environment: pass it with -c env=<env>')
   }
-  if (!(ENVIRONMENTS as readonly string[]).includes(env)) {
+  if (!ENVIRONMENTS.some((known) => known === env)) {
     throw new Error(`Invalid environment "${env}": expected one of ${ENVIRONMENTS.join(', ')}`)
   }
   const shared = readJson5(join(configDir, 'config.json5'))

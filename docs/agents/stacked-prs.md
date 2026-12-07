@@ -6,14 +6,14 @@ Every chain of dependent PRs is a **stack** on GitHub, managed with the `gh stac
 
 - **One stack per parent issue.** Each ticket from `/to-tickets` gets one branch, bottom to top in blocked-by order. A standalone change is a one-branch stack.
 - **One worktree per stack**, not per PR. Move between layers inside it with `gh stack up` / `down` / `switch`; `gh stack rebase` needs every branch of the stack free to move.
-- Each PR stays under `max-lines-per-pr` from `AGENTS.md`. When a layer is full, the next change goes in a new layer.
+- Each PR stays under `max-lines-per-pr` from `AGENTS.md`: measure it with the insertions of `git diff --shortstat` against the layer below. When a layer is full, the next change goes in a new layer.
 - **Each layer keeps `main` green on its own.** The e2e suite runs in CD after every merge to `main`, so a layer that changes markup the e2e targets (roles, names, labels, routes) updates the e2e in the same layer.
 
 ## Workflow
 
-1. **Start**: from a worktree on `origin/main`, `gh stack init <branch>`.
+1. **Start**: `git worktree add -b <branch> ../hikers-worktrees/<slug> origin/main`, then `gh stack init <branch>` inside it, which adopts the branch. `gh stack init` fails on a detached HEAD, such as a worktree checked out at `origin/main`.
 2. **Add a layer** for the next ticket: `gh stack add <branch>` on top of the current stack. Create stack branches only through `gh stack init` / `add`.
-3. **Publish**: `gh stack submit --auto --open` pushes every branch, opens the missing PRs with the right bases and links them into the stack. Then write each PR body with `/pr`.
+3. **Publish**: `gh stack submit --auto --open` pushes every branch, opens the missing PRs with the right bases and links them into the stack. A layer with several commits gets its branch name as title: fix it with `gh pr edit <pr> --title`. Then write each PR body with `/pr`.
 4. **Fix after review**: commit on the affected layer, then `gh stack rebase` and `gh stack push`. When that layer is already at the size limit, put the fix in a new layer with `gh stack add`, so it stays part of the stack.
 5. **Adopt existing PRs** that were chained by hand: `gh stack link <pr> <pr> ...`, bottom to top.
 6. **Stay current** after `main` moves or a lower layer merges: `gh stack sync`.

@@ -10,7 +10,7 @@
 - worktrees: true
 - pull-requests: required
 - stacked-prs: true
-- max-lines-per-pr: 400
+- max-lines-per-pr: 400 (added lines; deletions don't count)
 
 ## Agent skills
 

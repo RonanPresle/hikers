@@ -14,6 +14,7 @@ Every chain of dependent PRs is a **stack** on GitHub, managed with the `gh stac
 1. **Start**: `git worktree add -b <branch> ../hikers-worktrees/<slug> origin/main`, then `gh stack init <branch>` inside it, which adopts the branch. `gh stack init` fails on a detached HEAD, such as a worktree checked out at `origin/main`.
 2. **Add a layer** for the next ticket: `gh stack add <branch>` on top of the current stack. Create stack branches only through `gh stack init` / `add`.
 3. **Publish**: `gh stack submit --auto --open` pushes every branch, opens the missing PRs with the right bases and links them into the stack. A layer with several commits gets its branch name as title: fix it with `gh pr edit <pr> --title`. Then write each PR body with `/pr`.
+   - **Screenshots** of a UI change go in the PR body as GitHub attachments: reference each file in the body (`![Add trail dialog](./141-add-trail.png)`) and run `gh pr edit <pr> --body-file <body.md> --attach ./141-add-trail.png`. gh uploads the file and rewrites the reference. Keep the images out of the repo and its branches.
 4. **Fix after review**: commit on the affected layer, then `gh stack rebase` and `gh stack push`. When that layer is already at the size limit, put the fix in a new layer with `gh stack add`, so it stays part of the stack.
 5. **Adopt existing PRs** that were chained by hand: `gh stack link <pr> <pr> ...`, bottom to top.
 6. **Stay current** after `main` moves or a lower layer merges: `gh stack sync`.

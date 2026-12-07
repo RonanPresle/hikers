@@ -5,7 +5,7 @@ import type { Trail, TrailInput } from '../types/trail.ts'
 import ParkForm from './ParkForm.tsx'
 import ParkList from './ParkList.tsx'
 import TrailForm, { type TrailFormErrors } from './TrailForm.tsx'
-import TrailList from './TrailList.tsx'
+import TrailList, { ParkFilter } from './TrailList.tsx'
 import { useCatalogue } from './useCatalogue.ts'
 
 type Tab = 'trails' | 'parks'
@@ -35,6 +35,7 @@ function CataloguePage({ canEdit, notEditor }: { canEdit: boolean; notEditor: bo
   const catalogue = useCatalogue()
   const { status, trails, parks } = catalogue
   const [tab, setTab] = useState<Tab>('trails')
+  const [parkFilter, setParkFilter] = useState('')
   const [editing, setEditing] = useState<Editing | null>(null)
   const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null)
   const [deleting, setDeleting] = useState(false)
@@ -112,6 +113,7 @@ function CataloguePage({ canEdit, notEditor }: { canEdit: boolean; notEditor: bo
                 <label key={value} className="seg-opt"><input type="radio" name="catalogue-tab" checked={tab === value} onChange={() => setTab(value)} />{label}</label>
               ))}
             </div>
+            {tab === 'trails' && trails.length > 0 && <ParkFilter trails={trails} value={parkFilter} onChange={setParkFilter} />}
           </div>
           {pageError && <Banner role="alert" onDismiss={() => setPageError(null)}>{pageError}</Banner>}
           {form?.kind === 'trail' && (
@@ -127,20 +129,22 @@ function CataloguePage({ canEdit, notEditor }: { canEdit: boolean; notEditor: bo
               <button type="button" disabled={deleting} onClick={() => setPendingDelete(null)}>Cancel</button>
             </div>
           )}
-          {tab === 'trails' && (trails.length === 0 ? <p>No trails yet.</p> : (
-            <TrailList
-              trails={trails}
-              onEdit={canEdit ? (trail) => startEditing({ kind: 'trail', trail }) : undefined}
-              onDelete={canEdit ? (trail) => askToDelete({ kind: 'trail', trail }) : undefined}
-            />
-          ))}
-          {tab === 'parks' && (parks.length === 0 ? <p>No parks yet.</p> : (
-            <ParkList
-              parks={parks}
-              onEdit={canEdit ? (park) => startEditing({ kind: 'park', park }) : undefined}
-              onDelete={canEdit ? (park) => askToDelete({ kind: 'park', park }) : undefined}
-            />
-          ))}
+          <div className="app-table-wrap">
+            {tab === 'trails' && (trails.length === 0 ? <p className="app-table-empty">No trails yet.</p> : (
+              <TrailList
+                trails={trails} parkId={parkFilter}
+                onEdit={canEdit ? (trail) => startEditing({ kind: 'trail', trail }) : undefined}
+                onDelete={canEdit ? (trail) => askToDelete({ kind: 'trail', trail }) : undefined}
+              />
+            ))}
+            {tab === 'parks' && (parks.length === 0 ? <p className="app-table-empty">No parks yet.</p> : (
+              <ParkList
+                parks={parks}
+                onEdit={canEdit ? (park) => startEditing({ kind: 'park', park }) : undefined}
+                onDelete={canEdit ? (park) => askToDelete({ kind: 'park', park }) : undefined}
+              />
+            ))}
+          </div>
         </>
       )}
     </main>

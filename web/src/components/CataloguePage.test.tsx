@@ -65,6 +65,7 @@ test('counts every trail whatever the park filter', async () => {
   renderPage()
   fireEvent.change(await screen.findByLabelText('Park'), { target: { value: 'bic' } })
   expect(screen.queryByRole('cell', { name: 'Mont Royal Loop' })).not.toBeInTheDocument()
+  expect(screen.getByRole('cell', { name: 'Le Pic-Champlain' })).toBeInTheDocument()
   expect(tab(/^Trails/)).toHaveAccessibleName('Trails (2)')
 })
 test('gives an Editor the add button of the active tab and row actions', async () => {
@@ -84,9 +85,10 @@ test('shows a Viewer both tabs without any write action', async () => {
   expect(screen.getByRole('cell', { name: 'Parc national du Bic' })).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /Add|Edit|Delete/ })).not.toBeInTheDocument()
 })
-test('shows the empty states of both tabs', async () => {
+test('shows the empty states of both tabs without the park filter', async () => {
   renderPage({ replies: { 'GET /api/trails': [200, []], 'GET /api/parks': [200, []] } })
   expect(await screen.findByText('No trails yet.')).toBeInTheDocument()
+  expect(screen.queryByLabelText('Park')).not.toBeInTheDocument()
   await openParksTab()
   expect(screen.getByText('No parks yet.')).toBeInTheDocument()
   expect(screen.queryByRole('table')).not.toBeInTheDocument()

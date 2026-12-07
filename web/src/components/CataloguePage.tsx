@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import type { Park, ParkInput } from '../types/park.ts'
 import type { Trail, TrailInput } from '../types/trail.ts'
 import Dialog from './Dialog.tsx'
-import { formErrors } from './formErrors.ts'
+import { formErrors, type FormErrors } from './formErrors.ts'
 import ParkForm from './ParkForm.tsx'
 import ParkList from './ParkList.tsx'
 import TrailForm from './TrailForm.tsx'
@@ -22,6 +22,97 @@ function Banner({ role, action, onAction, children }: BannerProps) {
       <button type="button" className="btn btn-ghost app-banner-action" onClick={onAction}>{action}</button>
     </div>
   )
+}
+
+type CatalogueToolbarProps = {
+  tab: Tab
+  onTab: (tab: Tab) => void
+  trails: Trail[]
+  parks: Park[]
+  parkFilter: string
+  onParkFilter: (parkId: string) => void
+}
+
+function CatalogueToolbar({ tab, onTab, trails, parks, parkFilter, onParkFilter }: CatalogueToolbarProps) {
+  const tabs: [Tab, string][] = [['trails', `Trails (${trails.length})`], ['parks', `Parks (${parks.length})`]]
+  return (
+    <div className="catalogue-toolbar">
+      <div className="seg" role="radiogroup" aria-label="Catalogue">
+        {tabs.map(([value, label]) => (
+          <label key={value} className="seg-opt"><input type="radio" name="catalogue-tab" checked={tab === value} onChange={() => onTab(value)} />{label}</label>
+        ))}
+      </div>
+      {tab === 'trails' && trails.length > 0 && <ParkFilter trails={trails} value={parkFilter} onChange={onParkFilter} />}
+    </div>
+  )
+}
+
+function AddButton({ tab, onAdd }: { tab: Tab; onAdd: (next: Editing) => void }) {
+  return tab === 'trails'
+    ? <button type="button" className="btn btn-primary" onClick={() => onAdd({ kind: 'trail', trail: null })}>Add trail</button>
+    : <button type="button" className="btn btn-primary" onClick={() => onAdd({ kind: 'park', park: null })}>Add park</button>
+}
+
+type EditFormProps = {
+  form: Editing
+  parks: Park[]
+  onSaveTrail: (input: TrailInput) => Promise<FormErrors | null>
+  onSavePark: (input: ParkInput) => Promise<FormErrors | null>
+  onCancel: () => void
+}
+
+function EditForm({ form, parks, onSaveTrail, onSavePark, onCancel }: EditFormProps) {
+  switch (form.kind) {
+    case 'trail':
+      return <TrailForm key={form.trail?.id ?? 'create'} parks={parks} initialTrail={form.trail ?? undefined} onSubmit={onSaveTrail} onCancel={onCancel} />
+    case 'park':
+      return <ParkForm key={form.park?.id ?? 'create'} initialPark={form.park ?? undefined} onSubmit={onSavePark} onCancel={onCancel} />
+  }
+}
+
+type DeleteConfirmationProps = { confirmation: PendingDelete; deleting: boolean; onCancel: () => void; onConfirm: () => void }
+
+function DeleteConfirmation({ confirmation, deleting, onCancel, onConfirm }: DeleteConfirmationProps) {
+  const name = confirmation.kind === 'trail' ? confirmation.trail.name : confirmation.park.name
+  return (
+    <Dialog title={`Delete "${name}"?`} onClose={onCancel}>
+      <div className="dialog-actions">
+        <button type="button" className="btn btn-secondary" disabled={deleting} onClick={onCancel}>Cancel</button>
+        <button type="button" className="btn btn-primary" disabled={deleting} onClick={onConfirm}>Delete</button>
+      </div>
+    </Dialog>
+  )
+}
+
+type CatalogueTableProps = {
+  tab: Tab
+  trails: Trail[]
+  parks: Park[]
+  parkFilter: string
+  // Absent for a Viewer, who gets no row actions.
+  onEdit: ((next: Editing) => void) | undefined
+  onDelete: ((next: PendingDelete) => void) | undefined
+}
+
+function CatalogueTable({ tab, trails, parks, parkFilter, onEdit, onDelete }: CatalogueTableProps) {
+  switch (tab) {
+    case 'trails':
+      return trails.length === 0 ? <p className="app-table-empty">No trails yet.</p> : (
+        <TrailList
+          trails={trails} parkId={parkFilter}
+          onEdit={onEdit && ((trail) => onEdit({ kind: 'trail', trail }))}
+          onDelete={onDelete && ((trail) => onDelete({ kind: 'trail', trail }))}
+        />
+      )
+    case 'parks':
+      return parks.length === 0 ? <p className="app-table-empty">No parks yet.</p> : (
+        <ParkList
+          parks={parks} trails={trails}
+          onEdit={onEdit && ((park) => onEdit({ kind: 'park', park }))}
+          onDelete={onDelete && ((park) => onDelete({ kind: 'park', park }))}
+        />
+      )
+  }
 }
 
 function CataloguePage({ canEdit, notEditor }: { canEdit: boolean; notEditor: boolean }) {
@@ -76,8 +167,6 @@ function CataloguePage({ canEdit, notEditor }: { canEdit: boolean; notEditor: bo
     setDeleting(false); setPendingDelete(null); setPageError(error)
   }
 
-  const tabs: [Tab, string][] = [['trails', `Trails (${trails.length})`], ['parks', `Parks (${parks.length})`]]
-
   return (
     <main className="catalogue">
       <div className="catalogue-head">
@@ -85,9 +174,7 @@ function CataloguePage({ canEdit, notEditor }: { canEdit: boolean; notEditor: bo
           <h1>Catalogue</h1>
           <p className="catalogue-subtitle">Every trail we hike, grouped by park.</p>
         </div>
-        {canEdit && status === 'ok' && (tab === 'trails'
-          ? <button type="button" className="btn btn-primary" onClick={() => startEditing({ kind: 'trail', trail: null })}>Add trail</button>
-          : <button type="button" className="btn btn-primary" onClick={() => startEditing({ kind: 'park', park: null })}>Add park</button>)}
+        {canEdit && status === 'ok' && <AddButton tab={tab} onAdd={startEditing} />}
       </div>
       {notEditor && !noticeDismissed && (
         <Banner role="status" action="Dismiss" onAction={() => setNoticeDismissed(true)}>You can no longer edit Hikers.</Banner>
@@ -98,44 +185,16 @@ function CataloguePage({ canEdit, notEditor }: { canEdit: boolean; notEditor: bo
         <p role="status">Loading catalogue…</p>
       ) : (
         <>
-          <div className="catalogue-toolbar">
-            <div className="seg" role="radiogroup" aria-label="Catalogue">
-              {tabs.map(([value, label]) => (
-                <label key={value} className="seg-opt"><input type="radio" name="catalogue-tab" checked={tab === value} onChange={() => setTab(value)} />{label}</label>
-              ))}
-            </div>
-            {tab === 'trails' && trails.length > 0 && <ParkFilter trails={trails} value={parkFilter} onChange={setParkFilter} />}
-          </div>
+          <CatalogueToolbar tab={tab} onTab={setTab} trails={trails} parks={parks} parkFilter={parkFilter} onParkFilter={setParkFilter} />
           {pageError && <Banner role="alert" action="Dismiss" onAction={() => setPageError(null)}>{pageError}</Banner>}
-          {form?.kind === 'trail' && (
-            <TrailForm key={form.trail?.id ?? 'create'} parks={parks} initialTrail={form.trail ?? undefined} onSubmit={handleSaveTrail} onCancel={() => setEditing(null)} />
-          )}
-          {form?.kind === 'park' && (
-            <ParkForm key={form.park?.id ?? 'create'} initialPark={form.park ?? undefined} onSubmit={handleSavePark} onCancel={() => setEditing(null)} />
-          )}
-          {confirmation && (
-            <Dialog title={`Delete "${confirmation.kind === 'trail' ? confirmation.trail.name : confirmation.park.name}"?`} onClose={cancelDelete}>
-              <div className="dialog-actions">
-                <button type="button" className="btn btn-secondary" disabled={deleting} onClick={cancelDelete}>Cancel</button>
-                <button type="button" className="btn btn-primary" disabled={deleting} onClick={() => { void handleConfirmDelete() }}>Delete</button>
-              </div>
-            </Dialog>
-          )}
+          {form && <EditForm form={form} parks={parks} onSaveTrail={handleSaveTrail} onSavePark={handleSavePark} onCancel={() => setEditing(null)} />}
+          {confirmation && <DeleteConfirmation confirmation={confirmation} deleting={deleting} onCancel={cancelDelete} onConfirm={() => { void handleConfirmDelete() }} />}
           <div className="app-table-wrap">
-            {tab === 'trails' && (trails.length === 0 ? <p className="app-table-empty">No trails yet.</p> : (
-              <TrailList
-                trails={trails} parkId={parkFilter}
-                onEdit={canEdit ? (trail) => startEditing({ kind: 'trail', trail }) : undefined}
-                onDelete={canEdit ? (trail) => askToDelete({ kind: 'trail', trail }) : undefined}
-              />
-            ))}
-            {tab === 'parks' && (parks.length === 0 ? <p className="app-table-empty">No parks yet.</p> : (
-              <ParkList
-                parks={parks} trails={trails}
-                onEdit={canEdit ? (park) => startEditing({ kind: 'park', park }) : undefined}
-                onDelete={canEdit ? (park) => askToDelete({ kind: 'park', park }) : undefined}
-              />
-            ))}
+            <CatalogueTable
+              tab={tab} trails={trails} parks={parks} parkFilter={parkFilter}
+              onEdit={canEdit ? startEditing : undefined}
+              onDelete={canEdit ? askToDelete : undefined}
+            />
           </div>
         </>
       )}

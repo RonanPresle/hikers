@@ -1,6 +1,6 @@
 # Hikers
 
-A catalogue of hiking **Trails** grouped by **Park**. Anyone who is signed in with access can browse it, and **Editors** maintain it.
+A catalogue of hiking **Trails** grouped by **Park**, and the **Hikes** that **Hikers** take on them. Anyone who is signed in with access can browse it, and **Editors** maintain it.
 
 ## Catalogue
 
@@ -18,8 +18,12 @@ _Avoid_: Hike, route, path
 
 ## Hikes
 
+**Hike**:
+One time a group of **Hikers** walked one **Trail** on one date. A Hike may have its own name, for example the event it marked; otherwise it goes by its **Trail**'s name.
+_Avoid_: Outing, trip, activity
+
 **Hiker**:
-A named person who goes on Hikes. A Hiker needs no sign-in, but a signed-in person can claim one Hiker as themselves. **Editors** add, rename and remove Hikers. No two Hikers can share the same name; names are compared ignoring case, accents and surrounding spaces.
+A named person who goes on **Hikes**. A Hiker needs no sign-in, but a signed-in person can claim one Hiker as themselves. **Editors** add, rename and remove Hikers. No two Hikers can share the same name; names are compared ignoring case, accents and surrounding spaces.
 _Avoid_: User, member, participant
 
 ## Access

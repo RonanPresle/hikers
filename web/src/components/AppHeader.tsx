@@ -8,7 +8,7 @@ type AppHeaderProps = {
 }
 
 function AppHeader({ email, canEdit, onSignOut }: AppHeaderProps) {
-  const signOutLabel = email ? `${email} · Se déconnecter` : 'Se déconnecter'
+  const signOutLabel = email ? `${email}${canEdit ? '' : ' (lecture seule)'} · Se déconnecter` : 'Se déconnecter'
 
   return (
     <header className="app-header">

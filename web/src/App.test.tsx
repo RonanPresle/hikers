@@ -50,7 +50,7 @@ test('signs out from the header', async () => {
   render(<App />)
 
   fireEvent.click(
-    await screen.findByRole('button', { name: 'hiker@example.com · Se déconnecter' }),
+    await screen.findByRole('button', { name: 'hiker@example.com (lecture seule) · Se déconnecter' }),
   )
   expect(authMocks.signOut).toHaveBeenCalledTimes(1)
 })

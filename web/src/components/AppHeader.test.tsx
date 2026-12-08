@@ -26,6 +26,11 @@ test('shows the uppercased initial of the email on the sign-out button', () => {
   expect(button).toHaveAttribute('title', 'hiker@example.com · Se déconnecter')
 })
 
+test('marks a Viewer as read-only on the sign-out button', () => {
+  renderHeader({ email: 'viewer@example.com', canEdit: false })
+  expect(screen.getByRole('button', { name: 'viewer@example.com (lecture seule) · Se déconnecter' })).toHaveAttribute('title', 'viewer@example.com (lecture seule) · Se déconnecter')
+})
+
 test('falls back to the user icon when the email is empty', () => {
   renderHeader({ email: '' })
   const button = screen.getByRole('button', { name: 'Se déconnecter' })

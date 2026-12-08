@@ -93,10 +93,10 @@ test('shows a Viewer both tabs without any write action', async () => {
 })
 test('shows the empty states of both tabs without the park filter', async () => {
   renderPage({ replies: { 'GET /api/trails': [200, []], 'GET /api/parks': [200, []] } })
-  expect(await screen.findByText("Aucun sentier pour l'instant.")).toBeInTheDocument()
+  expect(await screen.findByText('Rien ici pour l’instant.')).toBeInTheDocument()
   expect(screen.queryByLabelText('Parc')).not.toBeInTheDocument()
   await openParksTab()
-  expect(screen.getByText("Aucun parc pour l'instant.")).toBeInTheDocument()
+  expect(screen.getByText('Rien ici pour l’instant.')).toBeInTheDocument()
   expect(screen.queryByRole('table')).not.toBeInTheDocument()
 })
 test.each(['GET /api/trails', 'GET /api/parks'])('shows one load error when %s fails and Réessayer reloads both lists', async (failing) => {

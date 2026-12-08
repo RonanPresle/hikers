@@ -97,7 +97,7 @@ type CatalogueTableProps = {
 function CatalogueTable({ tab, trails, parks, parkFilter, onEdit, onDelete }: CatalogueTableProps) {
   switch (tab) {
     case 'trails':
-      return trails.length === 0 ? <p className="app-table-empty">Aucun sentier pour l'instant.</p> : (
+      return trails.length === 0 ? <p className="app-table-empty">Rien ici pour l’instant.</p> : (
         <TrailList
           trails={trails} parkId={parkFilter}
           onEdit={onEdit && ((trail) => onEdit({ kind: 'trail', trail }))}
@@ -105,7 +105,7 @@ function CatalogueTable({ tab, trails, parks, parkFilter, onEdit, onDelete }: Ca
         />
       )
     case 'parks':
-      return parks.length === 0 ? <p className="app-table-empty">Aucun parc pour l'instant.</p> : (
+      return parks.length === 0 ? <p className="app-table-empty">Rien ici pour l’instant.</p> : (
         <ParkList
           parks={parks} trails={trails}
           onEdit={onEdit && ((park) => onEdit({ kind: 'park', park }))}

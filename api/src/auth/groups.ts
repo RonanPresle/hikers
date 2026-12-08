@@ -32,5 +32,5 @@ export const hasAnyGroup = (
 export const forbiddenResponse = (): APIGatewayProxyStructuredResultV2 => ({
   statusCode: 403,
   headers: { 'content-type': 'application/json' },
-  body: JSON.stringify({ error: 'Forbidden' }),
+  body: JSON.stringify({ error: 'forbidden' }),
 })

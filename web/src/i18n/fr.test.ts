@@ -1,0 +1,22 @@
+import { expect, test } from 'vitest'
+import { errorLabel, issueLabel } from './fr.ts'
+
+test.each([
+  [{ path: 'name', code: 'too_short', min: 1 }, 'Obligatoire.'],
+  [{ path: 'name', code: 'too_short', min: 3 }, 'Au moins 3 caractères.'],
+  [{ path: 'lengthKm', code: 'too_small', min: 0, inclusive: false }, 'Doit être supérieur à 0.'],
+  [{ path: 'elevationGainM', code: 'too_small', min: 0.5, inclusive: true }, 'Doit être de 0,5 ou plus.'],
+  [{ path: 'lengthKm', code: 'too_big', max: 100, inclusive: false }, 'Doit être inférieur à 100.'],
+  [{ path: 'parkId', code: 'park_not_found' }, "Ce parc n'existe plus."],
+] as const)('words the issue %j in French', (issue, label) => {
+  expect(issueLabel(issue)).toBe(label)
+})
+
+test.each([
+  ['park_name_taken', 'Un parc avec ce nom existe déjà'],
+  ['a_code_added_later', 'Le serveur a refusé la demande.'],
+  ['', 'Le serveur a refusé la demande.'],
+  ['constructor', 'Le serveur a refusé la demande.'],
+])('words the error code %j in French', (code, label) => {
+  expect(errorLabel(code)).toBe(label)
+})

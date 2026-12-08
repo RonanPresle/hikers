@@ -4,7 +4,7 @@ import { ParkConflictError } from '../db/client.ts'
 import { createPark } from '../db/parks.ts'
 import { errorResponse, internalError, jsonResponse } from '../http/responses.ts'
 import { parkInputSchema } from '../validation/park.ts'
-import { formatZodIssues } from '../validation/trail.ts'
+import { validationIssues } from '../validation/issues.ts'
 
 const ALLOWED_GROUPS = [HIKERS_EDITOR_GROUP] as const
 
@@ -14,7 +14,7 @@ export const createHandler =
   (deps: CreateParkDeps = { createPark }) =>
   async (event: APIGatewayProxyEventV2WithJWTAuthorizer): Promise<APIGatewayProxyStructuredResultV2> => {
     if (!hasAnyGroup(event, ALLOWED_GROUPS)) return forbiddenResponse()
-    if (!event.body) return errorResponse(400, 'Invalid JSON body')
+    if (!event.body) return errorResponse(400, 'invalid_json')
     const rawBody = event.isBase64Encoded
       ? Buffer.from(event.body, 'base64').toString('utf8')
       : event.body
@@ -22,15 +22,15 @@ export const createHandler =
     try {
       body = JSON.parse(rawBody)
     } catch {
-      return errorResponse(400, 'Invalid JSON body')
+      return errorResponse(400, 'invalid_json')
     }
     const parsed = parkInputSchema.safeParse(body)
-    if (!parsed.success) return errorResponse(400, 'Invalid park', formatZodIssues(parsed.error))
+    if (!parsed.success) return errorResponse(400, 'invalid_park', validationIssues(parsed.error))
     try {
       return jsonResponse(201, await deps.createPark(parsed.data))
     } catch (error) {
       if (error instanceof ParkConflictError) {
-        return errorResponse(409, 'A park with this name already exists')
+        return errorResponse(409, 'park_name_taken')
       }
       return internalError('Failed to create park', error)
     }

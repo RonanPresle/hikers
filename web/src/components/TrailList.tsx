@@ -1,6 +1,9 @@
+import { LOCALE } from '../locale.ts'
 import type { Trail } from '../types/trail.ts'
 
-const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, 'fr-CA')
+const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, LOCALE)
+/** Rounds as the design does: lengths to one decimal, elevations to the metre. */
+const formatNumber = (value: number, maximumFractionDigits: number) => value.toLocaleString(LOCALE, { maximumFractionDigits })
 
 /** The Parks that have Trails, the only ones worth filtering on. */
 const parksWithTrails = (trails: readonly Trail[]) =>
@@ -12,16 +15,16 @@ type ParkFilterProps = {
   onChange: (parkId: string) => void
 }
 
-/** Chooses the Park whose Trails to list. A Park that has lost its Trails reads as "All parks", as `TrailList` does. */
+/** Chooses the Park whose Trails to list. A Park that has lost its Trails reads as « Tous les parcs », as `TrailList` does. */
 export function ParkFilter({ trails, value, onChange }: ParkFilterProps) {
   const parks = parksWithTrails(trails)
   const activeParkId = parks.some((park) => park.id === value) ? value : ''
 
   return (
     <div className="app-filter">
-      <label htmlFor="park-filter">Park</label>
+      <label htmlFor="park-filter">Parc</label>
       <select id="park-filter" className="input app-filter-select" value={activeParkId} onChange={(e) => onChange(e.target.value)}>
-        <option value="">All parks</option>
+        <option value="">Tous les parcs</option>
         {parks.map((park) => <option key={park.id} value={park.id}>{park.name}</option>)}
       </select>
     </div>
@@ -43,13 +46,13 @@ function TrailList({ trails, parkId, onEdit, onDelete }: TrailListProps) {
 
   return (
     <table className="table app-table-trails">
-      <caption className="visually-hidden">Trails</caption>
+      <caption className="visually-hidden">Sentiers</caption>
       <thead>
         <tr>
-          <th scope="col">Name</th>
-          <th scope="col">Park</th>
-          <th scope="col">Length</th>
-          <th scope="col">Elevation gain</th>
+          <th scope="col">Nom</th>
+          <th scope="col">Parc</th>
+          <th scope="col">Longueur</th>
+          <th scope="col">Dénivelé</th>
           {showActions && <th scope="col" className="app-cell-actions">Actions</th>}
         </tr>
       </thead>
@@ -58,12 +61,12 @@ function TrailList({ trails, parkId, onEdit, onDelete }: TrailListProps) {
           <tr key={trail.id}>
             <td className="app-cell-name">{trail.name}</td>
             <td>{trail.parkName}</td>
-            <td>{`${trail.lengthKm} km`}</td>
-            <td>{trail.elevationGainM === null ? '' : `${trail.elevationGainM} m`}</td>
+            <td>{`${formatNumber(trail.lengthKm, 1)} km`}</td>
+            <td>{trail.elevationGainM === null ? '' : `${formatNumber(trail.elevationGainM, 0)} m`}</td>
             {showActions && (
               <td className="app-cell-actions">
-                {onEdit && <button type="button" className="btn btn-ghost app-row-action" onClick={() => onEdit(trail)}>Edit</button>}
-                {onDelete && <button type="button" className="btn btn-ghost app-row-action app-row-action-muted" onClick={() => onDelete(trail)}>Delete</button>}
+                {onEdit && <button type="button" className="btn btn-ghost app-row-action" onClick={() => onEdit(trail)}>Modifier</button>}
+                {onDelete && <button type="button" className="btn btn-ghost app-row-action app-row-action-muted" onClick={() => onDelete(trail)}>Supprimer</button>}
               </td>
             )}
           </tr>

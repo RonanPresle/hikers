@@ -13,12 +13,12 @@ export const createHandler =
   async (event: APIGatewayProxyEventV2WithJWTAuthorizer): Promise<APIGatewayProxyStructuredResultV2> => {
     if (!hasAnyGroup(event, ALLOWED_GROUPS)) return forbiddenResponse()
     const id = event.pathParameters?.id?.trim()
-    if (!id) return errorResponse(404, 'Trail not found')
+    if (!id) return errorResponse(404, 'trail_not_found')
     try {
       await deps.deleteTrail(id)
       return { statusCode: 204 }
     } catch (error) {
-      if (error instanceof TrailNotFoundError) return errorResponse(404, 'Trail not found')
+      if (error instanceof TrailNotFoundError) return errorResponse(404, 'trail_not_found')
       return internalError('Failed to delete trail', error)
     }
   }

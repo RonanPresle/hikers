@@ -33,22 +33,22 @@ test('returns 200 and updated trail for a hikers-editor caller', async () => {
 })
 
 test('returns 403 when cognito:groups claim is missing', () =>
-  expectRejected(eventWith(undefined, 't1', validBody), 403, 'Forbidden'))
+  expectRejected(eventWith(undefined, 't1', validBody), 403, 'forbidden'))
 
 test('returns 403 for a hikers-viewer caller', () =>
-  expectRejected(eventWith([HIKERS_VIEWER_GROUP], 't1', validBody), 403, 'Forbidden'))
+  expectRejected(eventWith([HIKERS_VIEWER_GROUP], 't1', validBody), 403, 'forbidden'))
 
 test('returns 404 when id path parameter is missing', () =>
-  expectRejected(eventWith([HIKERS_EDITOR_GROUP], undefined, validBody), 404, 'Trail not found'))
+  expectRejected(eventWith([HIKERS_EDITOR_GROUP], undefined, validBody), 404, 'trail_not_found'))
 
 test('returns 404 when id path parameter is blank', () =>
-  expectRejected(eventWith([HIKERS_EDITOR_GROUP], '   ', validBody), 404, 'Trail not found'))
+  expectRejected(eventWith([HIKERS_EDITOR_GROUP], '   ', validBody), 404, 'trail_not_found'))
 
 test('returns 400 when request body is missing', () =>
-  expectRejected(eventWith([HIKERS_EDITOR_GROUP], 't1'), 400, 'Invalid JSON body'))
+  expectRejected(eventWith([HIKERS_EDITOR_GROUP], 't1'), 400, 'invalid_json'))
 
 test('returns 400 when request body is malformed JSON', () =>
-  expectRejected(eventWith([HIKERS_EDITOR_GROUP], 't1', '{not-json'), 400, 'Invalid JSON body'))
+  expectRejected(eventWith([HIKERS_EDITOR_GROUP], 't1', '{not-json'), 400, 'invalid_json'))
 
 test('decodes base64-encoded request body', async () => {
   const updateTrail = vi.fn().mockResolvedValue(updatedTrail)
@@ -65,7 +65,7 @@ test('returns 400 with issues when trail payload is invalid', async () => {
   )
   expect(response.statusCode).toBe(400)
   const payload = JSON.parse(response.body ?? 'null')
-  expect(payload.error).toBe('Invalid trail')
+  expect(payload.error).toBe('invalid_trail')
   expect(payload.issues.map((i: { path: string }) => i.path)).toEqual(expect.arrayContaining(['name', 'parkId', 'lengthKm']))
   expect(updateTrail).not.toHaveBeenCalled()
 })
@@ -73,19 +73,19 @@ test('returns 400 with issues when trail payload is invalid', async () => {
 test('returns 404 when updateTrail throws TrailNotFoundError', async () => {
   const updateTrail = vi.fn().mockRejectedValue(new TrailNotFoundError('missing'))
   const response = await createHandler({ updateTrail })(eventWith([HIKERS_EDITOR_GROUP], 't1', validBody))
-  expect(response).toEqual(expectedJson(404, { error: 'Trail not found' }))
+  expect(response).toEqual(expectedJson(404, { error: 'trail_not_found' }))
 })
 
 test('returns 400 with parkId issue when updateTrail throws ParkNotFoundError', async () => {
   const updateTrail = vi.fn().mockRejectedValue(new ParkNotFoundError('missing'))
   const response = await createHandler({ updateTrail })(eventWith([HIKERS_EDITOR_GROUP], 't1', validBody))
-  expect(response).toEqual(expectedJson(400, { error: 'Park not found', issues: [{ path: 'parkId', message: 'Park does not exist' }] }))
+  expect(response).toEqual(expectedJson(400, { error: 'park_not_found', issues: [{ path: 'parkId', code: 'park_not_found' }] }))
 })
 
 test('returns 409 when updateTrail throws TrailConflictError', async () => {
   const updateTrail = vi.fn().mockRejectedValue(new TrailConflictError('duplicate'))
   const response = await createHandler({ updateTrail })(eventWith([HIKERS_EDITOR_GROUP], 't1', validBody))
-  expect(response).toEqual(expectedJson(409, { error: 'A trail with this name already exists in this park' }))
+  expect(response).toEqual(expectedJson(409, { error: 'trail_name_taken' }))
 })
 
 test('returns 500 without leaking internals when updateTrail throws', async () => {
@@ -93,7 +93,7 @@ test('returns 500 without leaking internals when updateTrail throws', async () =
   try {
     const updateTrail = vi.fn().mockRejectedValue(new Error('DynamoDB throttle details'))
     const response = await createHandler({ updateTrail })(eventWith([HIKERS_EDITOR_GROUP], 't1', validBody))
-    expect(response).toEqual(expectedJson(500, { error: 'Internal server error' }))
+    expect(response).toEqual(expectedJson(500, { error: 'internal_error' }))
     expect(errSpy).toHaveBeenCalledTimes(1)
   } finally {
     errSpy.mockRestore()

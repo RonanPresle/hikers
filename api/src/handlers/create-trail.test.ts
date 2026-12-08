@@ -28,28 +28,28 @@ test('returns 201 and created trail for a hikers-editor caller', async () => {
 test('returns 403 when cognito:groups claim is missing', async () => {
   const createTrail = vi.fn()
   const response = await createHandler({ createTrail })(eventWith(undefined, validBody))
-  expect(response).toEqual(expectedJson(403, { error: 'Forbidden' }))
+  expect(response).toEqual(expectedJson(403, { error: 'forbidden' }))
   expect(createTrail).not.toHaveBeenCalled()
 })
 
 test('returns 403 for a hikers-viewer caller', async () => {
   const createTrail = vi.fn()
   const response = await createHandler({ createTrail })(eventWith([HIKERS_VIEWER_GROUP], validBody))
-  expect(response).toEqual(expectedJson(403, { error: 'Forbidden' }))
+  expect(response).toEqual(expectedJson(403, { error: 'forbidden' }))
   expect(createTrail).not.toHaveBeenCalled()
 })
 
 test('returns 400 when request body is missing', async () => {
   const createTrail = vi.fn()
   const response = await createHandler({ createTrail })(eventWith([HIKERS_EDITOR_GROUP]))
-  expect(response).toEqual(expectedJson(400, { error: 'Invalid JSON body' }))
+  expect(response).toEqual(expectedJson(400, { error: 'invalid_json' }))
   expect(createTrail).not.toHaveBeenCalled()
 })
 
 test('returns 400 when request body is malformed JSON', async () => {
   const createTrail = vi.fn()
   const response = await createHandler({ createTrail })(eventWith([HIKERS_EDITOR_GROUP], '{not-json'))
-  expect(response).toEqual(expectedJson(400, { error: 'Invalid JSON body' }))
+  expect(response).toEqual(expectedJson(400, { error: 'invalid_json' }))
   expect(createTrail).not.toHaveBeenCalled()
 })
 
@@ -68,7 +68,7 @@ test('returns 400 with issues when trail payload is invalid', async () => {
   )
   expect(response.statusCode).toBe(400)
   const payload = JSON.parse(response.body ?? 'null')
-  expect(payload.error).toBe('Invalid trail')
+  expect(payload.error).toBe('invalid_trail')
   expect(payload.issues.map((i: { path: string }) => i.path)).toEqual(expect.arrayContaining(['name', 'parkId', 'lengthKm']))
   expect(createTrail).not.toHaveBeenCalled()
 })
@@ -76,13 +76,13 @@ test('returns 400 with issues when trail payload is invalid', async () => {
 test('returns 400 with parkId issue when createTrail throws ParkNotFoundError', async () => {
   const createTrail = vi.fn().mockRejectedValue(new ParkNotFoundError('missing'))
   const response = await createHandler({ createTrail })(eventWith([HIKERS_EDITOR_GROUP], validBody))
-  expect(response).toEqual(expectedJson(400, { error: 'Park not found', issues: [{ path: 'parkId', message: 'Park does not exist' }] }))
+  expect(response).toEqual(expectedJson(400, { error: 'park_not_found', issues: [{ path: 'parkId', code: 'park_not_found' }] }))
 })
 
 test('returns 409 when createTrail throws TrailConflictError', async () => {
   const createTrail = vi.fn().mockRejectedValue(new TrailConflictError('duplicate'))
   const response = await createHandler({ createTrail })(eventWith([HIKERS_EDITOR_GROUP], validBody))
-  expect(response).toEqual(expectedJson(409, { error: 'A trail with this name already exists in this park' }))
+  expect(response).toEqual(expectedJson(409, { error: 'trail_name_taken' }))
 })
 
 test('returns 500 without leaking internals when createTrail throws', async () => {
@@ -90,7 +90,7 @@ test('returns 500 without leaking internals when createTrail throws', async () =
   try {
     const createTrail = vi.fn().mockRejectedValue(new Error('DynamoDB throttle details'))
     const response = await createHandler({ createTrail })(eventWith([HIKERS_EDITOR_GROUP], validBody))
-    expect(response).toEqual(expectedJson(500, { error: 'Internal server error' }))
+    expect(response).toEqual(expectedJson(500, { error: 'internal_error' }))
     expect(errSpy).toHaveBeenCalledTimes(1)
   } finally {
     errSpy.mockRestore()

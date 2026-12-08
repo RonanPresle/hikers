@@ -15,36 +15,41 @@ test('links the brand to the Catalogue home', () => {
 
 test('shows Catalogue as the active main nav entry', () => {
   renderHeader()
-  const nav = screen.getByRole('navigation', { name: 'Main' })
+  const nav = screen.getByRole('navigation', { name: 'Principale' })
   expect(within(nav).getByRole('link', { name: 'Catalogue' })).toHaveAttribute('aria-current', 'page')
 })
 
 test('shows the uppercased initial of the email on the sign-out button', () => {
   renderHeader({ email: 'hiker@example.com' })
-  const button = screen.getByRole('button', { name: 'hiker@example.com · Sign out' })
+  const button = screen.getByRole('button', { name: 'hiker@example.com · Se déconnecter' })
   expect(button).toHaveTextContent(/^H$/)
-  expect(button).toHaveAttribute('title', 'hiker@example.com · Sign out')
+  expect(button).toHaveAttribute('title', 'hiker@example.com · Se déconnecter')
+})
+
+test('marks a Viewer as read-only on the sign-out button', () => {
+  renderHeader({ email: 'viewer@example.com', canEdit: false })
+  expect(screen.getByRole('button', { name: 'viewer@example.com (lecture seule) · Se déconnecter' })).toHaveAttribute('title', 'viewer@example.com (lecture seule) · Se déconnecter')
 })
 
 test('falls back to the user icon when the email is empty', () => {
   renderHeader({ email: '' })
-  const button = screen.getByRole('button', { name: 'Sign out' })
+  const button = screen.getByRole('button', { name: 'Se déconnecter' })
   expect(button).toHaveTextContent('')
   expect(button.querySelector('svg')).toBeInTheDocument()
 })
 
 test('signs out from the initial button', () => {
   const { onSignOut } = renderHeader()
-  fireEvent.click(screen.getByRole('button', { name: /Sign out/ }))
+  fireEvent.click(screen.getByRole('button', { name: /Se déconnecter/ }))
   expect(onSignOut).toHaveBeenCalledTimes(1)
 })
 
-test('shows the Read-only badge to a Viewer', () => {
+test('shows the read-only badge to a Viewer', () => {
   renderHeader({ canEdit: false })
-  expect(screen.getByText('Read-only')).toHaveAttribute('title', 'You can browse everything but change nothing.')
+  expect(screen.getByText('Lecture seule')).toHaveAttribute('title', 'Accès en lecture seule : tu peux tout consulter, mais rien modifier.')
 })
 
-test('hides the Read-only badge from an Editor', () => {
+test('hides the read-only badge from an Editor', () => {
   renderHeader({ canEdit: true })
-  expect(screen.queryByText('Read-only')).not.toBeInTheDocument()
+  expect(screen.queryByText('Lecture seule')).not.toBeInTheDocument()
 })

@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest'
-import { createHikersApi } from './hikersApi.ts'
+import { createHikersApi, type HikersApi } from './hikersApi.ts'
 
 const bic = { id: 'bic', name: 'Parc national du Bic' }
 const res = (status: number, body?: unknown) => new Response(body === undefined ? null : JSON.stringify(body), { status })
@@ -45,16 +45,13 @@ test('reports not an editor on 403 when writing', async () => {
   expect(onNotEditor).toHaveBeenCalledOnce(); expect(onNoAccess).not.toHaveBeenCalled()
 })
 test.each([
-  [{ error: 'Bad park', issues: [{ path: 'name', message: 'Too long' }] }, { kind: 'invalid', message: 'Bad park', fields: { name: 'Too long' } }],
-  [undefined, { kind: 'invalid', message: 'Invalid park', fields: {} }],
-])('parks.create is invalid on 400 with body %j', async (body, outcome) => {
+  [
+    { error: 'invalid_park', issues: [{ path: 'name', code: 'too_long', max: 200 }, { path: 'name', code: 'too_long' }, { path: 'x', code: 'new_rule' }] },
+    { kind: 'invalid', error: 'invalid_park', issues: [{ path: 'name', code: 'too_long', max: 200 }, { path: 'name', code: 'unknown' }, { path: 'x', code: 'unknown' }] },
+  ],
+  [undefined, { kind: 'invalid', error: '', issues: [] }],
+])('parks.create is invalid on 400 with body %j, keeping the codes it knows', async (body, outcome) => {
   expect(await setup(res(400, body)).api.parks.create({ name: '' })).toEqual(outcome)
-})
-test.each([
-  [{ error: 'Name taken' }, 'Name taken'],
-  [undefined, 'A park with this name already exists'],
-])('parks.create conflicts on 409 with body %j', async (body, message) => {
-  expect(await setup(res(409, body)).api.parks.create({ name: bic.name })).toEqual({ kind: 'conflict', message })
 })
 test('parks.update puts the park to its encoded id', async () => {
   const { api, fetch } = setup(res(200, bic))
@@ -67,14 +64,14 @@ test('parks.remove deletes the park by encoded id', async () => {
   expect(fetch).toHaveBeenCalledWith('/api/parks/a%2Fb', { method: 'DELETE', headers: { Authorization: 'Bearer tok' } })
 })
 test.each([
-  [{ error: 'Park has 2 trails' }, 'Park has 2 trails'],
-  [undefined, 'Cannot delete a park that still has trails'],
-])('parks.remove conflicts on 409 with body %j', async (body, message) => {
-  expect(await setup(res(409, body)).api.parks.remove('bic')).toEqual({ kind: 'conflict', message })
+  ['parks.create', (api: HikersApi) => api.parks.create({ name: bic.name })],
+  ['parks.remove', (api: HikersApi) => api.parks.remove('bic')],
+])('%s conflicts on 409', async (_label, call) => {
+  expect(await call(setup(res(409, { error: 'park_name_taken' })).api)).toEqual({ kind: 'conflict', error: 'park_name_taken' })
 })
 const trail = { id: 'loop', name: 'Le Chemin du Nord', parkId: 'bic', parkName: bic.name, lengthKm: 3.2, elevationGainM: null }
 const trailInput = { name: trail.name, parkId: 'bic', lengthKm: 3.2, elevationGainM: null }
-test('trails use /api/trails with trail messages', async () => {
+test('trails use /api/trails', async () => {
   const listed = setup(res(200, [trail]))
   expect(await listed.api.trails.list()).toEqual({ kind: 'ok', value: [trail] })
   expect(listed.fetch).toHaveBeenCalledWith('/api/trails', expect.objectContaining({ method: 'GET' }))
@@ -82,9 +79,9 @@ test('trails use /api/trails with trail messages', async () => {
   expect(await created.api.trails.create(trailInput)).toEqual({ kind: 'ok', value: trail })
   expect(created.fetch).toHaveBeenCalledWith('/api/trails', expect.objectContaining({ method: 'POST' }))
   const updated = setup(res(400))
-  expect(await updated.api.trails.update('a/b', trailInput)).toEqual({ kind: 'invalid', message: 'Invalid trail', fields: {} })
+  expect(await updated.api.trails.update('a/b', trailInput)).toEqual({ kind: 'invalid', error: '', issues: [] })
   expect(updated.fetch).toHaveBeenCalledWith('/api/trails/a%2Fb', expect.objectContaining({ method: 'PUT' }))
-  expect(await setup(res(409)).api.trails.create(trailInput)).toEqual({ kind: 'conflict', message: 'A trail with this name already exists in this park' })
+  expect(await setup(res(409)).api.trails.create(trailInput)).toEqual({ kind: 'conflict', error: '' })
 })
 test.each([[204, { kind: 'ok' }], [409, { kind: 'failed' }]])('trails.remove on %i', async (status, outcome) => {
   const { api, fetch } = setup(res(status))
@@ -97,7 +94,7 @@ test.each([
 ])('fails when the API returns %s', async (_label, call) => {
   expect(await call()).toEqual({ kind: 'failed' })
 })
-test('falls back to default messages when the error body is malformed', async () => {
-  expect(await setup(res(400, { error: 42, issues: 'name' })).api.parks.create({ name: '' })).toEqual({ kind: 'invalid', message: 'Invalid park', fields: {} })
-  expect(await setup(res(409, ['taken'])).api.parks.remove('bic')).toEqual({ kind: 'conflict', message: 'Cannot delete a park that still has trails' })
+test('ignores a malformed error body', async () => {
+  expect(await setup(res(400, { error: 42, issues: 'name' })).api.parks.create({ name: '' })).toEqual({ kind: 'invalid', error: '', issues: [] })
+  expect(await setup(res(409, ['taken'])).api.parks.remove('bic')).toEqual({ kind: 'conflict', error: '' })
 })

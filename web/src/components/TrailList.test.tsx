@@ -15,11 +15,11 @@ function renderBodyRows(trails: readonly Trail[]) {
   return within(body).getAllByRole('row') as HTMLTableRowElement[]
 }
 
-test('names the table "Trails"', () => {
+test('names the table "Sentiers"', () => {
   const { container } = render(<TrailList trails={fixtureTrails} parkId="" />)
 
   expect(
-    within(container).getByRole('table', { name: 'Trails' }),
+    within(container).getByRole('table', { name: 'Sentiers' }),
   ).toBeInTheDocument()
 })
 
@@ -46,14 +46,14 @@ test('sorts trails alphabetically by name, accent and apostrophe aware', () => {
   ])
 })
 
-test('shows the length in km', () => {
+test('shows the length in km to one decimal, with a French decimal comma', () => {
   const [row] = renderBodyRows([fixtureTrails[2]])
 
-  expect(row.cells[2]).toHaveTextContent('0.72 km')
+  expect(row.cells[2]).toHaveTextContent('0,7 km')
 })
 
-test('shows the elevation gain in m', () => {
-  const [row] = renderBodyRows([fixtureTrails[1]])
+test('shows the elevation gain in whole m', () => {
+  const [row] = renderBodyRows([{ ...fixtureTrails[1], elevationGainM: 340.4 }])
 
   expect(row.cells[3]).toHaveTextContent('340 m')
 })
@@ -64,13 +64,13 @@ test('leaves the elevation gain cell empty when unknown', () => {
   expect(row.cells[3]).toBeEmptyDOMElement()
 })
 
-test('shows the park name in the Park column between Name and Length', () => {
+test('shows the park name in the Parc column between Nom and Longueur', () => {
   const { container } = render(<TrailList trails={[fixtureTrails[1]]} parkId="" />)
 
   const headers = within(container)
     .getAllByRole('columnheader')
     .map((header) => header.textContent)
-  expect(headers).toEqual(['Name', 'Park', 'Length', 'Elevation gain'])
+  expect(headers).toEqual(['Nom', 'Parc', 'Longueur', 'Dénivelé'])
 
   const [, body] = within(container).getAllByRole('rowgroup')
   const [row] = within(body).getAllByRole('row') as HTMLTableRowElement[]
@@ -92,7 +92,7 @@ test('renders trails with duplicate names in different parks without key warning
   }
 })
 
-test('offers "All parks" and the parks that have trails, sorted in fr-CA locale', () => {
+test('offers "Tous les parcs" and the parks that have trails, sorted in fr-CA locale', () => {
   render(
     <ParkFilter
       trails={[
@@ -106,11 +106,11 @@ test('offers "All parks" and the parks that have trails, sorted in fr-CA locale'
     />,
   )
 
-  const select = screen.getByLabelText('Park')
+  const select = screen.getByLabelText('Parc')
   expect(select).toHaveAttribute('id', 'park-filter')
   expect(select).toHaveValue('')
   expect(within(select).getAllByRole('option').map((o) => [o.getAttribute('value'), o.textContent])).toEqual([
-    ['', 'All parks'],
+    ['', 'Tous les parcs'],
     ['bic', 'Bic'],
     ['etang', 'Étang-des-Caps'],
     ['forillon', 'Forillon'],
@@ -120,15 +120,15 @@ test('offers "All parks" and the parks that have trails, sorted in fr-CA locale'
 test('reports the chosen park', () => {
   const onChange = vi.fn()
   render(<ParkFilter trails={fixtureTrails} value="" onChange={onChange} />)
-  fireEvent.change(screen.getByLabelText('Park'), { target: { value: 'mont-tremblant' } })
+  fireEvent.change(screen.getByLabelText('Parc'), { target: { value: 'mont-tremblant' } })
 
   expect(onChange).toHaveBeenCalledWith('mont-tremblant')
 })
 
-test('shows "All parks" when the chosen park no longer has trails', () => {
+test('shows "Tous les parcs" when the chosen park no longer has trails', () => {
   render(<ParkFilter trails={[fixtureTrails[2]]} value="mont-tremblant" onChange={() => {}} />)
 
-  expect(screen.getByLabelText('Park')).toHaveValue('')
+  expect(screen.getByLabelText('Parc')).toHaveValue('')
 })
 
 function bodyRowNames(container: HTMLElement) {
@@ -148,21 +148,21 @@ test('lists every trail when the chosen park no longer has trails', () => {
   expect(bodyRowNames(container)).toEqual(['Belvédère des Chutes-Croche'])
 })
 
-test('renders Actions column with Edit buttons calling onEdit when provided', () => {
+test('renders Actions column with Modifier buttons calling onEdit when provided', () => {
   const onEdit = vi.fn()
   const { container } = render(<TrailList trails={[fixtureTrails[1]]} parkId="" onEdit={onEdit} />)
-  expect(within(container).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Name', 'Park', 'Length', 'Elevation gain', 'Actions'])
-  const editButton = within(container).getByRole('button', { name: 'Edit' })
+  expect(within(container).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Nom', 'Parc', 'Longueur', 'Dénivelé', 'Actions'])
+  const editButton = within(container).getByRole('button', { name: 'Modifier' })
   expect(editButton).toHaveAttribute('type', 'button')
   fireEvent.click(editButton)
   expect(onEdit).toHaveBeenCalledWith(fixtureTrails[1])
 })
 
-test('renders Actions column with Delete buttons calling onDelete when provided', () => {
+test('renders Actions column with Supprimer buttons calling onDelete when provided', () => {
   const onDelete = vi.fn()
   const { container } = render(<TrailList trails={[fixtureTrails[1]]} parkId="" onDelete={onDelete} />)
-  expect(within(container).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Name', 'Park', 'Length', 'Elevation gain', 'Actions'])
-  const deleteButton = within(container).getByRole('button', { name: 'Delete' })
+  expect(within(container).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Nom', 'Parc', 'Longueur', 'Dénivelé', 'Actions'])
+  const deleteButton = within(container).getByRole('button', { name: 'Supprimer' })
   expect(deleteButton).toHaveAttribute('type', 'button')
   fireEvent.click(deleteButton)
   expect(onDelete).toHaveBeenCalledWith(fixtureTrails[1])

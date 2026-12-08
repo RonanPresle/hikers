@@ -3,7 +3,8 @@ import { forbiddenResponse, hasAnyGroup, HIKERS_EDITOR_GROUP } from '../auth/gro
 import { ParkNotFoundError, TrailConflictError } from '../db/client.ts'
 import { createTrail } from '../db/trails.ts'
 import { errorResponse, internalError, jsonResponse } from '../http/responses.ts'
-import { formatZodIssues, trailInputSchema } from '../validation/trail.ts'
+import { validationIssues } from '../validation/issues.ts'
+import { trailInputSchema } from '../validation/trail.ts'
 
 const ALLOWED_GROUPS = [HIKERS_EDITOR_GROUP] as const
 
@@ -13,7 +14,7 @@ export const createHandler =
   (deps: CreateTrailDeps = { createTrail }) =>
   async (event: APIGatewayProxyEventV2WithJWTAuthorizer): Promise<APIGatewayProxyStructuredResultV2> => {
     if (!hasAnyGroup(event, ALLOWED_GROUPS)) return forbiddenResponse()
-    if (!event.body) return errorResponse(400, 'Invalid JSON body')
+    if (!event.body) return errorResponse(400, 'invalid_json')
     const rawBody = event.isBase64Encoded
       ? Buffer.from(event.body, 'base64').toString('utf8')
       : event.body
@@ -21,18 +22,18 @@ export const createHandler =
     try {
       body = JSON.parse(rawBody)
     } catch {
-      return errorResponse(400, 'Invalid JSON body')
+      return errorResponse(400, 'invalid_json')
     }
     const parsed = trailInputSchema.safeParse(body)
-    if (!parsed.success) return errorResponse(400, 'Invalid trail', formatZodIssues(parsed.error))
+    if (!parsed.success) return errorResponse(400, 'invalid_trail', validationIssues(parsed.error))
     try {
       return jsonResponse(201, await deps.createTrail(parsed.data))
     } catch (error) {
       if (error instanceof ParkNotFoundError) {
-        return errorResponse(400, 'Park not found', [{ path: 'parkId', message: 'Park does not exist' }])
+        return errorResponse(400, 'park_not_found', [{ path: 'parkId', code: 'park_not_found' }])
       }
       if (error instanceof TrailConflictError) {
-        return errorResponse(409, 'A trail with this name already exists in this park')
+        return errorResponse(409, 'trail_name_taken')
       }
       return internalError('Failed to create trail', error)
     }

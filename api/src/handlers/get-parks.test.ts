@@ -39,7 +39,7 @@ test('returns 403 when cognito:groups claim is missing', async () => {
   expect(response).toEqual({
     statusCode: 403,
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ error: 'Forbidden' }),
+    body: JSON.stringify({ error: 'forbidden' }),
   })
   expect(listParks).not.toHaveBeenCalled()
 })
@@ -48,7 +48,7 @@ test('returns 403 for a caller in an unrelated group', async () => {
   const listParks = vi.fn()
   const response = await createHandler({ listParks })(eventWithGroups(['other-app-admin']))
   expect(response.statusCode).toBe(403)
-  expect(JSON.parse(response.body ?? 'null')).toEqual({ error: 'Forbidden' })
+  expect(JSON.parse(response.body ?? 'null')).toEqual({ error: 'forbidden' })
   expect(listParks).not.toHaveBeenCalled()
 })
 
@@ -68,7 +68,7 @@ test('returns 500 without leaking internals when listParks throws', async () => 
     expect(response).toEqual({
       statusCode: 500,
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ error: 'Internal server error' }),
+      body: JSON.stringify({ error: 'internal_error' }),
     })
     expect(errSpy).toHaveBeenCalledTimes(1)
   } finally {

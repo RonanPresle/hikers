@@ -10,26 +10,26 @@ test('jsonResponse returns status code, JSON content type, and serialized body',
 })
 
 test('errorResponse returns error body when issues are omitted', () => {
-  expect(errorResponse(404, 'Not found')).toEqual({
+  expect(errorResponse(404, 'trail_not_found')).toEqual({
     statusCode: 404,
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ error: 'Not found' }),
+    body: JSON.stringify({ error: 'trail_not_found' }),
   })
 })
 
 test('errorResponse includes issues when provided', () => {
-  const issues = [{ path: 'name', message: 'Required' }]
-  expect(errorResponse(400, 'Invalid trail', issues)).toEqual({
+  const issues = [{ path: 'name', code: 'too_short', min: 1 } as const]
+  expect(errorResponse(400, 'invalid_trail', issues)).toEqual({
     statusCode: 400,
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ error: 'Invalid trail', issues }),
+    body: JSON.stringify({ error: 'invalid_trail', issues }),
   })
 })
 
 test('errorResponse omits issues when given an empty array', () => {
-  expect(errorResponse(400, 'Invalid trail', [])).toEqual({
+  expect(errorResponse(400, 'invalid_trail', [])).toEqual({
     statusCode: 400,
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ error: 'Invalid trail' }),
+    body: JSON.stringify({ error: 'invalid_trail' }),
   })
 })

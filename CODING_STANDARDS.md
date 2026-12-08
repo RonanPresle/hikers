@@ -2,7 +2,7 @@
 
 These are the rules to keep in mind when writing or reviewing code in this repo. Each rule gives the essence and, where it helps, an example from this codebase.
 
-If a rule can be checked mechanically, it belongs in oxlint or CI as well as here. This file is for rules that need judgement. The shared oxlint rules live in `.oxlintrc.standards.json`, which every package's `.oxlintrc.json` extends. `pnpm lint` runs them with type information (`oxlint --type-aware`, through `oxlint-tsgolint`), which checks 2.1, 3.1 and 3.2.
+If a rule can be checked mechanically, it belongs in oxlint or CI as well as here. This file is for rules that need judgement. The shared oxlint rules live in `.oxlintrc.standards.json`, which every package's `.oxlintrc.json` extends. `pnpm lint` runs them with type information (`oxlint --type-aware`, through `oxlint-tsgolint`), which checks 2.1, 3.1 and 3.3.
 
 ## 1. Types
 
@@ -38,7 +38,12 @@ If a rule can be checked mechanically, it belongs in oxlint or CI as well as her
 - Throw an `Error` or a subclass. A thrown string or plain object loses its stack trace and fails `instanceof Error`.
 - Name expected domain failures with a subclass (`ParkNotFoundError`, `ParkConflictError`). Handlers map them to HTTP responses through `api/src/http/responses.ts`. Unexpected errors are rethrown, never swallowed.
 
-### 3.2 Every promise is awaited, handled, or marked `void`
+### 3.2 API errors are codes, worded by the web
+
+- The API answers with error codes, never with text. The web words every code in `web/src/i18n/fr.ts` (ADR 0002).
+- Keep feedback as specific as the API's code allows. A change that shows a user less specific feedback than before is a regression, even if the text is now translated.
+
+### 3.3 Every promise is awaited, handled, or marked `void`
 
 - Await a promise, or `.catch` it where it is created.
 - In a Lambda, the runtime can freeze as soon as the handler returns. Work that wasn't awaited may never finish, and its errors are lost.

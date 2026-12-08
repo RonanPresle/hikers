@@ -15,8 +15,9 @@ export type Session = { email: string; canEdit: boolean; notEditor: boolean; sig
 
 type AuthGateProps = { children: ReactNode | ((session: Session) => ReactNode) }
 
-const toMessage = (error: unknown) =>
-  error instanceof Error && error.message ? error.message : 'La connexion a échoué.'
+// Amplify, Cognito and the OAuth redirect explain their failures in English: the screen only says what failed.
+const SIGN_IN_FAILED = 'La connexion a échoué.'
+const SIGN_OUT_FAILED = 'La déconnexion a échoué.'
 
 function AuthGate({ children }: AuthGateProps) {
   const [state, setState] = useState<AuthState>({ status: 'loading' })
@@ -29,10 +30,10 @@ function AuthGate({ children }: AuthGateProps) {
 
   const handleSignIn = () => {
     setState({ status: 'redirecting' })
-    void signInWithRedirect().catch((e: unknown) => setState({ status: 'auth-error', message: toMessage(e) }))
+    void signInWithRedirect().catch(() => setState({ status: 'auth-error', message: SIGN_IN_FAILED }))
   }
   const handleSignOut = () => {
-    void signOut().catch((e: unknown) => setState({ status: 'auth-error', message: toMessage(e) }))
+    void signOut().catch(() => setState({ status: 'auth-error', message: SIGN_OUT_FAILED }))
   }
   useEffect(() => {
     let cancelled = false
@@ -52,15 +53,14 @@ function AuthGate({ children }: AuthGateProps) {
           return
         }
         const params = new URLSearchParams(window.location.search)
-        const oauthError = params.get('error')
-        if (oauthError) {
-          setState({ status: 'auth-error', message: params.get('error_description') || oauthError })
+        if (params.get('error')) {
+          setState({ status: 'auth-error', message: SIGN_IN_FAILED })
           return
         }
         setState({ status: 'redirecting' })
         await signInWithRedirect()
-      } catch (e) {
-        if (!cancelled) setState({ status: 'auth-error', message: toMessage(e) })
+      } catch {
+        if (!cancelled) setState({ status: 'auth-error', message: SIGN_IN_FAILED })
       }
     })()
     return () => { cancelled = true }

@@ -25,11 +25,11 @@ export const createHandler =
     }
     const id = event.pathParameters?.id?.trim()
     if (!id) {
-      return errorResponse(404, 'Trail not found')
+      return errorResponse(404, 'trail_not_found')
     }
     try {
       const trail = await deps.getTrail(id)
-      return trail ? jsonResponse(200, trail) : errorResponse(404, 'Trail not found')
+      return trail ? jsonResponse(200, trail) : errorResponse(404, 'trail_not_found')
     } catch (error) {
       return internalError('Failed to get trail', error)
     }

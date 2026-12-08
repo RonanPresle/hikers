@@ -28,27 +28,27 @@ test('returns 204 for a hikers-editor caller', async () => {
 })
 
 test('returns 403 when cognito:groups claim is missing', () =>
-  expectRejected(eventWith(undefined, 'p1'), 403, 'Forbidden'))
+  expectRejected(eventWith(undefined, 'p1'), 403, 'forbidden'))
 
 test('returns 403 for a hikers-viewer caller', () =>
-  expectRejected(eventWith([HIKERS_VIEWER_GROUP], 'p1'), 403, 'Forbidden'))
+  expectRejected(eventWith([HIKERS_VIEWER_GROUP], 'p1'), 403, 'forbidden'))
 
 test('returns 404 when id path parameter is missing', () =>
-  expectRejected(eventWith([HIKERS_EDITOR_GROUP]), 404, 'Park not found'))
+  expectRejected(eventWith([HIKERS_EDITOR_GROUP]), 404, 'park_not_found'))
 
 test('returns 404 when id path parameter is blank', () =>
-  expectRejected(eventWith([HIKERS_EDITOR_GROUP], '   '), 404, 'Park not found'))
+  expectRejected(eventWith([HIKERS_EDITOR_GROUP], '   '), 404, 'park_not_found'))
 
 test('returns 404 when deletePark throws ParkNotFoundError', async () => {
   const deletePark = vi.fn().mockRejectedValue(new ParkNotFoundError('missing'))
   const response = await createHandler({ deletePark })(eventWith([HIKERS_EDITOR_GROUP], 'p1'))
-  expect(response).toEqual(expectedJson(404, { error: 'Park not found' }))
+  expect(response).toEqual(expectedJson(404, { error: 'park_not_found' }))
 })
 
 test('returns 409 when deletePark throws ParkHasTrailsError', async () => {
   const deletePark = vi.fn().mockRejectedValue(new ParkHasTrailsError('has trails'))
   const response = await createHandler({ deletePark })(eventWith([HIKERS_EDITOR_GROUP], 'p1'))
-  expect(response).toEqual(expectedJson(409, { error: 'Cannot delete a park that still has trails' }))
+  expect(response).toEqual(expectedJson(409, { error: 'park_has_trails' }))
 })
 
 test('returns 500 without leaking internals when deletePark throws', async () => {
@@ -56,7 +56,7 @@ test('returns 500 without leaking internals when deletePark throws', async () =>
   try {
     const deletePark = vi.fn().mockRejectedValue(new Error('DynamoDB throttle details'))
     const response = await createHandler({ deletePark })(eventWith([HIKERS_EDITOR_GROUP], 'p1'))
-    expect(response).toEqual(expectedJson(500, { error: 'Internal server error' }))
+    expect(response).toEqual(expectedJson(500, { error: 'internal_error' }))
     expect(errSpy).toHaveBeenCalledTimes(1)
   } finally {
     errSpy.mockRestore()

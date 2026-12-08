@@ -28,28 +28,28 @@ test('returns 201 and created park for a hikers-editor caller', async () => {
 test('returns 403 when cognito:groups claim is missing', async () => {
   const createPark = vi.fn()
   const response = await createHandler({ createPark })(eventWith(undefined, validBody))
-  expect(response).toEqual(expectedJson(403, { error: 'Forbidden' }))
+  expect(response).toEqual(expectedJson(403, { error: 'forbidden' }))
   expect(createPark).not.toHaveBeenCalled()
 })
 
 test('returns 403 for a hikers-viewer caller', async () => {
   const createPark = vi.fn()
   const response = await createHandler({ createPark })(eventWith([HIKERS_VIEWER_GROUP], validBody))
-  expect(response).toEqual(expectedJson(403, { error: 'Forbidden' }))
+  expect(response).toEqual(expectedJson(403, { error: 'forbidden' }))
   expect(createPark).not.toHaveBeenCalled()
 })
 
 test('returns 400 when request body is missing', async () => {
   const createPark = vi.fn()
   const response = await createHandler({ createPark })(eventWith([HIKERS_EDITOR_GROUP]))
-  expect(response).toEqual(expectedJson(400, { error: 'Invalid JSON body' }))
+  expect(response).toEqual(expectedJson(400, { error: 'invalid_json' }))
   expect(createPark).not.toHaveBeenCalled()
 })
 
 test('returns 400 when request body is malformed JSON', async () => {
   const createPark = vi.fn()
   const response = await createHandler({ createPark })(eventWith([HIKERS_EDITOR_GROUP], '{not-json'))
-  expect(response).toEqual(expectedJson(400, { error: 'Invalid JSON body' }))
+  expect(response).toEqual(expectedJson(400, { error: 'invalid_json' }))
   expect(createPark).not.toHaveBeenCalled()
 })
 
@@ -68,15 +68,15 @@ test('returns 400 with issues when park payload is invalid', async () => {
   )
   expect(response.statusCode).toBe(400)
   const payload = JSON.parse(response.body ?? 'null')
-  expect(payload.error).toBe('Invalid park')
-  expect(payload.issues.map((i: { path: string }) => i.path)).toEqual(['name'])
+  expect(payload.error).toBe('invalid_park')
+  expect(payload.issues).toEqual([{ path: 'name', code: 'too_short', min: 1 }])
   expect(createPark).not.toHaveBeenCalled()
 })
 
 test('returns 409 when createPark throws ParkConflictError', async () => {
   const createPark = vi.fn().mockRejectedValue(new ParkConflictError('duplicate'))
   const response = await createHandler({ createPark })(eventWith([HIKERS_EDITOR_GROUP], validBody))
-  expect(response).toEqual(expectedJson(409, { error: 'A park with this name already exists' }))
+  expect(response).toEqual(expectedJson(409, { error: 'park_name_taken' }))
 })
 
 test('returns 500 without leaking internals when createPark throws', async () => {
@@ -84,7 +84,7 @@ test('returns 500 without leaking internals when createPark throws', async () =>
   try {
     const createPark = vi.fn().mockRejectedValue(new Error('DynamoDB throttle details'))
     const response = await createHandler({ createPark })(eventWith([HIKERS_EDITOR_GROUP], validBody))
-    expect(response).toEqual(expectedJson(500, { error: 'Internal server error' }))
+    expect(response).toEqual(expectedJson(500, { error: 'internal_error' }))
     expect(errSpy).toHaveBeenCalledTimes(1)
   } finally {
     errSpy.mockRestore()

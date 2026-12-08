@@ -59,6 +59,6 @@ test('forbiddenResponse returns a 403 JSON response', () => {
   expect(forbiddenResponse()).toEqual({
     statusCode: 403,
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ error: 'Forbidden' }),
+    body: JSON.stringify({ error: 'forbidden' }),
   })
 })

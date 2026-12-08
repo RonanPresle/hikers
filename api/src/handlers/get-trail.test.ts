@@ -25,7 +25,7 @@ test('returns 200 and trail for a hikers-viewer caller', async () => {
 test('returns 403 when cognito:groups claim is missing', async () => {
   const getTrail = vi.fn()
   const response = await createHandler({ getTrail })(eventWith(undefined, 't1'))
-  expect(response).toEqual({ statusCode: 403, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ error: 'Forbidden' }) })
+  expect(response).toEqual({ statusCode: 403, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ error: 'forbidden' }) })
   expect(getTrail).not.toHaveBeenCalled()
 })
 
@@ -33,7 +33,7 @@ test('returns 403 for a caller in an unrelated group', async () => {
   const getTrail = vi.fn()
   const response = await createHandler({ getTrail })(eventWith(['other-app-admin'], 't1'))
   expect(response.statusCode).toBe(403)
-  expect(JSON.parse(response.body ?? 'null')).toEqual({ error: 'Forbidden' })
+  expect(JSON.parse(response.body ?? 'null')).toEqual({ error: 'forbidden' })
   expect(getTrail).not.toHaveBeenCalled()
 })
 
@@ -47,14 +47,14 @@ test('returns 200 and trail for a hikers-editor caller', async () => {
 test('returns 404 when trail does not exist', async () => {
   const getTrail = vi.fn().mockResolvedValue(null)
   const response = await createHandler({ getTrail })(eventWith([HIKERS_VIEWER_GROUP], 'missing'))
-  expect(response).toEqual({ statusCode: 404, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ error: 'Trail not found' }) })
+  expect(response).toEqual({ statusCode: 404, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ error: 'trail_not_found' }) })
   expect(getTrail).toHaveBeenCalledWith('missing')
 })
 
 test('returns 404 without calling getTrail when id path parameter is missing', async () => {
   const getTrail = vi.fn()
   const response = await createHandler({ getTrail })(eventWith([HIKERS_VIEWER_GROUP]))
-  expect(response).toEqual({ statusCode: 404, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ error: 'Trail not found' }) })
+  expect(response).toEqual({ statusCode: 404, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ error: 'trail_not_found' }) })
   expect(getTrail).not.toHaveBeenCalled()
 })
 
@@ -62,7 +62,7 @@ test('returns 404 without calling getTrail when id path parameter is blank', asy
   const getTrail = vi.fn()
   const response = await createHandler({ getTrail })(eventWith([HIKERS_VIEWER_GROUP], '   '))
   expect(response.statusCode).toBe(404)
-  expect(JSON.parse(response.body ?? 'null')).toEqual({ error: 'Trail not found' })
+  expect(JSON.parse(response.body ?? 'null')).toEqual({ error: 'trail_not_found' })
   expect(getTrail).not.toHaveBeenCalled()
 })
 
@@ -71,7 +71,7 @@ test('returns 500 without leaking internals when getTrail throws', async () => {
   try {
     const getTrail = vi.fn().mockRejectedValue(new Error('DynamoDB throttle details'))
     const response = await createHandler({ getTrail })(eventWith([HIKERS_VIEWER_GROUP], 't1'))
-    expect(response).toEqual({ statusCode: 500, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ error: 'Internal server error' }) })
+    expect(response).toEqual({ statusCode: 500, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ error: 'internal_error' }) })
     expect(errSpy).toHaveBeenCalledTimes(1)
   } finally {
     errSpy.mockRestore()

@@ -33,7 +33,7 @@ test('responds with 403 when cognito:groups claim is missing', async () => {
   expect(response).toEqual({
     statusCode: 403,
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ error: 'Forbidden' }),
+    body: JSON.stringify({ error: 'forbidden' }),
   })
   expect(listTrails).not.toHaveBeenCalled()
 })
@@ -42,7 +42,7 @@ test('responds with 403 for a caller in an unrelated group', async () => {
   const listTrails = vi.fn()
   const response = await createHandler({ listTrails })(eventWithGroups(['other-app-admin']))
   expect(response.statusCode).toBe(403)
-  expect(JSON.parse(response.body ?? 'null')).toEqual({ error: 'Forbidden' })
+  expect(JSON.parse(response.body ?? 'null')).toEqual({ error: 'forbidden' })
   expect(listTrails).not.toHaveBeenCalled()
 })
 
@@ -58,7 +58,7 @@ test('returns 500 without leaking internals when listTrails throws', async () =>
   try {
     const listTrails = vi.fn().mockRejectedValue(new Error('DynamoDB throttle details'))
     const response = await createHandler({ listTrails })(eventWithGroups([HIKERS_VIEWER_GROUP]))
-    expect(response).toEqual({ statusCode: 500, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ error: 'Internal server error' }) })
+    expect(response).toEqual({ statusCode: 500, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ error: 'internal_error' }) })
     expect(errSpy).toHaveBeenCalledTimes(1)
   } finally {
     errSpy.mockRestore()

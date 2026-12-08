@@ -33,22 +33,22 @@ test('returns 200 and updated park for a hikers-editor caller', async () => {
 })
 
 test('returns 403 when cognito:groups claim is missing', () =>
-  expectRejected(eventWith(undefined, 'p1', validBody), 403, 'Forbidden'))
+  expectRejected(eventWith(undefined, 'p1', validBody), 403, 'forbidden'))
 
 test('returns 403 for a hikers-viewer caller', () =>
-  expectRejected(eventWith([HIKERS_VIEWER_GROUP], 'p1', validBody), 403, 'Forbidden'))
+  expectRejected(eventWith([HIKERS_VIEWER_GROUP], 'p1', validBody), 403, 'forbidden'))
 
 test('returns 404 when id path parameter is missing', () =>
-  expectRejected(eventWith([HIKERS_EDITOR_GROUP], undefined, validBody), 404, 'Park not found'))
+  expectRejected(eventWith([HIKERS_EDITOR_GROUP], undefined, validBody), 404, 'park_not_found'))
 
 test('returns 404 when id path parameter is blank', () =>
-  expectRejected(eventWith([HIKERS_EDITOR_GROUP], '   ', validBody), 404, 'Park not found'))
+  expectRejected(eventWith([HIKERS_EDITOR_GROUP], '   ', validBody), 404, 'park_not_found'))
 
 test('returns 400 when request body is missing', () =>
-  expectRejected(eventWith([HIKERS_EDITOR_GROUP], 'p1'), 400, 'Invalid JSON body'))
+  expectRejected(eventWith([HIKERS_EDITOR_GROUP], 'p1'), 400, 'invalid_json'))
 
 test('returns 400 when request body is malformed JSON', () =>
-  expectRejected(eventWith([HIKERS_EDITOR_GROUP], 'p1', '{not-json'), 400, 'Invalid JSON body'))
+  expectRejected(eventWith([HIKERS_EDITOR_GROUP], 'p1', '{not-json'), 400, 'invalid_json'))
 
 test('decodes base64-encoded request body', async () => {
   const updatePark = vi.fn().mockResolvedValue(updatedPark)
@@ -65,21 +65,21 @@ test('returns 400 with issues when park payload is invalid', async () => {
   )
   expect(response.statusCode).toBe(400)
   const payload = JSON.parse(response.body ?? 'null')
-  expect(payload.error).toBe('Invalid park')
-  expect(payload.issues.map((i: { path: string }) => i.path)).toEqual(['name'])
+  expect(payload.error).toBe('invalid_park')
+  expect(payload.issues).toEqual([{ path: 'name', code: 'too_short', min: 1 }])
   expect(updatePark).not.toHaveBeenCalled()
 })
 
 test('returns 404 when updatePark throws ParkNotFoundError', async () => {
   const updatePark = vi.fn().mockRejectedValue(new ParkNotFoundError('missing'))
   const response = await createHandler({ updatePark })(eventWith([HIKERS_EDITOR_GROUP], 'p1', validBody))
-  expect(response).toEqual(expectedJson(404, { error: 'Park not found' }))
+  expect(response).toEqual(expectedJson(404, { error: 'park_not_found' }))
 })
 
 test('returns 409 when updatePark throws ParkConflictError', async () => {
   const updatePark = vi.fn().mockRejectedValue(new ParkConflictError('duplicate'))
   const response = await createHandler({ updatePark })(eventWith([HIKERS_EDITOR_GROUP], 'p1', validBody))
-  expect(response).toEqual(expectedJson(409, { error: 'A park with this name already exists' }))
+  expect(response).toEqual(expectedJson(409, { error: 'park_name_taken' }))
 })
 
 test('returns 500 without leaking internals when updatePark throws', async () => {
@@ -87,7 +87,7 @@ test('returns 500 without leaking internals when updatePark throws', async () =>
   try {
     const updatePark = vi.fn().mockRejectedValue(new Error('DynamoDB throttle details'))
     const response = await createHandler({ updatePark })(eventWith([HIKERS_EDITOR_GROUP], 'p1', validBody))
-    expect(response).toEqual(expectedJson(500, { error: 'Internal server error' }))
+    expect(response).toEqual(expectedJson(500, { error: 'internal_error' }))
     expect(errSpy).toHaveBeenCalledTimes(1)
   } finally {
     errSpy.mockRestore()

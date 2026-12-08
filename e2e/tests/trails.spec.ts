@@ -61,32 +61,32 @@ test('authenticated editor can manage parks and trails and sign out', async ({
   await submitButton.click()
 
   const banner = page.getByRole('banner')
-  const signOutButton = banner.getByRole('button', { name: `${email} · Sign out` })
+  const signOutButton = banner.getByRole('button', { name: `${email} · Se déconnecter` })
   await expect(signOutButton).toHaveText(email.charAt(0).toUpperCase())
-  await expect(banner.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Catalogue' })).toBeVisible()
-  const addTrailButton = page.getByRole('button', { name: 'Add trail' })
+  await expect(banner.getByRole('navigation', { name: 'Principale' }).getByRole('link', { name: 'Catalogue' })).toBeVisible()
+  const addTrailButton = page.getByRole('button', { name: 'Ajouter un sentier' })
   await expect(addTrailButton).toBeVisible()
   expect(authHeader, 'Expected Bearer Authorization header from API request').toMatch(/^Bearer .+/)
 
   const catalogueTabs = page.getByRole('radiogroup', { name: 'Catalogue' })
   // The tab radios are visually hidden by the design system: click their labels, as people do.
-  const openTab = (name: 'Trails' | 'Parks') =>
+  const openTab = (name: 'Sentiers' | 'Parcs') =>
     catalogueTabs.locator('label').filter({ hasText: new RegExp(`^${name} \\(`) }).click()
-  const addParkButton = page.getByRole('button', { name: 'Add park' })
-  const parksTable = page.getByRole('table', { name: 'Parks' })
+  const addParkButton = page.getByRole('button', { name: 'Ajouter un parc' })
+  const parksTable = page.getByRole('table', { name: 'Parcs' })
   const parkRow = (name: string) =>
     parksTable
       .locator('tbody tr')
       .filter({ has: page.getByRole('cell', { name, exact: true }) })
 
-  const trailsTable = page.getByRole('table', { name: 'Trails' })
+  const trailsTable = page.getByRole('table', { name: 'Sentiers' })
   const trailRow = (name: string) =>
     trailsTable
       .locator('tbody tr')
       .filter({ has: page.getByRole('cell', { name, exact: true }) })
 
   const form = page.getByRole('dialog').locator('form')
-  const confirmDialog = page.getByRole('dialog', { name: /^Delete "/ })
+  const confirmDialog = page.getByRole('dialog', { name: /^Supprimer « / })
 
   const suffix = randomUUID().slice(0, 8)
   const initialParkName = `E2E Park ${suffix}`
@@ -97,16 +97,16 @@ test('authenticated editor can manage parks and trails and sign out', async ({
   let createdTrailId: string | null = null
 
   try {
-    await openTab('Parks')
+    await openTab('Parcs')
     await expect(addParkButton).toBeVisible()
 
     await addParkButton.click()
-    await form.getByLabel('Name').fill(initialParkName)
+    await form.getByLabel('Nom').fill(initialParkName)
     const [createParkResponse] = await Promise.all([
       page.waitForResponse(
         (res) => new URL(res.url()).pathname === '/api/parks' && res.request().method() === 'POST',
       ),
-      form.getByRole('button', { name: 'Save' }).click(),
+      form.getByRole('button', { name: 'Enregistrer' }).click(),
     ])
     expect(createParkResponse.status()).toBe(201)
     const createdPark = (await createParkResponse.json()) as { id: string }
@@ -115,46 +115,46 @@ test('authenticated editor can manage parks and trails and sign out', async ({
     await expect(parkRow(initialParkName)).toBeVisible()
 
     await addParkButton.click()
-    await form.getByLabel('Name').fill(initialParkName)
+    await form.getByLabel('Nom').fill(initialParkName)
     const [duplicateParkResponse] = await Promise.all([
       page.waitForResponse(
         (res) => new URL(res.url()).pathname === '/api/parks' && res.request().method() === 'POST',
       ),
-      form.getByRole('button', { name: 'Save' }).click(),
+      form.getByRole('button', { name: 'Enregistrer' }).click(),
     ])
     expect(duplicateParkResponse.status()).toBe(409)
-    await expect(form.getByRole('alert')).toContainText('A park with this name already exists')
-    await form.getByRole('button', { name: 'Cancel' }).click()
+    await expect(form.getByRole('alert')).toContainText('Un parc avec ce nom existe déjà')
+    await form.getByRole('button', { name: 'Annuler' }).click()
 
-    await parkRow(initialParkName).getByRole('button', { name: 'Edit' }).click()
-    await form.getByLabel('Name').fill(updatedParkName)
+    await parkRow(initialParkName).getByRole('button', { name: 'Modifier' }).click()
+    await form.getByLabel('Nom').fill(updatedParkName)
     const [updateParkResponse] = await Promise.all([
       page.waitForResponse(
         (res) =>
           new URL(res.url()).pathname === `/api/parks/${encodeURIComponent(parkId)}` &&
           res.request().method() === 'PUT',
       ),
-      form.getByRole('button', { name: 'Save' }).click(),
+      form.getByRole('button', { name: 'Enregistrer' }).click(),
     ])
     expect(updateParkResponse.status()).toBe(200)
     await expect(parkRow(updatedParkName)).toBeVisible()
     await expect(parkRow(initialParkName)).toHaveCount(0)
 
-    await openTab('Trails')
+    await openTab('Sentiers')
     await expect(addTrailButton).toBeVisible()
 
     await addTrailButton.click()
-    await form.getByLabel('Name').fill(initialTrailName)
-    await form.getByLabel('Park').selectOption(parkId)
-    await form.getByLabel('Length (km)').fill('8.5')
-    await form.getByLabel('Elevation gain (m)').fill('420')
+    await form.getByLabel('Nom').fill(initialTrailName)
+    await form.getByLabel('Parc').selectOption(parkId)
+    await form.getByLabel('Longueur (km)').fill('8.5')
+    await form.getByLabel('Dénivelé positif (m)').fill('420')
 
     const [createTrailResponse] = await Promise.all([
       page.waitForResponse(
         (res) =>
           new URL(res.url()).pathname === '/api/trails' && res.request().method() === 'POST',
       ),
-      form.getByRole('button', { name: 'Save' }).click(),
+      form.getByRole('button', { name: 'Enregistrer' }).click(),
     ])
     expect(createTrailResponse.status()).toBe(201)
     const createdTrail = (await createTrailResponse.json()) as { id: string }
@@ -163,9 +163,9 @@ test('authenticated editor can manage parks and trails and sign out', async ({
     await expect(trailRow(initialTrailName).getByRole('cell')).toHaveText([
       initialTrailName,
       updatedParkName,
-      '8.5 km',
+      '8,5 km',
       '420 m',
-      /Edit\s*Delete/,
+      /Modifier\s*Supprimer/,
     ])
 
     const parkFilter = page.locator('#park-filter')
@@ -180,54 +180,54 @@ test('authenticated editor can manage parks and trails and sign out', async ({
     })
     expect(duplicateTrailResponse.status()).toBe(409)
 
-    await trailRow(initialTrailName).getByRole('button', { name: 'Edit' }).click()
-    await form.getByLabel('Name').fill(updatedTrailName)
-    await form.getByLabel('Length (km)').fill('9.2')
-    await form.getByRole('button', { name: 'Save' }).click()
+    await trailRow(initialTrailName).getByRole('button', { name: 'Modifier' }).click()
+    await form.getByLabel('Nom').fill(updatedTrailName)
+    await form.getByLabel('Longueur (km)').fill('9.2')
+    await form.getByRole('button', { name: 'Enregistrer' }).click()
 
     await expect(trailRow(updatedTrailName).getByRole('cell')).toHaveText([
       updatedTrailName,
       updatedParkName,
-      '9.2 km',
+      '9,2 km',
       '420 m',
-      /Edit\s*Delete/,
+      /Modifier\s*Supprimer/,
     ])
 
-    await openTab('Parks')
+    await openTab('Parcs')
     await expect(parkRow(updatedParkName)).toBeVisible()
-    await parkRow(updatedParkName).getByRole('button', { name: 'Delete' }).click()
-    await expect(confirmDialog).toContainText(`Delete "${updatedParkName}"?`)
+    await parkRow(updatedParkName).getByRole('button', { name: 'Supprimer' }).click()
+    await expect(confirmDialog).toContainText(`Supprimer « ${updatedParkName} » ?`)
     const [deleteConflictResponse] = await Promise.all([
       page.waitForResponse(
         (res) =>
           new URL(res.url()).pathname === `/api/parks/${encodeURIComponent(parkId)}` &&
           res.request().method() === 'DELETE',
       ),
-      confirmDialog.getByRole('button', { name: 'Delete' }).click(),
+      confirmDialog.getByRole('button', { name: 'Supprimer' }).click(),
     ])
     expect(deleteConflictResponse.status()).toBe(409)
-    await expect(page.getByRole('alert')).toContainText('Cannot delete a park that still has trails')
+    await expect(page.getByRole('alert')).toContainText('Impossible de supprimer un parc qui contient encore des sentiers')
     await expect(parkRow(updatedParkName)).toBeVisible()
 
-    await openTab('Trails')
+    await openTab('Sentiers')
     await expect(trailRow(updatedTrailName)).toBeVisible()
-    await trailRow(updatedTrailName).getByRole('button', { name: 'Delete' }).click()
-    await expect(confirmDialog).toContainText(`Delete "${updatedTrailName}"?`)
-    await confirmDialog.getByRole('button', { name: 'Delete' }).click()
+    await trailRow(updatedTrailName).getByRole('button', { name: 'Supprimer' }).click()
+    await expect(confirmDialog).toContainText(`Supprimer « ${updatedTrailName} » ?`)
+    await confirmDialog.getByRole('button', { name: 'Supprimer' }).click()
     await expect(trailRow(updatedTrailName)).toHaveCount(0)
     createdTrailId = null
 
-    await openTab('Parks')
+    await openTab('Parcs')
     await expect(parkRow(updatedParkName)).toBeVisible()
-    await parkRow(updatedParkName).getByRole('button', { name: 'Delete' }).click()
-    await expect(confirmDialog).toContainText(`Delete "${updatedParkName}"?`)
+    await parkRow(updatedParkName).getByRole('button', { name: 'Supprimer' }).click()
+    await expect(confirmDialog).toContainText(`Supprimer « ${updatedParkName} » ?`)
     const [deleteParkResponse] = await Promise.all([
       page.waitForResponse(
         (res) =>
           new URL(res.url()).pathname === `/api/parks/${encodeURIComponent(parkId)}` &&
           res.request().method() === 'DELETE',
       ),
-      confirmDialog.getByRole('button', { name: 'Delete' }).click(),
+      confirmDialog.getByRole('button', { name: 'Supprimer' }).click(),
     ])
     expect(deleteParkResponse.status()).toBe(204)
     await expect(parkRow(updatedParkName)).toHaveCount(0)

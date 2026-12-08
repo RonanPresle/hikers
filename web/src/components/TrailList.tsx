@@ -1,7 +1,9 @@
+import { LOCALE } from '../locale.ts'
 import type { Trail } from '../types/trail.ts'
 
-const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, 'fr-CA')
-const number = (value: number) => value.toLocaleString('fr-CA')
+const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, LOCALE)
+/** Rounds as the design does: lengths to one decimal, elevations to the metre. */
+const formatNumber = (value: number, maximumFractionDigits: number) => value.toLocaleString(LOCALE, { maximumFractionDigits })
 
 /** The Parks that have Trails, the only ones worth filtering on. */
 const parksWithTrails = (trails: readonly Trail[]) =>
@@ -59,8 +61,8 @@ function TrailList({ trails, parkId, onEdit, onDelete }: TrailListProps) {
           <tr key={trail.id}>
             <td className="app-cell-name">{trail.name}</td>
             <td>{trail.parkName}</td>
-            <td>{`${number(trail.lengthKm)} km`}</td>
-            <td>{trail.elevationGainM === null ? '' : `${number(trail.elevationGainM)} m`}</td>
+            <td>{`${formatNumber(trail.lengthKm, 1)} km`}</td>
+            <td>{trail.elevationGainM === null ? '' : `${formatNumber(trail.elevationGainM, 0)} m`}</td>
             {showActions && (
               <td className="app-cell-actions">
                 {onEdit && <button type="button" className="btn btn-ghost app-row-action" onClick={() => onEdit(trail)}>Modifier</button>}

@@ -46,14 +46,14 @@ test('sorts trails alphabetically by name, accent and apostrophe aware', () => {
   ])
 })
 
-test('shows the length in km with a French decimal comma', () => {
+test('shows the length in km to one decimal, with a French decimal comma', () => {
   const [row] = renderBodyRows([fixtureTrails[2]])
 
-  expect(row.cells[2]).toHaveTextContent('0,72 km')
+  expect(row.cells[2]).toHaveTextContent('0,7 km')
 })
 
-test('shows the elevation gain in m', () => {
-  const [row] = renderBodyRows([fixtureTrails[1]])
+test('shows the elevation gain in whole m', () => {
+  const [row] = renderBodyRows([{ ...fixtureTrails[1], elevationGainM: 340.4 }])
 
   expect(row.cells[3]).toHaveTextContent('340 m')
 })

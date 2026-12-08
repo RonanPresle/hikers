@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { LOCALE } from '../locale.ts'
 import type { Park } from '../types/park.ts'
 import type { Trail, TrailInput } from '../types/trail.ts'
 import Dialog from './Dialog.tsx'
@@ -18,7 +19,7 @@ function TrailForm({ parks, initialTrail, onSubmit, onCancel }: TrailFormProps) 
   const [elevationGainM, setElevationGainM] = useState(initialTrail?.elevationGainM != null ? String(initialTrail.elevationGainM) : '')
   const [errors, setErrors] = useState<FormErrors>({})
   const [submitting, setSubmitting] = useState(false)
-  const sortedParks = [...parks].sort((a, b) => a.name.localeCompare(b.name, 'fr-CA'))
+  const sortedParks = [...parks].sort((a, b) => a.name.localeCompare(b.name, LOCALE))
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()

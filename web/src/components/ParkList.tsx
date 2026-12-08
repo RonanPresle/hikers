@@ -1,3 +1,4 @@
+import { LOCALE } from '../locale.ts'
 import type { Park } from '../types/park.ts'
 import type { Trail } from '../types/trail.ts'
 
@@ -11,7 +12,7 @@ type ParkListProps = {
 
 function ParkList({ parks, trails, onEdit, onDelete }: ParkListProps) {
   const showActions = Boolean(onEdit || onDelete)
-  const sortedParks = [...parks].sort((a, b) => a.name.localeCompare(b.name, 'fr-CA'))
+  const sortedParks = [...parks].sort((a, b) => a.name.localeCompare(b.name, LOCALE))
   const trailCounts = new Map<string, number>()
   for (const trail of trails) trailCounts.set(trail.parkId, (trailCounts.get(trail.parkId) ?? 0) + 1)
 

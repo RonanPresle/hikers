@@ -34,7 +34,7 @@ type CatalogueToolbarProps = {
 }
 
 function CatalogueToolbar({ tab, onTab, trails, parks, parkFilter, onParkFilter }: CatalogueToolbarProps) {
-  const tabs: [Tab, string][] = [['trails', `Trails (${trails.length})`], ['parks', `Parks (${parks.length})`]]
+  const tabs: [Tab, string][] = [['trails', `Sentiers (${trails.length})`], ['parks', `Parcs (${parks.length})`]]
   return (
     <div className="catalogue-toolbar">
       <div className="seg" role="radiogroup" aria-label="Catalogue">
@@ -49,8 +49,8 @@ function CatalogueToolbar({ tab, onTab, trails, parks, parkFilter, onParkFilter 
 
 function AddButton({ tab, onAdd }: { tab: Tab; onAdd: (next: Editing) => void }) {
   return tab === 'trails'
-    ? <button type="button" className="btn btn-primary" onClick={() => onAdd({ kind: 'trail', trail: null })}>Add trail</button>
-    : <button type="button" className="btn btn-primary" onClick={() => onAdd({ kind: 'park', park: null })}>Add park</button>
+    ? <button type="button" className="btn btn-primary" onClick={() => onAdd({ kind: 'trail', trail: null })}>Ajouter un sentier</button>
+    : <button type="button" className="btn btn-primary" onClick={() => onAdd({ kind: 'park', park: null })}>Ajouter un parc</button>
 }
 
 type EditFormProps = {
@@ -75,10 +75,10 @@ type DeleteConfirmationProps = { confirmation: PendingDelete; deleting: boolean;
 function DeleteConfirmation({ confirmation, deleting, onCancel, onConfirm }: DeleteConfirmationProps) {
   const name = confirmation.kind === 'trail' ? confirmation.trail.name : confirmation.park.name
   return (
-    <Dialog title={`Delete "${name}"?`} onClose={onCancel}>
+    <Dialog title={`Supprimer « ${name} » ?`} onClose={onCancel}>
       <div className="dialog-actions">
-        <button type="button" className="btn btn-secondary" disabled={deleting} onClick={onCancel}>Cancel</button>
-        <button type="button" className="btn btn-primary" disabled={deleting} onClick={onConfirm}>Delete</button>
+        <button type="button" className="btn btn-secondary" disabled={deleting} onClick={onCancel}>Annuler</button>
+        <button type="button" className="btn btn-primary" disabled={deleting} onClick={onConfirm}>Supprimer</button>
       </div>
     </Dialog>
   )
@@ -97,7 +97,7 @@ type CatalogueTableProps = {
 function CatalogueTable({ tab, trails, parks, parkFilter, onEdit, onDelete }: CatalogueTableProps) {
   switch (tab) {
     case 'trails':
-      return trails.length === 0 ? <p className="app-table-empty">No trails yet.</p> : (
+      return trails.length === 0 ? <p className="app-table-empty">Aucun sentier pour l'instant.</p> : (
         <TrailList
           trails={trails} parkId={parkFilter}
           onEdit={onEdit && ((trail) => onEdit({ kind: 'trail', trail }))}
@@ -105,7 +105,7 @@ function CatalogueTable({ tab, trails, parks, parkFilter, onEdit, onDelete }: Ca
         />
       )
     case 'parks':
-      return parks.length === 0 ? <p className="app-table-empty">No parks yet.</p> : (
+      return parks.length === 0 ? <p className="app-table-empty">Aucun parc pour l'instant.</p> : (
         <ParkList
           parks={parks} trails={trails}
           onEdit={onEdit && ((park) => onEdit({ kind: 'park', park }))}
@@ -137,18 +137,18 @@ function CataloguePage({ canEdit, notEditor }: { canEdit: boolean; notEditor: bo
     if (form?.kind !== 'trail') return null
     const outcome = await catalogue.saveTrail(form.trail, input)
     if (outcome.kind === 'ok') setEditing(null)
-    return formErrors(outcome, 'Could not save trail. Please try again.')
+    return formErrors(outcome, "Impossible d'enregistrer le sentier. Réessaie.")
   }
   const handleSavePark = async (input: ParkInput) => {
     if (form?.kind !== 'park') return null
     const outcome = await catalogue.savePark(form.park, input)
     if (outcome.kind === 'ok') setEditing(null)
-    return formErrors(outcome, 'Could not save park. Please try again.')
+    return formErrors(outcome, "Impossible d'enregistrer le parc. Réessaie.")
   }
   const deleteTrail = async (trail: Trail) => {
     const outcome = await catalogue.removeTrail(trail)
     if (outcome.kind === 'ok') stopEditingIf((e) => e.kind === 'trail' && e.trail?.id === trail.id)
-    return outcome.kind === 'failed' ? 'Could not delete trail. Please try again.' : null
+    return outcome.kind === 'failed' ? 'Impossible de supprimer le sentier. Réessaie.' : null
   }
   const deletePark = async (park: Park) => {
     const outcome = await catalogue.removePark(park)
@@ -156,7 +156,7 @@ function CataloguePage({ canEdit, notEditor }: { canEdit: boolean; notEditor: bo
       case 'ok': stopEditingIf((e) => e.kind === 'park' && e.park?.id === park.id); return null
       case 'interrupted': return null
       case 'conflict': return outcome.message
-      case 'failed': return 'Could not delete park. Please try again.'
+      case 'failed': return 'Impossible de supprimer le parc. Réessaie.'
     }
   }
   const cancelDelete = () => { if (!deleting) setPendingDelete(null) }
@@ -172,21 +172,21 @@ function CataloguePage({ canEdit, notEditor }: { canEdit: boolean; notEditor: bo
       <div className="catalogue-head">
         <div>
           <h1>Catalogue</h1>
-          <p className="catalogue-subtitle">Every trail we hike, grouped by park.</p>
+          <p className="catalogue-subtitle">Les sentiers et parcs qu'on peut associer à une sortie.</p>
         </div>
         {canEdit && status === 'ok' && <AddButton tab={tab} onAdd={startEditing} />}
       </div>
       {notEditor && !noticeDismissed && (
-        <Banner role="status" action="Dismiss" onAction={() => setNoticeDismissed(true)}>You can no longer edit Hikers.</Banner>
+        <Banner role="status" action="Fermer" onAction={() => setNoticeDismissed(true)}>Tu ne peux plus modifier Hikers.</Banner>
       )}
       {status === 'error' ? (
-        <Banner role="alert" action="Retry" onAction={catalogue.retry}>Could not load the catalogue.</Banner>
+        <Banner role="alert" action="Réessayer" onAction={catalogue.retry}>Impossible de charger le catalogue.</Banner>
       ) : status === 'loading' ? (
-        <p role="status">Loading catalogue…</p>
+        <p role="status">Chargement du catalogue…</p>
       ) : (
         <>
           <CatalogueToolbar tab={tab} onTab={setTab} trails={trails} parks={parks} parkFilter={parkFilter} onParkFilter={setParkFilter} />
-          {pageError && <Banner role="alert" action="Dismiss" onAction={() => setPageError(null)}>{pageError}</Banner>}
+          {pageError && <Banner role="alert" action="Fermer" onAction={() => setPageError(null)}>{pageError}</Banner>}
           {form && <EditForm form={form} parks={parks} onSaveTrail={handleSaveTrail} onSavePark={handleSavePark} onCancel={() => setEditing(null)} />}
           {confirmation && <DeleteConfirmation confirmation={confirmation} deleting={deleting} onCancel={cancelDelete} onConfirm={() => { void handleConfirmDelete() }} />}
           <div className="app-table-wrap">

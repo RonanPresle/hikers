@@ -17,11 +17,11 @@ function ParkList({ parks, trails, onEdit, onDelete }: ParkListProps) {
 
   return (
     <table className="table app-table-parks">
-      <caption className="visually-hidden">Parks</caption>
+      <caption className="visually-hidden">Parcs</caption>
       <thead>
         <tr>
-          <th scope="col">Name</th>
-          <th scope="col">Trails</th>
+          <th scope="col">Nom</th>
+          <th scope="col">Sentiers</th>
           {showActions && <th scope="col" className="app-cell-actions">Actions</th>}
         </tr>
       </thead>
@@ -32,8 +32,8 @@ function ParkList({ parks, trails, onEdit, onDelete }: ParkListProps) {
             <td>{trailCounts.get(park.id) ?? 0}</td>
             {showActions && (
               <td className="app-cell-actions">
-                {onEdit && <button type="button" className="btn btn-ghost app-row-action" onClick={() => onEdit(park)}>Edit</button>}
-                {onDelete && <button type="button" className="btn btn-ghost app-row-action app-row-action-muted" onClick={() => onDelete(park)}>Delete</button>}
+                {onEdit && <button type="button" className="btn btn-ghost app-row-action" onClick={() => onEdit(park)}>Modifier</button>}
+                {onDelete && <button type="button" className="btn btn-ghost app-row-action app-row-action-muted" onClick={() => onDelete(park)}>Supprimer</button>}
               </td>
             )}
           </tr>

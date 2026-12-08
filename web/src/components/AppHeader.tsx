@@ -8,7 +8,7 @@ type AppHeaderProps = {
 }
 
 function AppHeader({ email, canEdit, onSignOut }: AppHeaderProps) {
-  const signOutLabel = email ? `${email} · Sign out` : 'Sign out'
+  const signOutLabel = email ? `${email} · Se déconnecter` : 'Se déconnecter'
 
   return (
     <header className="app-header">
@@ -17,13 +17,13 @@ function AppHeader({ email, canEdit, onSignOut }: AppHeaderProps) {
           <span className="app-logo"><MountainIcon size={17} /></span>
           <span className="nav-brand">Hikers</span>
         </Link>
-        <nav aria-label="Main" className="app-nav">
+        <nav aria-label="Principale" className="app-nav">
           <Link to="/" aria-current="page" className="app-nav-link">Catalogue</Link>
         </nav>
         <div className="app-header-end">
           {!canEdit && (
-            <span className="app-badge" title="You can browse everything but change nothing.">
-              <EyeIcon size={15} />Read-only
+            <span className="app-badge" title="Accès en lecture seule : tu peux tout consulter, mais rien modifier.">
+              <EyeIcon size={15} />Lecture seule
             </span>
           )}
           <button type="button" className="btn btn-secondary btn-icon app-avatar" title={signOutLabel} aria-label={signOutLabel} onClick={onSignOut}>

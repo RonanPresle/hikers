@@ -43,20 +43,21 @@ const parkSchema = z.object({ id: z.string(), name: z.string() }) satisfies z.Zo
 const trailSchema = z.object({
   id: z.string(), name: z.string(), parkId: z.string(), parkName: z.string(), lengthKm: z.number(), elevationGainM: z.number().nullable(),
 }) satisfies z.ZodType<Trail>
-// Error bodies only refine the message: anything malformed falls back to the defaults.
+const INVALID_FIELD = 'Valeur invalide.'
+const PARK_MESSAGES = { invalid: "Ce parc n'est pas valide.", conflict: 'Un parc avec ce nom existe déjà' }
+const TRAIL_MESSAGES = { invalid: "Ce sentier n'est pas valide.", conflict: 'Un sentier avec ce nom existe déjà dans ce parc' }
+const PARK_IN_USE = 'Impossible de supprimer un parc qui contient encore des sentiers'
+
+// The API answers in English: only the paths of the fields it refuses are kept, and the messages are ours.
 const errorBodySchema = z.object({
-  error: z.string().optional().catch(undefined),
-  issues: z.array(z.object({ path: z.string(), message: z.string() })).optional().catch(undefined),
+  issues: z.array(z.object({ path: z.string() })).optional().catch(undefined),
 }).catch({})
 
-const readError = async (res: Response) => {
+const invalidFields = async (res: Response) => {
   const body: unknown = await res.json().catch(() => undefined)
-  return errorBodySchema.parse(body)
+  return Object.fromEntries((errorBodySchema.parse(body).issues ?? []).map((i) => [i.path, INVALID_FIELD]))
 }
 const removed = (res: Response): RemoveOutcome => (res.ok ? { kind: 'ok' } : FAILED)
-
-const PARK_MESSAGES = { invalid: 'Invalid park', conflict: 'A park with this name already exists' }
-const TRAIL_MESSAGES = { invalid: 'Invalid trail', conflict: 'A trail with this name already exists in this park' }
 
 export function createHikersApi(deps: HikersApiDeps): HikersApi {
   const doFetch = deps.fetch ?? ((input, init) => fetch(input, init))
@@ -91,11 +92,8 @@ export function createHikersApi(deps: HikersApiDeps): HikersApi {
   const save = async <T>(method: string, path: string, input: unknown, schema: z.ZodType<T>, messages: { invalid: string; conflict: string }): Promise<SaveOutcome<T>> => {
     const res = await send(method, path, input)
     if ('kind' in res) return res
-    if (res.status === 400) {
-      const { error, issues } = await readError(res)
-      return { kind: 'invalid', message: error ?? messages.invalid, fields: Object.fromEntries((issues ?? []).map((i) => [i.path, i.message])) }
-    }
-    if (res.status === 409) return { kind: 'conflict', message: (await readError(res)).error ?? messages.conflict }
+    if (res.status === 400) return { kind: 'invalid', message: messages.invalid, fields: await invalidFields(res) }
+    if (res.status === 409) return { kind: 'conflict', message: messages.conflict }
     return res.ok ? readOk(res, schema) : FAILED
   }
 
@@ -107,7 +105,7 @@ export function createHikersApi(deps: HikersApiDeps): HikersApi {
       remove: async (id) => {
         const res = await send('DELETE', `/api/parks/${encodeURIComponent(id)}`)
         if ('kind' in res) return res
-        if (res.status === 409) return { kind: 'conflict', message: (await readError(res)).error ?? 'Cannot delete a park that still has trails' }
+        if (res.status === 409) return { kind: 'conflict', message: PARK_IN_USE }
         return removed(res)
       },
     },

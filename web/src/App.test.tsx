@@ -50,7 +50,7 @@ test('signs out from the header', async () => {
   render(<App />)
 
   fireEvent.click(
-    await screen.findByRole('button', { name: 'hiker@example.com · Sign out' }),
+    await screen.findByRole('button', { name: 'hiker@example.com · Se déconnecter' }),
   )
   expect(authMocks.signOut).toHaveBeenCalledTimes(1)
 })
@@ -91,16 +91,16 @@ test('shows forbidden alert and hides trail table on 403 response', async () => 
   render(<App />)
 
   const alert = await screen.findByRole('alert')
-  expect(alert).toHaveTextContent('You do not have access to Hikers')
+  expect(alert).toHaveTextContent('Tu n\'as pas accès à Hikers.')
   expect(screen.queryByRole('table')).not.toBeInTheDocument()
 })
 
-test('calls signOut when clicking Sign out in the 403 alert', async () => {
+test('calls signOut when clicking Se déconnecter in the 403 alert', async () => {
   fetchMock.mockResolvedValue({ ok: false, status: 403, json: () => Promise.resolve({}) })
   render(<App />)
 
   const alert = await screen.findByRole('alert')
-  fireEvent.click(within(alert).getByRole('button', { name: 'Sign out' }))
+  fireEvent.click(within(alert).getByRole('button', { name: 'Se déconnecter' }))
   expect(authMocks.signOut).toHaveBeenCalledTimes(1)
 })
 
@@ -109,16 +109,16 @@ test('shows session expired alert and hides trail table on 401 response', async 
   render(<App />)
 
   const alert = await screen.findByRole('alert')
-  expect(alert).toHaveTextContent('Your session has expired. Please sign in again.')
+  expect(alert).toHaveTextContent('Ta session a expiré. Reconnecte-toi.')
   expect(screen.queryByRole('table')).not.toBeInTheDocument()
 })
 
-test('calls signInWithRedirect when clicking Sign in again in the 401 alert', async () => {
+test('calls signInWithRedirect when clicking Se reconnecter in the 401 alert', async () => {
   fetchMock.mockResolvedValue({ ok: false, status: 401, json: () => Promise.resolve({}) })
   render(<App />)
 
   const alert = await screen.findByRole('alert')
-  fireEvent.click(within(alert).getByRole('button', { name: 'Sign in again' }))
+  fireEvent.click(within(alert).getByRole('button', { name: 'Se reconnecter' }))
   expect(authMocks.signInWithRedirect).toHaveBeenCalledWith({ options: { prompt: 'LOGIN' } })
 })
 
@@ -134,8 +134,8 @@ test('prompts to sign in again without calling fetch when access token is missin
   render(<App />)
 
   const alert = await screen.findByRole('alert')
-  expect(alert).toHaveTextContent('Your session has expired. Please sign in again.')
-  expect(within(alert).getByRole('button', { name: 'Sign in again' })).toBeInTheDocument()
+  expect(alert).toHaveTextContent('Ta session a expiré. Reconnecte-toi.')
+  expect(within(alert).getByRole('button', { name: 'Se reconnecter' })).toBeInTheDocument()
   expect(screen.queryByRole('table')).not.toBeInTheDocument()
   expect(fetchMock).not.toHaveBeenCalled()
 })

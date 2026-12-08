@@ -16,7 +16,7 @@ export type Session = { email: string; canEdit: boolean; notEditor: boolean; sig
 type AuthGateProps = { children: ReactNode | ((session: Session) => ReactNode) }
 
 const toMessage = (error: unknown) =>
-  error instanceof Error && error.message ? error.message : 'Sign-in failed.'
+  error instanceof Error && error.message ? error.message : 'La connexion a échoué.'
 
 function AuthGate({ children }: AuthGateProps) {
   const [state, setState] = useState<AuthState>({ status: 'loading' })
@@ -65,24 +65,24 @@ function AuthGate({ children }: AuthGateProps) {
     })()
     return () => { cancelled = true }
   }, [])
-  if (state.status === 'config-error') return <p role="alert">Failed to load authentication configuration.</p>
-  if (state.status === 'redirecting') return <p role="status">Redirecting to sign in…</p>
+  if (state.status === 'config-error') return <p role="alert">Impossible de charger la configuration de connexion.</p>
+  if (state.status === 'redirecting') return <p role="status">Redirection vers la connexion…</p>
   if (state.status === 'session-expired') return (
     <div role="alert">
-      <p>Your session has expired. Please sign in again.</p>
-      <button type="button" onClick={() => { void signInWithRedirect({ options: { prompt: 'LOGIN' } }).catch(() => {}) }}>Sign in again</button>
+      <p>Ta session a expiré. Reconnecte-toi.</p>
+      <button type="button" onClick={() => { void signInWithRedirect({ options: { prompt: 'LOGIN' } }).catch(() => {}) }}>Se reconnecter</button>
     </div>
   )
   if (state.status === 'no-access') return (
     <div role="alert">
-      <p>You do not have access to Hikers</p>
-      <button type="button" onClick={handleSignOut}>Sign out</button>
+      <p>Tu n'as pas accès à Hikers.</p>
+      <button type="button" onClick={handleSignOut}>Se déconnecter</button>
     </div>
   )
   if (state.status === 'auth-error') return (
     <div role="alert">
       <p>{state.message}</p>
-      <button type="button" onClick={handleSignIn}>Sign in</button>
+      <button type="button" onClick={handleSignIn}>Se connecter</button>
     </div>
   )
   if (state.status === 'authenticated') {
@@ -93,7 +93,7 @@ function AuthGate({ children }: AuthGateProps) {
       </HikersApiContext.Provider>
     )
   }
-  return <p role="status">Loading…</p>
+  return <p role="status">Chargement…</p>
 }
 
 export default AuthGate

@@ -46,13 +46,13 @@ const mockSignedIn = (payload: Record<string, unknown> = { email: 'hiker@example
 test('shows loading status while initializing auth', () => {
   mocks.initAuth.mockReturnValue(new Promise(() => {}))
   renderGate()
-  expect(screen.getByRole('status')).toHaveTextContent('Loading…')
+  expect(screen.getByRole('status')).toHaveTextContent('Chargement…')
   expect(screen.queryByText('Protected')).not.toBeInTheDocument()
 })
 test('shows config error alert when initAuth fails', async () => {
   mocks.initAuth.mockRejectedValue(new Error('HTTP 500'))
   renderGate()
-  expect(await screen.findByRole('alert')).toHaveTextContent(/authentication configuration/i)
+  expect(await screen.findByRole('alert')).toHaveTextContent(/configuration de connexion/i)
   expect(screen.queryByText('Protected')).not.toBeInTheDocument()
   expect(mocks.fetchAuthSession).not.toHaveBeenCalled()
   expect(mocks.signInWithRedirect).not.toHaveBeenCalled()
@@ -99,7 +99,7 @@ test('redirects to sign in when unauthenticated', async () => {
   mockSession()
   renderGate()
   await waitFor(() => expect(mocks.signInWithRedirect).toHaveBeenCalledTimes(1))
-  expect(screen.getByRole('status')).toHaveTextContent(/redirecting/i)
+  expect(screen.getByRole('status')).toHaveTextContent(/redirection/i)
   expect(screen.queryByText('Protected')).not.toBeInTheDocument()
 })
 test('shows alert without auto-redirecting on OAuth error param', async () => {
@@ -108,15 +108,15 @@ test('shows alert without auto-redirecting on OAuth error param', async () => {
   renderGate()
   expect(await screen.findByRole('alert')).toHaveTextContent('User denied')
   expect(mocks.signInWithRedirect).not.toHaveBeenCalled()
-  fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Se connecter' }))
   expect(mocks.signInWithRedirect).toHaveBeenCalledTimes(1)
 })
-test('shows alert and Sign in button when signInWithRedirect rejects', async () => {
+test('shows alert and a sign-in button when signInWithRedirect rejects', async () => {
   mockSession()
   mocks.signInWithRedirect.mockRejectedValueOnce(new Error('Network error'))
   renderGate()
   expect(await screen.findByRole('alert')).toHaveTextContent('Network error')
-  expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Se connecter' })).toBeInTheDocument()
 })
 test('passes canEdit true to render-prop children for hikers-editor', async () => {
   mockSession({ accessToken: { payload: { 'cognito:groups': ['hikers-editor'] } }, idToken: { payload: { email: 'editor@example.com' } } })
@@ -135,17 +135,17 @@ test('provides a Hikers API client that calls the API with the session access to
 test('replaces the app with a session-expired alert when the API reports 401', async () => {
   fireEvent.click(await renderApiCaller(401))
   const alert = await screen.findByRole('alert')
-  expect(alert).toHaveTextContent('Your session has expired. Please sign in again.')
+  expect(alert).toHaveTextContent('Ta session a expiré. Reconnecte-toi.')
   expect(screen.queryByRole('button', { name: 'Read' })).not.toBeInTheDocument()
-  fireEvent.click(within(alert).getByRole('button', { name: 'Sign in again' }))
+  fireEvent.click(within(alert).getByRole('button', { name: 'Se reconnecter' }))
   expect(mocks.signInWithRedirect).toHaveBeenCalledWith({ options: { prompt: 'LOGIN' } })
 })
 test('replaces the app with a no-access alert when a read is forbidden', async () => {
   fireEvent.click(await renderApiCaller(403))
   const alert = await screen.findByRole('alert')
-  expect(alert).toHaveTextContent('You do not have access to Hikers')
+  expect(alert).toHaveTextContent('Tu n\'as pas accès à Hikers.')
   expect(screen.queryByRole('button', { name: 'Read' })).not.toBeInTheDocument()
-  fireEvent.click(within(alert).getByRole('button', { name: 'Sign out' }))
+  fireEvent.click(within(alert).getByRole('button', { name: 'Se déconnecter' }))
   expect(mocks.signOut).toHaveBeenCalledTimes(1)
 })
 test('turns canEdit off and keeps the app when a write is forbidden', async () => {

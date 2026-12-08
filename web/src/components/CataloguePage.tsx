@@ -2,23 +2,16 @@ import { useState, type ReactNode } from 'react'
 import type { Park, ParkInput } from '../types/park.ts'
 import type { Trail, TrailInput } from '../types/trail.ts'
 import Dialog from './Dialog.tsx'
-import { formErrors, type FormErrors, type SaveMessages } from './formErrors.ts'
+import { errorLabel } from '../i18n/fr.ts'
+import { formErrors, type FormErrors } from './formErrors.ts'
 import ParkForm from './ParkForm.tsx'
 import ParkList from './ParkList.tsx'
 import TrailForm from './TrailForm.tsx'
 import TrailList, { ParkFilter } from './TrailList.tsx'
 import { useCatalogue } from './useCatalogue.ts'
 
-const TRAIL_MESSAGES: SaveMessages = {
-  invalid: "Ce sentier n'est pas valide.",
-  conflict: 'Un sentier avec ce nom existe déjà dans ce parc',
-  failed: "Impossible d'enregistrer le sentier. Réessaie.",
-}
-const PARK_MESSAGES: SaveMessages = {
-  invalid: "Ce parc n'est pas valide.",
-  conflict: 'Un parc avec ce nom existe déjà',
-  failed: "Impossible d'enregistrer le parc. Réessaie.",
-}
+const TRAIL_SAVE_FAILED = "Impossible d'enregistrer le sentier. Réessaie."
+const PARK_SAVE_FAILED = "Impossible d'enregistrer le parc. Réessaie."
 
 type Tab = 'trails' | 'parks'
 type Editing = { kind: 'trail'; trail: Trail | null } | { kind: 'park'; park: Park | null }
@@ -148,13 +141,13 @@ function CataloguePage({ canEdit, notEditor }: { canEdit: boolean; notEditor: bo
     if (form?.kind !== 'trail') return null
     const outcome = await catalogue.saveTrail(form.trail, input)
     if (outcome.kind === 'ok') setEditing(null)
-    return formErrors(outcome, TRAIL_MESSAGES)
+    return formErrors(outcome, TRAIL_SAVE_FAILED)
   }
   const handleSavePark = async (input: ParkInput) => {
     if (form?.kind !== 'park') return null
     const outcome = await catalogue.savePark(form.park, input)
     if (outcome.kind === 'ok') setEditing(null)
-    return formErrors(outcome, PARK_MESSAGES)
+    return formErrors(outcome, PARK_SAVE_FAILED)
   }
   const deleteTrail = async (trail: Trail) => {
     const outcome = await catalogue.removeTrail(trail)
@@ -166,7 +159,7 @@ function CataloguePage({ canEdit, notEditor }: { canEdit: boolean; notEditor: bo
     switch (outcome.kind) {
       case 'ok': stopEditingIf((e) => e.kind === 'park' && e.park?.id === park.id); return null
       case 'interrupted': return null
-      case 'conflict': return 'Impossible de supprimer un parc qui contient encore des sentiers'
+      case 'conflict': return errorLabel(outcome.error)
       case 'failed': return 'Impossible de supprimer le parc. Réessaie.'
     }
   }

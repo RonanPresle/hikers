@@ -7,9 +7,9 @@ export type Failed = { kind: 'failed' }
 /** Access changed mid-call and AuthGate has already been told: the caller just stops. */
 export type Interrupted = { kind: 'interrupted' }
 export type ListOutcome<T> = Ok<T[]> | Failed | Interrupted
-/** The API refused the input: `fields` names the refused fields, the UI words the messages. */
-export type Invalid = { kind: 'invalid'; fields: string[] }
-export type Conflict = { kind: 'conflict' }
+/** The API refused the input. `error` and the issues are codes, worded by `i18n/fr.ts`; '' when the body was unreadable. */
+export type Invalid = { kind: 'invalid'; error: string; issues: ApiIssue[] }
+export type Conflict = { kind: 'conflict'; error: string }
 export type SaveOutcome<T> = Ok<T> | Invalid | Conflict | Failed | Interrupted
 export type RemoveOutcome = { kind: 'ok' } | Failed | Interrupted
 export type ParkRemoveOutcome = RemoveOutcome | Conflict
@@ -44,17 +44,24 @@ const parkSchema = z.object({ id: z.string(), name: z.string() }) satisfies z.Zo
 const trailSchema = z.object({
   id: z.string(), name: z.string(), parkId: z.string(), parkName: z.string(), lengthKm: z.number(), elevationGainM: z.number().nullable(),
 }) satisfies z.ZodType<Trail>
-const CONFLICT: Conflict = { kind: 'conflict' }
 
-// The API answers in English: only the paths of the fields it refuses are kept.
-const errorBodySchema = z.object({
-  issues: z.array(z.object({ path: z.string() })).optional().catch(undefined),
-}).catch({})
+// A refused field, as api/src/http/responses.ts codes it. A code this client doesn't know, or one missing
+// its bound, reads as 'unknown'.
+const path = z.string()
+const issueSchema = z.discriminatedUnion('code', [
+  z.object({ path, code: z.literal('too_short'), min: z.number() }),
+  z.object({ path, code: z.literal('too_long'), max: z.number() }),
+  z.object({ path, code: z.literal('too_small'), min: z.number(), inclusive: z.boolean() }),
+  z.object({ path, code: z.literal('too_big'), max: z.number(), inclusive: z.boolean() }),
+  z.object({ path, code: z.enum(['invalid_type', 'invalid_format', 'unknown_field', 'invalid', 'park_not_found']) }),
+]).or(z.object({ path }).transform((issue) => ({ path: issue.path, code: 'unknown' as const })))
+export type ApiIssue = z.infer<typeof issueSchema>
 
-const invalidFields = async (res: Response) => {
-  const body: unknown = await res.json().catch(() => undefined)
-  return (errorBodySchema.parse(body).issues ?? []).map((i) => i.path)
-}
+// Error bodies only refine the message: anything malformed reads as no code and no issues.
+const errorBodySchema = z.object({ error: z.string().catch(''), issues: z.array(issueSchema).catch([]) })
+  .catch({ error: '', issues: [] })
+
+const readError = async (res: Response) => errorBodySchema.parse(await res.json().catch(() => undefined))
 const removed = (res: Response): RemoveOutcome => (res.ok ? { kind: 'ok' } : FAILED)
 
 export function createHikersApi(deps: HikersApiDeps): HikersApi {
@@ -90,8 +97,8 @@ export function createHikersApi(deps: HikersApiDeps): HikersApi {
   const save = async <T>(method: string, path: string, input: unknown, schema: z.ZodType<T>): Promise<SaveOutcome<T>> => {
     const res = await send(method, path, input)
     if ('kind' in res) return res
-    if (res.status === 400) return { kind: 'invalid', fields: await invalidFields(res) }
-    if (res.status === 409) return CONFLICT
+    if (res.status === 400) return { kind: 'invalid', ...await readError(res) }
+    if (res.status === 409) return { kind: 'conflict', error: (await readError(res)).error }
     return res.ok ? readOk(res, schema) : FAILED
   }
 
@@ -103,7 +110,7 @@ export function createHikersApi(deps: HikersApiDeps): HikersApi {
       remove: async (id) => {
         const res = await send('DELETE', `/api/parks/${encodeURIComponent(id)}`)
         if ('kind' in res) return res
-        if (res.status === 409) return CONFLICT
+        if (res.status === 409) return { kind: 'conflict', error: (await readError(res)).error }
         return removed(res)
       },
     },

@@ -7,8 +7,9 @@ export type Failed = { kind: 'failed' }
 /** Access changed mid-call and AuthGate has already been told: the caller just stops. */
 export type Interrupted = { kind: 'interrupted' }
 export type ListOutcome<T> = Ok<T[]> | Failed | Interrupted
-export type Invalid = { kind: 'invalid'; message: string; fields: Record<string, string> }
-export type Conflict = { kind: 'conflict'; message: string }
+/** The API refused the input: `fields` names the refused fields, the UI words the messages. */
+export type Invalid = { kind: 'invalid'; fields: string[] }
+export type Conflict = { kind: 'conflict' }
 export type SaveOutcome<T> = Ok<T> | Invalid | Conflict | Failed | Interrupted
 export type RemoveOutcome = { kind: 'ok' } | Failed | Interrupted
 export type ParkRemoveOutcome = RemoveOutcome | Conflict
@@ -43,19 +44,16 @@ const parkSchema = z.object({ id: z.string(), name: z.string() }) satisfies z.Zo
 const trailSchema = z.object({
   id: z.string(), name: z.string(), parkId: z.string(), parkName: z.string(), lengthKm: z.number(), elevationGainM: z.number().nullable(),
 }) satisfies z.ZodType<Trail>
-const INVALID_FIELD = 'Valeur invalide.'
-const PARK_MESSAGES = { invalid: "Ce parc n'est pas valide.", conflict: 'Un parc avec ce nom existe déjà' }
-const TRAIL_MESSAGES = { invalid: "Ce sentier n'est pas valide.", conflict: 'Un sentier avec ce nom existe déjà dans ce parc' }
-const PARK_IN_USE = 'Impossible de supprimer un parc qui contient encore des sentiers'
+const CONFLICT: Conflict = { kind: 'conflict' }
 
-// The API answers in English: only the paths of the fields it refuses are kept, and the messages are ours.
+// The API answers in English: only the paths of the fields it refuses are kept.
 const errorBodySchema = z.object({
   issues: z.array(z.object({ path: z.string() })).optional().catch(undefined),
 }).catch({})
 
 const invalidFields = async (res: Response) => {
   const body: unknown = await res.json().catch(() => undefined)
-  return Object.fromEntries((errorBodySchema.parse(body).issues ?? []).map((i) => [i.path, INVALID_FIELD]))
+  return (errorBodySchema.parse(body).issues ?? []).map((i) => i.path)
 }
 const removed = (res: Response): RemoveOutcome => (res.ok ? { kind: 'ok' } : FAILED)
 
@@ -89,30 +87,30 @@ export function createHikersApi(deps: HikersApiDeps): HikersApi {
     return res.ok ? readOk(res, z.array(schema)) : FAILED
   }
 
-  const save = async <T>(method: string, path: string, input: unknown, schema: z.ZodType<T>, messages: { invalid: string; conflict: string }): Promise<SaveOutcome<T>> => {
+  const save = async <T>(method: string, path: string, input: unknown, schema: z.ZodType<T>): Promise<SaveOutcome<T>> => {
     const res = await send(method, path, input)
     if ('kind' in res) return res
-    if (res.status === 400) return { kind: 'invalid', message: messages.invalid, fields: await invalidFields(res) }
-    if (res.status === 409) return { kind: 'conflict', message: messages.conflict }
+    if (res.status === 400) return { kind: 'invalid', fields: await invalidFields(res) }
+    if (res.status === 409) return CONFLICT
     return res.ok ? readOk(res, schema) : FAILED
   }
 
   return {
     parks: {
       list: () => list('/api/parks', parkSchema),
-      create: (input) => save('POST', '/api/parks', input, parkSchema, PARK_MESSAGES),
-      update: (id, input) => save('PUT', `/api/parks/${encodeURIComponent(id)}`, input, parkSchema, PARK_MESSAGES),
+      create: (input) => save('POST', '/api/parks', input, parkSchema),
+      update: (id, input) => save('PUT', `/api/parks/${encodeURIComponent(id)}`, input, parkSchema),
       remove: async (id) => {
         const res = await send('DELETE', `/api/parks/${encodeURIComponent(id)}`)
         if ('kind' in res) return res
-        if (res.status === 409) return { kind: 'conflict', message: PARK_IN_USE }
+        if (res.status === 409) return CONFLICT
         return removed(res)
       },
     },
     trails: {
       list: () => list('/api/trails', trailSchema),
-      create: (input) => save('POST', '/api/trails', input, trailSchema, TRAIL_MESSAGES),
-      update: (id, input) => save('PUT', `/api/trails/${encodeURIComponent(id)}`, input, trailSchema, TRAIL_MESSAGES),
+      create: (input) => save('POST', '/api/trails', input, trailSchema),
+      update: (id, input) => save('PUT', `/api/trails/${encodeURIComponent(id)}`, input, trailSchema),
       remove: async (id) => {
         const res = await send('DELETE', `/api/trails/${encodeURIComponent(id)}`)
         return 'kind' in res ? res : removed(res)

@@ -152,6 +152,15 @@ test('edits a trail and keeps the form open on a conflict', async () => {
   expect(await screen.findByRole('cell', { name: 'Mont Royal Summit' })).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Enregistrer' })).not.toBeInTheDocument()
 })
+test('shows a park refused by the server in French, under the refused field', async () => {
+  renderPage({ replies: { 'PUT /api/parks/bic': [400, { error: 'Invalid park', issues: [{ path: 'name', message: 'Too long' }] }] } })
+  await openParksTab()
+  fireEvent.click(within(row('Parc national du Bic')).getByRole('button', { name: 'Modifier' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
+  expect(await within(form()).findByRole('alert')).toHaveTextContent("Ce parc n'est pas valide.")
+  expect(within(form()).getByText('Valeur invalide.')).toBeInTheDocument()
+  expect(form()).not.toHaveTextContent(/Invalid|Too long/)
+})
 test('deletes a trail after confirmation', async () => {
   const { fetch } = renderPage({ replies: { 'DELETE /api/trails/trail-1': [204, null] } })
   await screen.findByRole('cell', { name: 'Mont Royal Loop' })

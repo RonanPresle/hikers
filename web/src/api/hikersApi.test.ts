@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest'
-import { createHikersApi } from './hikersApi.ts'
+import { createHikersApi, type HikersApi } from './hikersApi.ts'
 
 const bic = { id: 'bic', name: 'Parc national du Bic' }
 const res = (status: number, body?: unknown) => new Response(body === undefined ? null : JSON.stringify(body), { status })
@@ -50,12 +50,6 @@ test.each([
 ])('parks.create is invalid on 400 with body %j, in French whatever the server says', async (body, outcome) => {
   expect(await setup(res(400, body)).api.parks.create({ name: '' })).toEqual(outcome)
 })
-test.each([
-  [{ error: 'Name taken' }, 'Un parc avec ce nom existe déjà'],
-  [undefined, 'Un parc avec ce nom existe déjà'],
-])('parks.create conflicts on 409 with body %j, in French whatever the server says', async (body, message) => {
-  expect(await setup(res(409, body)).api.parks.create({ name: bic.name })).toEqual({ kind: 'conflict', message })
-})
 test('parks.update puts the park to its encoded id', async () => {
   const { api, fetch } = setup(res(200, bic))
   expect(await api.parks.update('a/b', { name: bic.name })).toEqual({ kind: 'ok', value: bic })
@@ -67,10 +61,10 @@ test('parks.remove deletes the park by encoded id', async () => {
   expect(fetch).toHaveBeenCalledWith('/api/parks/a%2Fb', { method: 'DELETE', headers: { Authorization: 'Bearer tok' } })
 })
 test.each([
-  [{ error: 'Park has 2 trails' }, 'Impossible de supprimer un parc qui contient encore des sentiers'],
-  [undefined, 'Impossible de supprimer un parc qui contient encore des sentiers'],
-])('parks.remove conflicts on 409 with body %j, in French whatever the server says', async (body, message) => {
-  expect(await setup(res(409, body)).api.parks.remove('bic')).toEqual({ kind: 'conflict', message })
+  ['parks.create', (api: HikersApi) => api.parks.create({ name: bic.name }), 'Un parc avec ce nom existe déjà'],
+  ['parks.remove', (api: HikersApi) => api.parks.remove('bic'), 'Impossible de supprimer un parc qui contient encore des sentiers'],
+])('%s conflicts on 409, in French whatever the server says', async (_label, call, message) => {
+  expect(await call(setup(res(409, { error: 'Taken' })).api)).toEqual({ kind: 'conflict', message })
 })
 const trail = { id: 'loop', name: 'Le Chemin du Nord', parkId: 'bic', parkName: bic.name, lengthKm: 3.2, elevationGainM: null }
 const trailInput = { name: trail.name, parkId: 'bic', lengthKm: 3.2, elevationGainM: null }

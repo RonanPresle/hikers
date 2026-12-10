@@ -314,8 +314,7 @@ const unlinkRefusal = (err: unknown, id: string): unknown => {
   const reasons = cancellationReasons(err)
   if (reasons === null) return err
   if (reasons[0]?.Code === 'ConditionalCheckFailed' && !reasons[0].Item) return new HikerNotFoundError(`Hiker ${id} not found`)
-  const changed = reasons.some((r) => r.Code === 'ConditionalCheckFailed' || r.Code === 'TransactionConflict')
-  return changed ? new HikerLinkChangedError(`The link of Hiker ${id} or of its account changed`) : err
+  return linkChangedOr(reasons, id, err)
 }
 
 /**
@@ -324,9 +323,7 @@ const unlinkRefusal = (err: unknown, id: string): unknown => {
  */
 export const unlinkHiker = async (id: string, options?: RepoOptions): Promise<Hiker> => {
   const { client, tableName } = resolveRepo(options)
-  const res = await client.send(new GetCommand({ TableName: tableName, Key: { pk: HIKER_PK, sk: idSk(id) } }))
-  if (!res.Item) throw new HikerNotFoundError(`Hiker ${id} not found`)
-  const target = hikerItemSchema.parse(res.Item)
+  const target = await readHiker(id, { client, tableName })
   const sub = target.accountSub
   if (sub == null) return toHiker(target, null)
   try {

@@ -23,7 +23,7 @@ One time a group of **Hikers** walked one **Trail** on one date. A Hike may have
 _Avoid_: Outing, trip, activity
 
 **Hiker**:
-A named person who goes on **Hikes**. A Hiker needs no sign-in, but an **Editor** can claim one Hiker as themselves. **Editors** add, rename and remove Hikers, and can mark a Hiker as occasional. No two Hikers can share the same name; names are compared ignoring case, accents and surrounding spaces.
+A named person who goes on **Hikes**. A Hiker needs no sign-in, but an **Editor** can claim one Hiker as themselves, and any **Editor** can unlink a claimed Hiker from its account. **Editors** add, rename and remove Hikers, and can mark a Hiker as occasional. No two Hikers can share the same name; names are compared ignoring case, accents and surrounding spaces.
 _Avoid_: User, member, participant
 
 **Occasional Hiker**:

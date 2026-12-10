@@ -22,13 +22,17 @@ const toHiker = (item: HikerItem, callerSub: string | null): Hiker => ({
   mine: callerSub !== null && item.accountSub === callerSub,
 })
 
+// The app is French only: names sort in Québec French, the web's LOCALE (web/src/locale.ts), which keeps
+// this order as Hikers change.
+const LOCALE = 'fr-CA'
+
 // The design's order: regular Hikers before occasional ones; in each group the caller's own Hiker,
 // then the most Hikes, then the name in French order.
 const byListOrder = (a: Hiker, b: Hiker): number =>
   Number(a.occasional) - Number(b.occasional) ||
   Number(b.mine) - Number(a.mine) ||
   b.hikeCount - a.hikeCount ||
-  a.name.localeCompare(b.name, 'fr-CA')
+  a.name.localeCompare(b.name, LOCALE)
 
 /** Every Hiker in list order, as seen by the account `callerSub` (null when the caller has none). */
 export const listHikers = async (callerSub: string | null, options?: RepoOptions): Promise<Hiker[]> => {

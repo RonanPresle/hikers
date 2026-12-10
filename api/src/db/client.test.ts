@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vitest'
 import {
-  getDefaultClient, getTableName, idSk, normalizeName, PARK_PK, ParkConflictError,
+  getDefaultClient, getTableName, HikerConflictError, idSk, normalizeName, PARK_PK, ParkConflictError,
   ParkHasTrailsError, ParkNotFoundError, resolveRepo, TRAIL_PK, TrailConflictError,
   TrailNotFoundError, UNIQUE_PARK_PK, UNIQUE_TRAIL_PK, uniqueParkSk, uniqueTrailSk,
   type DynamoClient,
@@ -34,6 +34,7 @@ test('domain error classes extend Error and set their name', () => {
     [TrailNotFoundError, 'TrailNotFoundError'],
     [ParkNotFoundError, 'ParkNotFoundError'],
     [TrailConflictError, 'TrailConflictError'],
+    [HikerConflictError, 'HikerConflictError'],
   ] as const) {
     const err = new Ctor('boom')
     expect(err).toBeInstanceOf(Error)

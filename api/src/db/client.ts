@@ -7,10 +7,12 @@ export const TRAIL_PK = 'TRAIL'
 export const HIKER_PK = 'HIKER'
 export const UNIQUE_PARK_PK = 'UNIQUE#PARK'
 export const UNIQUE_TRAIL_PK = 'UNIQUE#TRAIL'
+export const UNIQUE_HIKER_PK = 'UNIQUE#HIKER'
 export const idSk = (id: string): string => `ID#${id}`
 export const normalizeName = (name: string): string =>
   name.trim().replace(/\s+/g, ' ').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 export const uniqueParkSk = (name: string): string => normalizeName(name)
+export const uniqueHikerSk = (name: string): string => normalizeName(name)
 export const uniqueTrailSk = (parkId: string, name: string): string =>
   `${parkId}#${normalizeName(name)}`
 
@@ -28,6 +30,9 @@ export class ParkConflictError extends Error {
 }
 export class ParkHasTrailsError extends Error {
   override readonly name = 'ParkHasTrailsError'
+}
+export class HikerConflictError extends Error {
+  override readonly name = 'HikerConflictError'
 }
 
 const transactionCanceledSchema = z.object({

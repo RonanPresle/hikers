@@ -26,6 +26,9 @@ export interface HikersStackProps extends StackProps {
   webAssetPath: string
 }
 
+/** An API route served by its own `api/src/handlers/<purpose>.ts` function. */
+type ApiEndpoint = { purpose: string; method: HttpMethod; path: string; access: 'read' | 'read-write' }
+
 export class HikersStack extends Stack {
   private readonly config: HikersConfig
 
@@ -46,15 +49,6 @@ export class HikersStack extends Stack {
       banner: REQUIRE_BANNER,
       commandHooks: webCommandHooks(props.webAssetPath),
     })
-    const getTrailsFunction = this.createFunction('GetTrails', 'get-trails', 'api/src/handlers/get-trails.ts')
-    const getTrailFunction = this.createFunction('GetTrail', 'get-trail', 'api/src/handlers/get-trail.ts')
-    const createTrailFunction = this.createFunction('CreateTrail', 'create-trail', 'api/src/handlers/create-trail.ts')
-    const updateTrailFunction = this.createFunction('UpdateTrail', 'update-trail', 'api/src/handlers/update-trail.ts')
-    const deleteTrailFunction = this.createFunction('DeleteTrail', 'delete-trail', 'api/src/handlers/delete-trail.ts')
-    const getParksFunction = this.createFunction('GetParks', 'get-parks', 'api/src/handlers/get-parks.ts')
-    const createParkFunction = this.createFunction('CreatePark', 'create-park', 'api/src/handlers/create-park.ts')
-    const updateParkFunction = this.createFunction('UpdatePark', 'update-park', 'api/src/handlers/update-park.ts')
-    const deleteParkFunction = this.createFunction('DeletePark', 'delete-park', 'api/src/handlers/delete-park.ts')
     const api = new HttpApi(this, 'Api', {
       apiName: resourceName(props.config, 'api'),
       defaultIntegration: new HttpLambdaIntegration('WebIntegration', webFunction),
@@ -113,61 +107,6 @@ export class HikersStack extends Stack {
         identitySource: ['$request.header.Authorization'],
       },
     )
-    // More specific than $default, so API calls never reach the web function.
-    api.addRoutes({
-      path: '/api/trails',
-      methods: [HttpMethod.GET],
-      integration: new HttpLambdaIntegration('GetTrailsIntegration', getTrailsFunction),
-      authorizer,
-    })
-    api.addRoutes({
-      path: '/api/trails',
-      methods: [HttpMethod.POST],
-      integration: new HttpLambdaIntegration('CreateTrailIntegration', createTrailFunction),
-      authorizer,
-    })
-    api.addRoutes({
-      path: '/api/trails/{id}',
-      methods: [HttpMethod.GET],
-      integration: new HttpLambdaIntegration('GetTrailIntegration', getTrailFunction),
-      authorizer,
-    })
-    api.addRoutes({
-      path: '/api/trails/{id}',
-      methods: [HttpMethod.PUT],
-      integration: new HttpLambdaIntegration('UpdateTrailIntegration', updateTrailFunction),
-      authorizer,
-    })
-    api.addRoutes({
-      path: '/api/trails/{id}',
-      methods: [HttpMethod.DELETE],
-      integration: new HttpLambdaIntegration('DeleteTrailIntegration', deleteTrailFunction),
-      authorizer,
-    })
-    api.addRoutes({
-      path: '/api/parks',
-      methods: [HttpMethod.GET],
-      integration: new HttpLambdaIntegration('GetParksIntegration', getParksFunction),
-      authorizer,
-    })
-    api.addRoutes({
-      path: '/api/parks',
-      methods: [HttpMethod.POST],
-      integration: new HttpLambdaIntegration('CreateParkIntegration', createParkFunction),
-      authorizer,
-    })
-    api.addRoutes({
-      path: '/api/parks/{id}',
-      methods: [HttpMethod.PUT],
-      integration: new HttpLambdaIntegration('UpdateParkIntegration', updateParkFunction),
-      authorizer,
-    })
-    api.addRoutes({
-      path: '/api/parks/{id}',
-      methods: [HttpMethod.DELETE],
-      integration: new HttpLambdaIntegration('DeleteParkIntegration', deleteParkFunction),
-      authorizer,
-    })
     const dataTable = new Table(this, 'DataTable', {
       tableName: resourceName(props.config, 'data'),
       partitionKey: { name: 'pk', type: AttributeType.STRING },
@@ -177,24 +116,27 @@ export class HikersStack extends Stack {
       removalPolicy:
         props.config.env === 'rpesandbox' ? RemovalPolicy.DESTROY : RemovalPolicy.RETAIN,
     })
-    getParksFunction.addEnvironment('TABLE_NAME', dataTable.tableName)
-    dataTable.grantReadData(getParksFunction)
-    createParkFunction.addEnvironment('TABLE_NAME', dataTable.tableName)
-    dataTable.grantReadWriteData(createParkFunction)
-    updateParkFunction.addEnvironment('TABLE_NAME', dataTable.tableName)
-    dataTable.grantReadWriteData(updateParkFunction)
-    deleteParkFunction.addEnvironment('TABLE_NAME', dataTable.tableName)
-    dataTable.grantReadWriteData(deleteParkFunction)
-    getTrailsFunction.addEnvironment('TABLE_NAME', dataTable.tableName)
-    dataTable.grantReadData(getTrailsFunction)
-    getTrailFunction.addEnvironment('TABLE_NAME', dataTable.tableName)
-    dataTable.grantReadData(getTrailFunction)
-    createTrailFunction.addEnvironment('TABLE_NAME', dataTable.tableName)
-    dataTable.grantReadWriteData(createTrailFunction)
-    updateTrailFunction.addEnvironment('TABLE_NAME', dataTable.tableName)
-    dataTable.grantReadWriteData(updateTrailFunction)
-    deleteTrailFunction.addEnvironment('TABLE_NAME', dataTable.tableName)
-    dataTable.grantReadWriteData(deleteTrailFunction)
+    // More specific than $default, so API calls never reach the web function.
+    const endpoints: ApiEndpoint[] = [
+      { purpose: 'get-trails', method: HttpMethod.GET, path: '/api/trails', access: 'read' },
+      { purpose: 'create-trail', method: HttpMethod.POST, path: '/api/trails', access: 'read-write' },
+      { purpose: 'get-trail', method: HttpMethod.GET, path: '/api/trails/{id}', access: 'read' },
+      { purpose: 'update-trail', method: HttpMethod.PUT, path: '/api/trails/{id}', access: 'read-write' },
+      { purpose: 'delete-trail', method: HttpMethod.DELETE, path: '/api/trails/{id}', access: 'read-write' },
+      { purpose: 'get-parks', method: HttpMethod.GET, path: '/api/parks', access: 'read' },
+      { purpose: 'create-park', method: HttpMethod.POST, path: '/api/parks', access: 'read-write' },
+      { purpose: 'update-park', method: HttpMethod.PUT, path: '/api/parks/{id}', access: 'read-write' },
+      { purpose: 'delete-park', method: HttpMethod.DELETE, path: '/api/parks/{id}', access: 'read-write' },
+    ]
+    for (const { purpose, method, path, access } of endpoints) {
+      // `get-trails` → `GetTrails`, the prefix of the function's construct ids.
+      const id = purpose.split('-').map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join('')
+      const fn = this.createFunction(id, purpose, `api/src/handlers/${purpose}.ts`)
+      api.addRoutes({ path, methods: [method], integration: new HttpLambdaIntegration(`${id}Integration`, fn), authorizer })
+      fn.addEnvironment('TABLE_NAME', dataTable.tableName)
+      if (access === 'read') dataTable.grantReadData(fn)
+      else dataTable.grantReadWriteData(fn)
+    }
   }
 
   /** Creates a `<env>-hikers-<purpose>` function with a one-month log group. */

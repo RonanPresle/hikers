@@ -15,6 +15,7 @@ test('unauthenticated API endpoints return 401', async ({ request }) => {
     ['DELETE', '/api/parks/nonexistent'],
     ['GET', '/api/hikers'],
     ['POST', '/api/hikers'],
+    ['DELETE', '/api/hikers/nonexistent'],
   ]
 
   for (const [method, url] of endpoints) {

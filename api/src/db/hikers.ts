@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto'
-import { QueryCommand, TransactWriteCommand } from '@aws-sdk/lib-dynamodb'
+import { GetCommand, QueryCommand, TransactWriteCommand } from '@aws-sdk/lib-dynamodb'
 import { z } from 'zod'
 import type { Hiker } from '../types/hiker.ts'
 import type { HikerInput } from '../validation/hiker.ts'
 import {
-  cancellationReasons, HIKER_PK, HikerConflictError, idSk, resolveRepo, UNIQUE_HIKER_PK, uniqueHikerSk, type RepoOptions,
+  cancellationReasons, HIKER_PK, HikerConflictError, HikerNotFoundError, HikerOnHikesError, idSk, resolveRepo, UNIQUE_HIKER_PK, uniqueHikerSk, type RepoOptions,
 } from './client.ts'
 
 // A stored Hiker item is untrusted until parsed.
@@ -92,4 +92,47 @@ export const createHiker = async (input: HikerInput, options?: RepoOptions): Pro
     throw err
   }
   return toHiker(hiker, null)
+}
+
+// The count a failed delete condition saw, from the item in DynamoDB's wire format; null when the Hiker was gone.
+const wireHikeCountSchema = z.object({ hikeCount: z.object({ N: z.coerce.number() }) })
+const hikeCountSeen = (item: Record<string, unknown> | undefined): number | null => {
+  const parsed = wireHikeCountSchema.safeParse(item)
+  return parsed.success ? parsed.data.hikeCount.N : null
+}
+
+/** Removes a Hiker and its name lock, unless the Hiker is on a Hike: one write conditioned on hikeCount = 0 (ADR 0001). */
+export const deleteHiker = async (id: string, options?: RepoOptions): Promise<void> => {
+  const { client, tableName } = resolveRepo(options)
+  const res = await client.send(new GetCommand({ TableName: tableName, Key: { pk: HIKER_PK, sk: idSk(id) } }))
+  if (!res.Item) throw new HikerNotFoundError(`Hiker ${id} not found`)
+  const existing = hikerItemSchema.parse(res.Item)
+  if (existing.hikeCount > 0) throw new HikerOnHikesError(existing.hikeCount)
+  try {
+    await client.send(
+      new TransactWriteCommand({
+        TransactItems: [
+          {
+            Delete: {
+              TableName: tableName, Key: { pk: HIKER_PK, sk: idSk(id) },
+              ConditionExpression: 'attribute_exists(pk) AND hikeCount = :zero',
+              ExpressionAttributeValues: { ':zero': 0 },
+              ReturnValuesOnConditionCheckFailure: 'ALL_OLD',
+            },
+          },
+          {
+            Delete: {
+              TableName: tableName, Key: { pk: UNIQUE_HIKER_PK, sk: uniqueHikerSk(existing.name) },
+              ConditionExpression: 'hikerId = :id', ExpressionAttributeValues: { ':id': id },
+            },
+          },
+        ],
+      }),
+    )
+  } catch (err) {
+    const reason = cancellationReasons(err)?.[0]
+    if (reason?.Code !== 'ConditionalCheckFailed') throw err
+    const hikeCount = hikeCountSeen(reason.Item)
+    throw hikeCount === null ? new HikerNotFoundError(`Hiker ${id} not found`) : new HikerOnHikesError(hikeCount)
+  }
 }

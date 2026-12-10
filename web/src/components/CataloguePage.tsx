@@ -1,6 +1,7 @@
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import type { Park, ParkInput } from '../types/park.ts'
 import type { Trail, TrailInput } from '../types/trail.ts'
+import Banner from './Banner.tsx'
 import Dialog from './Dialog.tsx'
 import { errorLabel } from '../i18n/fr.ts'
 import { formErrors, type FormErrors } from './formErrors.ts'
@@ -16,17 +17,6 @@ const PARK_SAVE_FAILED = "Impossible d'enregistrer le parc. Réessaie."
 type Tab = 'trails' | 'parks'
 type Editing = { kind: 'trail'; trail: Trail | null } | { kind: 'park'; park: Park | null }
 type PendingDelete = { kind: 'trail'; trail: Trail } | { kind: 'park'; park: Park }
-
-type BannerProps = { role: 'alert' | 'status'; action: string; onAction: () => void; children: ReactNode }
-
-function Banner({ role, action, onAction, children }: BannerProps) {
-  return (
-    <div role={role} className="app-banner">
-      {children}
-      <button type="button" className="btn btn-ghost app-banner-action" onClick={onAction}>{action}</button>
-    </div>
-  )
-}
 
 type CatalogueToolbarProps = {
   tab: Tab

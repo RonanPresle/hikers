@@ -3,6 +3,7 @@ import { expect, test } from 'vitest'
 import {
   forbiddenResponse,
   getGroups,
+  getSub,
   hasAnyGroup,
   HIKERS_EDITOR_GROUP,
   HIKERS_VIEWER_GROUP,
@@ -62,3 +63,14 @@ test('forbiddenResponse returns a 403 JSON response', () => {
     body: JSON.stringify({ error: 'forbidden' }),
   })
 })
+
+test('reads the caller\'s account from the sub claim', () => {
+  expect(getSub(eventWithClaims({ sub: 'a1b2-c3' }))).toBe('a1b2-c3')
+})
+
+test.each([['missing', {}], ['empty', { sub: ' ' }], ['not a string', { sub: 42 }], ['no claims', undefined]])(
+  'finds no account when the sub claim is %s',
+  (_, claims) => {
+    expect(getSub(eventWithClaims(claims))).toBeNull()
+  },
+)

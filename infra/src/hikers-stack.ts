@@ -127,6 +127,7 @@ export class HikersStack extends Stack {
       { purpose: 'create-park', method: HttpMethod.POST, path: '/api/parks', access: 'read-write' },
       { purpose: 'update-park', method: HttpMethod.PUT, path: '/api/parks/{id}', access: 'read-write' },
       { purpose: 'delete-park', method: HttpMethod.DELETE, path: '/api/parks/{id}', access: 'read-write' },
+      { purpose: 'get-hikers', method: HttpMethod.GET, path: '/api/hikers', access: 'read' },
     ]
     for (const { purpose, method, path, access } of endpoints) {
       // `get-trails` → `GetTrails`, the prefix of the function's construct ids.

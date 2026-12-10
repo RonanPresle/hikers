@@ -24,6 +24,12 @@ export const getGroups = (event: APIGatewayProxyEventV2WithJWTAuthorizer): strin
   return []
 }
 
+/** The caller's Cognito account id (the access token's `sub`), or null when the token carries none. */
+export const getSub = (event: APIGatewayProxyEventV2WithJWTAuthorizer): string | null => {
+  const raw: unknown = event?.requestContext?.authorizer?.jwt?.claims?.sub
+  return typeof raw === 'string' && raw.trim() ? raw : null
+}
+
 export const hasAnyGroup = (
   event: APIGatewayProxyEventV2WithJWTAuthorizer,
   allowedGroups: readonly string[],

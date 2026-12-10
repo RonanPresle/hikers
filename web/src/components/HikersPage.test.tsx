@@ -187,6 +187,16 @@ test('keeps the Hiker and says how many Hikes they are on when the API refuses',
   expect(names(group('Habituels'))).toEqual(['Ronan', 'Alex', 'Bea'])
 })
 
+test.each([
+  [404, 'hiker_not_found', "Ce randonneur n'existe plus."],
+  [409, 'hiker_changed', "Ce randonneur vient d'être modifié. Recharge la page, puis réessaie."],
+])('says why the API refused the removal with %i %s', async (status, error, label) => {
+  renderPage([200, hikers], [status, { error }])
+  fireEvent.click(within(await askToRemove('Bea')).getByRole('button', { name: 'Supprimer' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent(label)
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+})
+
 test('says the Hiker could not be removed when the API cannot be reached', async () => {
   renderPage([200, hikers], new Error('offline'))
   fireEvent.click(within(await askToRemove('Bea')).getByRole('button', { name: 'Supprimer' }))

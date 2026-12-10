@@ -12,6 +12,8 @@ const ERROR_LABELS = new Map(Object.entries({
   park_name_taken: 'Un parc avec ce nom existe déjà',
   trail_name_taken: 'Un sentier avec ce nom existe déjà dans ce parc',
   hiker_name_taken: 'Un randonneur avec ce nom existe déjà',
+  hiker_not_found: "Ce randonneur n'existe plus.",
+  hiker_changed: "Ce randonneur vient d'être modifié. Recharge la page, puis réessaie.",
   park_has_trails: 'Impossible de supprimer un parc qui contient encore des sentiers',
   forbidden: "Tu n'as pas le droit de faire ça.",
   internal_error: 'Une erreur est survenue sur le serveur.',

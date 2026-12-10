@@ -3,7 +3,7 @@ import type { Hiker, HikerInput } from '../types/hiker.ts'
 import { onHikesLabel } from '../i18n/fr.ts'
 import Banner from './Banner.tsx'
 import DeleteConfirmation from './DeleteConfirmation.tsx'
-import { formErrors } from './formErrors.ts'
+import { formErrors, refusalLabel } from './formErrors.ts'
 import { UserRoundIcon } from './icons.tsx'
 import NameForm from './NameForm.tsx'
 import { useHikers } from './useHikers.ts'
@@ -103,12 +103,7 @@ function HikersPage({ email, canEdit, notEditor }: HikersPageProps) {
   }
   const removalError = async (hiker: Hiker) => {
     const outcome = await remove(hiker)
-    switch (outcome.kind) {
-      case 'ok':
-      case 'interrupted': return null
-      case 'on_hikes': return onHikesLabel(hiker.name, outcome.hikeCount)
-      case 'failed': return HIKER_REMOVE_FAILED
-    }
+    return outcome.kind === 'on_hikes' ? onHikesLabel(hiker.name, outcome.hikeCount) : refusalLabel(outcome, HIKER_REMOVE_FAILED)
   }
   const handleConfirmRemoval = async () => {
     if (!confirmation || removing) return

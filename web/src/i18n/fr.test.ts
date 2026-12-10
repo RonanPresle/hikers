@@ -16,6 +16,8 @@ test.each([
   ['park_name_taken', 'Un parc avec ce nom existe déjà'],
   ['hiker_name_taken', 'Un randonneur avec ce nom existe déjà'],
   ['invalid_hiker', "Ce randonneur n'est pas valide."],
+  ['hiker_not_found', "Ce randonneur n'existe plus."],
+  ['hiker_changed', "Ce randonneur vient d'être modifié. Recharge la page, puis réessaie."],
   ['a_code_added_later', 'Le serveur a refusé la demande.'],
   ['', 'Le serveur a refusé la demande.'],
   ['constructor', 'Le serveur a refusé la demande.'],

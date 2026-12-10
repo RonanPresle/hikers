@@ -165,6 +165,15 @@ test('hikers.claim posts with no body and returns the claimed Hiker as the calle
 test('hikers.claim reads a refused claim as a conflict with its code', async () => {
   expect(await setup(res(409, { error: 'hiker_already_claimed' })).api.hikers.claim('h1')).toEqual({ kind: 'conflict', error: 'hiker_already_claimed' })
 })
+test('hikers.unlink deletes the claim with no body and returns the Hiker, now linked to no one', async () => {
+  const lea = { id: 'h 1', name: 'Léa', occasional: false, hikeCount: 0, linked: false, mine: false }
+  const { api, fetch } = setup(res(200, lea))
+  expect(await api.hikers.unlink('h 1')).toEqual({ kind: 'ok', value: lea })
+  expect(fetch).toHaveBeenCalledWith('/api/hikers/h%201/claim', { method: 'DELETE', headers: { Authorization: 'Bearer tok' } })
+})
+test('hikers.unlink reads an unlink racing a change of the link as a conflict with its code', async () => {
+  expect(await setup(res(409, { error: 'hiker_link_changed' })).api.hikers.unlink('h1')).toEqual({ kind: 'conflict', error: 'hiker_link_changed' })
+})
 test('hikers.setOccasional is refused with the API code on a missing Hiker', async () => {
   expect(await setup(res(404, { error: 'hiker_not_found' })).api.hikers.setOccasional('h1', false)).toEqual({ kind: 'conflict', error: 'hiker_not_found' })
 })

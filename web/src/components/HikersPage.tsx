@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import type { SaveOutcome } from '../api/hikersApi.ts'
 import type { Hiker, HikerInput } from '../types/hiker.ts'
 import { onHikesLabel } from '../i18n/fr.ts'
 import Banner from './Banner.tsx'
@@ -6,10 +7,12 @@ import DeleteConfirmation from './DeleteConfirmation.tsx'
 import { formErrors, refusalLabel } from './formErrors.ts'
 import { UserRoundIcon } from './icons.tsx'
 import NameForm from './NameForm.tsx'
+import UnlinkConfirmation from './UnlinkConfirmation.tsx'
 import { useHikers } from './useHikers.ts'
 
 const HIKER_SAVE_FAILED = "Impossible d'enregistrer le randonneur. Réessaie."
 const HIKER_REMOVE_FAILED = 'Impossible de supprimer le randonneur. Réessaie.'
+const HIKER_UNLINK_FAILED = 'Impossible de délier le randonneur. Réessaie.'
 
 type Group = { title: string; hint: string; hikers: Hiker[] }
 
@@ -35,6 +38,7 @@ const profileBadge = (hiker: Hiker, email: string): ProfileBadge => {
 type RowActions = {
   claimTitle: string
   onClaim: (hiker: Hiker) => void
+  onUnlink: (hiker: Hiker) => void
   onToggleOccasional: (hiker: Hiker) => void
   onRename: (hiker: Hiker) => void
   onRemove: (hiker: Hiker) => void
@@ -65,7 +69,9 @@ function HikerRow({ hiker, email, actions }: { hiker: Hiker; email: string; acti
       <span className={`hiker-profile hiker-profile-${badge.link}`}><UserRoundIcon size={14} />{badge.text}</span>
       {actions && (
         <div className="hiker-actions">
-          {!hiker.linked && (
+          {hiker.linked ? (
+            <button type="button" className="btn btn-ghost hiker-action" onClick={() => actions.onUnlink(hiker)}>Délier</button>
+          ) : (
             <button type="button" className="btn btn-secondary hiker-claim" title={actions.claimTitle} onClick={() => actions.onClaim(hiker)}>C'est moi</button>
           )}
           <button type="button" className="btn btn-ghost hiker-action" onClick={() => actions.onToggleOccasional(hiker)}>
@@ -120,10 +126,30 @@ const claimTitle = (email: string, myHiker: Hiker | undefined) => myHiker
   ? `Lier à ton profil (${email}). ${myHiker.name} ne sera plus lié à ton profil.`
   : `Lier à ton profil (${email})`
 
+// « Délier » asks first; the confirmation goes away with the Editor rights.
+function useUnlinkFlow(canEdit: boolean, unlink: (hiker: Hiker) => Promise<SaveOutcome<Hiker>>, setPageError: (error: string | null) => void) {
+  const [pending, setPending] = useState<Hiker | null>(null)
+  const [unlinking, setUnlinking] = useState(false)
+  const confirmation = canEdit ? pending : null
+  const confirm = async (hiker: Hiker) => {
+    if (unlinking) return
+    setUnlinking(true)
+    const error = refusalLabel(await unlink(hiker), HIKER_UNLINK_FAILED)
+    setUnlinking(false); setPending(null); setPageError(error)
+  }
+  const dialog = confirmation && (
+    <UnlinkConfirmation
+      hiker={confirmation} unlinking={unlinking}
+      onCancel={() => { if (!unlinking) setPending(null) }} onConfirm={() => { void confirm(confirmation) }}
+    />
+  )
+  return { dialog, ask: (hiker: Hiker) => { setPageError(null); setPending(hiker) } }
+}
+
 type HikersPageProps = { email: string; canEdit: boolean; notEditor: boolean }
 
 function HikersPage({ email, canEdit, notEditor }: HikersPageProps) {
-  const { status, hikers, retry, create, rename, setOccasional, claim, remove } = useHikers()
+  const { status, hikers, retry, create, rename, setOccasional, claim, unlink, remove } = useHikers()
   const [adding, setAdding] = useState(false)
   const [renaming, setRenaming] = useState<Hiker | null>(null)
   const [pendingRemoval, setPendingRemoval] = useState<Hiker | null>(null)
@@ -132,6 +158,7 @@ function HikersPage({ email, canEdit, notEditor }: HikersPageProps) {
   const [noticeDismissed, setNoticeDismissed] = useState(false)
   // The confirmation goes away with the Editor rights.
   const confirmation = canEdit ? pendingRemoval : null
+  const unlinkFlow = useUnlinkFlow(canEdit, unlink, setPageError)
   const handleAdd = async (input: HikerInput) => {
     const outcome = await create(input)
     if (outcome.kind === 'ok') setAdding(false)
@@ -188,6 +215,7 @@ function HikersPage({ email, canEdit, notEditor }: HikersPageProps) {
           onCancel={() => { if (!removing) setPendingRemoval(null) }} onConfirm={() => { void handleConfirmRemoval() }}
         />
       )}
+      {unlinkFlow.dialog}
       {canEdit && adding && <NameForm title="Ajouter un randonneur" fieldId="hiker-name" initialName="" onSubmit={handleAdd} onCancel={() => setAdding(false)} />}
       {canEdit && renaming && (
         <NameForm
@@ -204,6 +232,7 @@ function HikersPage({ email, canEdit, notEditor }: HikersPageProps) {
           hikers={hikers} email={email}
           actions={canEdit ? {
             claimTitle: claimTitle(email, myHiker), onClaim: (hiker) => { void handleClaim(hiker) },
+            onUnlink: unlinkFlow.ask,
             onToggleOccasional: (hiker) => { void toggleOccasional(hiker) }, onRename: askToRename, onRemove: askToRemove,
           } : undefined}
         />

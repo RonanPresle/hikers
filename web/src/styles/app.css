@@ -91,6 +91,7 @@
 .app-dialog-backdrop { z-index: 50; overflow: auto; }
 .dialog.app-dialog { width: min(480px, 100%); padding: 28px; gap: var(--space-4); }
 .app-dialog .dialog-title { margin: 0; font-size: 24px; }
+.app-dialog .dialog-body { margin: 0; }
 .app-dialog-form { display: flex; flex-direction: column; gap: var(--space-4); }
 .app-dialog-form .dialog-actions { margin-top: 0; }
 .app-field-row { display: flex; flex-wrap: wrap; gap: var(--space-3); }

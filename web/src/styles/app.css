@@ -136,3 +136,7 @@
 .hiker-profile-me { background: var(--color-accent-2-100); color: var(--color-accent-2-900); }
 .hiker-profile-linked { background: var(--color-neutral-200); color: var(--color-neutral-800); }
 .hiker-profile-none { color: var(--color-neutral-700); border-color: var(--color-divider); }
+.hiker-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
+.btn.hiker-action { padding: 7px 12px; }
+.btn.hiker-action-muted { color: var(--color-neutral-700); }
+.btn.hiker-action[aria-disabled='true'] { color: var(--color-neutral-500); cursor: not-allowed; }

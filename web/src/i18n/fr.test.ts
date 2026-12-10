@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { errorLabel, issueLabel } from './fr.ts'
+import { errorLabel, issueLabel, onHikesLabel } from './fr.ts'
 
 test.each([
   [{ path: 'name', code: 'too_short', min: 1 }, 'Obligatoire.'],
@@ -21,4 +21,11 @@ test.each([
   ['constructor', 'Le serveur a refusé la demande.'],
 ])('words the error code %j in French', (code, label) => {
   expect(errorLabel(code)).toBe(label)
+})
+
+test.each([
+  [1, "Impossible de supprimer « Zoé » : 1 sortie y est associée. Supprime ou déplace d'abord cette sortie."],
+  [3, "Impossible de supprimer « Zoé » : 3 sorties y sont associées. Supprime ou déplace d'abord ces sorties."],
+])('words the refusal to remove a Hiker on %i Hikes in French', (count, label) => {
+  expect(onHikesLabel('Zoé', count)).toBe(label)
 })

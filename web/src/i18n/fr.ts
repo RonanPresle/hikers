@@ -23,6 +23,11 @@ const number = (value: number) => value.toLocaleString(LOCALE)
 /** The French label of an API error code, or a generic refusal for a code this web doesn't know. */
 export const errorLabel = (code: string): string => ERROR_LABELS.get(code) ?? UNKNOWN_ERROR
 
+/** Why `name` can't be removed: it is on `hikeCount` Hikes (the API's `hiker_on_hikes`). */
+export const onHikesLabel = (name: string, hikeCount: number): string => hikeCount > 1
+  ? `Impossible de supprimer « ${name} » : ${number(hikeCount)} sorties y sont associées. Supprime ou déplace d'abord ces sorties.`
+  : `Impossible de supprimer « ${name} » : ${number(hikeCount)} sortie y est associée. Supprime ou déplace d'abord cette sortie.`
+
 /** The French label shown under a field the API refused. */
 export const issueLabel = (issue: ApiIssue): string => {
   switch (issue.code) {

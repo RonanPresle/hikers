@@ -119,3 +119,15 @@ test('hikers.create posts the name as JSON and returns the new Hiker', async () 
 test('hikers.create is a conflict when the name is taken', async () => {
   expect(await setup(res(409, { error: 'hiker_name_taken' })).api.hikers.create({ name: 'zoe' })).toEqual({ kind: 'conflict', error: 'hiker_name_taken' })
 })
+test('hikers.remove deletes the Hiker', async () => {
+  const { api, fetch } = setup(res(204))
+  expect(await api.hikers.remove('h 1')).toEqual({ kind: 'ok' })
+  expect(fetch).toHaveBeenCalledWith('/api/hikers/h%201', { method: 'DELETE', headers: { Authorization: 'Bearer tok' } })
+})
+test('hikers.remove is refused with the count of Hikes the Hiker is on', async () => {
+  expect(await setup(res(409, { error: 'hiker_on_hikes', hikeCount: 3 })).api.hikers.remove('h1')).toEqual({ kind: 'on_hikes', hikeCount: 3 })
+})
+test('hikers.remove fails on a refusal it cannot read, or a missing Hiker', async () => {
+  expect(await setup(res(409, { error: 'hiker_on_hikes' })).api.hikers.remove('h1')).toEqual({ kind: 'failed' })
+  expect(await setup(res(404, { error: 'hiker_not_found' })).api.hikers.remove('h1')).toEqual({ kind: 'failed' })
+})

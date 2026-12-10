@@ -14,6 +14,9 @@ export type Conflict = { kind: 'conflict'; error: string }
 export type SaveOutcome<T> = Ok<T> | Invalid | Conflict | Failed | Interrupted
 export type RemoveOutcome = { kind: 'ok' } | Failed | Interrupted
 export type ParkRemoveOutcome = RemoveOutcome | Conflict
+/** The API's `hiker_on_hikes` refusal: the Hiker is on `hikeCount` Hikes, so stays. */
+export type OnHikes = { kind: 'on_hikes'; hikeCount: number }
+export type HikerRemoveOutcome = RemoveOutcome | OnHikes
 
 export type HikersApiDeps = {
   getAccessToken: () => Promise<string | undefined>
@@ -39,6 +42,7 @@ export type HikersApi = {
   hikers: {
     list: () => Promise<ListOutcome<Hiker>>
     create: (input: HikerInput) => Promise<SaveOutcome<Hiker>>
+    remove: (id: string) => Promise<HikerRemoveOutcome>
   }
 }
 
@@ -68,6 +72,9 @@ export type ApiIssue = z.infer<typeof issueSchema>
 // Error bodies only refine the message: anything malformed reads as no code and no issues.
 const errorBodySchema = z.object({ error: z.string().catch(''), issues: z.array(issueSchema).catch([]) })
   .catch({ error: '', issues: [] })
+
+// A refusal that carries a count reads as a failure when the count is missing.
+const onHikesSchema = z.object({ error: z.literal('hiker_on_hikes'), hikeCount: z.number() })
 
 const readError = async (res: Response) => errorBodySchema.parse(await res.json().catch(() => undefined))
 const removed = (res: Response): RemoveOutcome => (res.ok ? { kind: 'ok' } : FAILED)
@@ -134,6 +141,13 @@ export function createHikersApi(deps: HikersApiDeps): HikersApi {
     hikers: {
       list: () => list('/api/hikers', hikerSchema),
       create: (input) => save('POST', '/api/hikers', input, hikerSchema),
+      remove: async (id) => {
+        const res = await send('DELETE', `/api/hikers/${encodeURIComponent(id)}`)
+        if ('kind' in res) return res
+        if (res.status !== 409) return removed(res)
+        const refusal = onHikesSchema.safeParse(await res.json().catch(() => undefined))
+        return refusal.success ? { kind: 'on_hikes', hikeCount: refusal.data.hikeCount } : FAILED
+      },
     },
   }
 }

@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vitest'
 import {
-  getDefaultClient, getTableName, idSk, normalizeTrailName, PARK_PK, ParkConflictError,
+  getDefaultClient, getTableName, idSk, normalizeName, PARK_PK, ParkConflictError,
   ParkHasTrailsError, ParkNotFoundError, resolveRepo, TRAIL_PK, TrailConflictError,
   TrailNotFoundError, UNIQUE_PARK_PK, UNIQUE_TRAIL_PK, uniqueParkSk, uniqueTrailSk,
   type DynamoClient,
@@ -13,8 +13,8 @@ test('defines key constants and formats entity sort keys', () => {
   expect(idSk('abc-123')).toBe('ID#abc-123')
 })
 
-test('normalizeTrailName trims, collapses spaces, lowercases, and strips accents', () => {
-  expect(normalizeTrailName('  Mont   Saint-Élie\t ')).toBe('mont saint-elie')
+test('normalizeName trims, collapses spaces, lowercases, and strips accents', () => {
+  expect(normalizeName('  Mont   Saint-Élie\t ')).toBe('mont saint-elie')
 })
 
 test('uniqueTrailSk combines parkId and normalized trail name', () => {

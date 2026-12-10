@@ -13,7 +13,7 @@ const byListOrder = (a: Hiker, b: Hiker): number =>
   b.hikeCount - a.hikeCount ||
   a.name.localeCompare(b.name, LOCALE)
 
-/** The Hikers, loaded once and kept in the order the API lists them as they are added or removed. */
+/** The Hikers, loaded once and kept in the order the API lists them as they are added, renamed or removed. */
 export function useHikers() {
   const api = useHikersApi()
   const [hikers, setHikers] = useState<Hiker[]>([])
@@ -38,11 +38,19 @@ export function useHikers() {
     return outcome
   }
 
+  const rename = async (hiker: Hiker, input: HikerInput): Promise<SaveOutcome<Hiker>> => {
+    const outcome = await api.hikers.rename(hiker.id, input)
+    if (outcome.kind === 'ok') {
+      setHikers((current) => current.map((h) => (h.id === hiker.id ? outcome.value : h)).sort(byListOrder))
+    }
+    return outcome
+  }
+
   const remove = async (hiker: Hiker): Promise<HikerRemoveOutcome> => {
     const outcome = await api.hikers.remove(hiker.id)
     if (outcome.kind === 'ok') setHikers((current) => current.filter((h) => h.id !== hiker.id))
     return outcome
   }
 
-  return { status, hikers, retry, create, remove }
+  return { status, hikers, retry, create, rename, remove }
 }

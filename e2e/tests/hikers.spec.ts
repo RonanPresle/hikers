@@ -71,3 +71,33 @@ test('an Editor removes a Hiker after confirming', async ({ page, request }) => 
     await request.delete(`/api/hikers/${encodeURIComponent(id)}`, { headers: { Authorization: authHeader } })
   }
 })
+
+test('an Editor renames a Hiker', async ({ page, request }) => {
+  const { authHeader } = await signIn(page, request)
+  const suffix = randomUUID().slice(0, 8)
+  const name = `E2E Hiker ${suffix}`
+  const newName = `E2E Renamed ${suffix}`
+  const createResponse = await request.post('/api/hikers', { headers: { Authorization: authHeader }, data: { name } })
+  expect(createResponse.status()).toBe(201)
+  const { id } = (await createResponse.json()) as { id: string }
+
+  try {
+    await page.getByRole('banner').getByRole('navigation', { name: 'Principale' }).getByRole('link', { name: 'Randonneurs' }).click()
+    const rowNamed = (hikerName: string) => page.getByRole('region', { name: 'Habituels' }).getByRole('listitem')
+      .filter({ has: page.getByRole('heading', { level: 3, name: hikerName, exact: true }) })
+    await rowNamed(name).getByRole('button', { name: 'Modifier' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Modifier le randonneur' })
+    await expect(dialog.getByLabel('Nom')).toHaveValue(name)
+    await dialog.getByLabel('Nom').fill(newName)
+    const [renameResponse] = await Promise.all([
+      page.waitForResponse((res) => new URL(res.url()).pathname === `/api/hikers/${id}` && res.request().method() === 'PUT'),
+      dialog.getByRole('button', { name: 'Enregistrer' }).click(),
+    ])
+    expect(renameResponse.status()).toBe(200)
+    await expect(dialog).toBeHidden()
+    await expect(rowNamed(newName)).toHaveCount(1)
+    await expect(rowNamed(name)).toHaveCount(0)
+  } finally {
+    await request.delete(`/api/hikers/${encodeURIComponent(id)}`, { headers: { Authorization: authHeader } })
+  }
+})

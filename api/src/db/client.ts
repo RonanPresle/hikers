@@ -37,6 +37,10 @@ export class HikerConflictError extends Error {
 export class HikerNotFoundError extends Error {
   override readonly name = 'HikerNotFoundError'
 }
+/** Another write changed the Hiker, or its name lock, after it was read: the write was refused. */
+export class HikerChangedError extends Error {
+  override readonly name = 'HikerChangedError'
+}
 /** A Hiker on Hikes can't be removed (docs/adr/0001-reference-counters-guard-deletes.md). */
 export class HikerOnHikesError extends Error {
   override readonly name = 'HikerOnHikesError'
@@ -51,7 +55,7 @@ const transactionCanceledSchema = z.object({
   name: z.literal('TransactionCanceledException'),
   CancellationReasons: z.array(z.object({ Code: z.string().optional(), Item: z.record(z.string(), z.unknown()).optional() })).optional(),
 })
-type CancellationReason = { Code?: string; Item?: Record<string, unknown> }
+export type CancellationReason = { Code?: string; Item?: Record<string, unknown> }
 
 // The per-item reasons of a cancelled transaction, or null when err is another failure. `Item` is the
 // item a failed condition saw when asked (ReturnValuesOnConditionCheckFailure), in DynamoDB's wire format.

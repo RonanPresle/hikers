@@ -1,7 +1,7 @@
 import type { APIGatewayProxyEventV2WithJWTAuthorizer } from 'aws-lambda'
 import { expect, test, vi } from 'vitest'
 import { HIKERS_EDITOR_GROUP, HIKERS_VIEWER_GROUP } from '../auth/groups.ts'
-import { HikerNotFoundError, HikerOnHikesError } from '../db/client.ts'
+import { HikerChangedError, HikerNotFoundError, HikerOnHikesError } from '../db/client.ts'
 import { createHandler, type DeleteHikerDeps } from './delete-hiker.ts'
 
 const eventWith = (groups: string[], id?: string) =>
@@ -41,6 +41,11 @@ test('a missing Hiker, or a blank id, is 404 hiker_not_found', async () => {
   const untouched = fakeDelete()
   expect(await respond(untouched, eventWith([HIKERS_EDITOR_GROUP], '  '))).toEqual(expectedJson(404, { error: 'hiker_not_found' }))
   expect(untouched).not.toHaveBeenCalled()
+})
+
+test('a Hiker changed by another write since it was read is refused with 409 hiker_changed', async () => {
+  const deleteHiker = fakeDelete().mockRejectedValue(new HikerChangedError('renamed meanwhile'))
+  expect(await respond(deleteHiker)).toEqual(expectedJson(409, { error: 'hiker_changed' }))
 })
 
 test('any other failure is a 500 that hides the details', async () => {

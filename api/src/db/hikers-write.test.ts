@@ -1,6 +1,6 @@
 import { TransactWriteCommand } from '@aws-sdk/lib-dynamodb'
 import { expect, test, vi } from 'vitest'
-import { HikerConflictError, HikerNotFoundError, HikerOnHikesError, type DynamoClient } from './client.ts'
+import { HikerChangedError, HikerConflictError, HikerNotFoundError, HikerOnHikesError, type DynamoClient } from './client.ts'
 import { createHiker, deleteHiker } from './hikers.ts'
 
 const mockClient = (...responses: unknown[]) => {
@@ -114,6 +114,13 @@ test('deleteHiker reports a Hiker that is missing, or removed just before the wr
   await expect(deleteHiker('h1', { client: mockClient({}).client, tableName: 't' })).rejects.toThrow(HikerNotFoundError)
   const gone = mockClient(storedHiker(0), txCanceled(['ConditionalCheckFailed', 'None']))
   await expect(deleteHiker('h1', { client: gone.client, tableName: 't' })).rejects.toThrow(HikerNotFoundError)
+})
+
+test('deleteHiker refuses a Hiker renamed or locked by another write since it was read, instead of failing', async () => {
+  const renamed = mockClient(storedHiker(0), txCanceled(['None', 'ConditionalCheckFailed']))
+  await expect(deleteHiker('h1', { client: renamed.client, tableName: 't' })).rejects.toThrow(HikerChangedError)
+  const busy = mockClient(storedHiker(0), txCanceled(['None', 'TransactionConflict']))
+  await expect(deleteHiker('h1', { client: busy.client, tableName: 't' })).rejects.toThrow(HikerChangedError)
 })
 
 test('deleteHiker rethrows any other failure', async () => {

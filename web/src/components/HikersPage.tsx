@@ -1,7 +1,6 @@
 import { useState } from 'react'
-import type { SaveOutcome } from '../api/hikersApi.ts'
 import type { Hiker, HikerInput } from '../types/hiker.ts'
-import { errorLabel, onHikesLabel } from '../i18n/fr.ts'
+import { onHikesLabel } from '../i18n/fr.ts'
 import Banner from './Banner.tsx'
 import DeleteConfirmation from './DeleteConfirmation.tsx'
 import { formErrors, refusalLabel } from './formErrors.ts'
@@ -121,16 +120,6 @@ const claimTitle = (email: string, myHiker: Hiker | undefined) => myHiker
   ? `Lier à ton profil (${email}). ${myHiker.name} ne sera plus lié à ton profil.`
   : `Lier à ton profil (${email})`
 
-const claimError = (outcome: SaveOutcome<Hiker>): string | null => {
-  switch (outcome.kind) {
-    case 'ok':
-    case 'interrupted': return null
-    case 'conflict': return errorLabel(outcome.error)
-    case 'invalid':
-    case 'failed': return HIKER_SAVE_FAILED
-  }
-}
-
 type HikersPageProps = { email: string; canEdit: boolean; notEditor: boolean }
 
 function HikersPage({ email, canEdit, notEditor }: HikersPageProps) {
@@ -161,7 +150,7 @@ function HikersPage({ email, canEdit, notEditor }: HikersPageProps) {
   // No confirmation: the link moves at once.
   const handleClaim = async (hiker: Hiker) => {
     setPageError(null)
-    setPageError(claimError(await claim(hiker)))
+    setPageError(refusalLabel(await claim(hiker), HIKER_SAVE_FAILED))
   }
   const myHiker = hikers.find((h) => h.mine)
   const askToRename = (hiker: Hiker) => { setPageError(null); setRenaming(hiker) }

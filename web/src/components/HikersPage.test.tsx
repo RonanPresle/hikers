@@ -285,6 +285,13 @@ test('keeps the Hiker in its group and says so when the change cannot be saved',
   expect(names(group('Habituels'))).toEqual(['Ronan', 'Alex', 'Bea'])
 })
 
+test('keeps the Hiker in its group and says why when the API refuses the change', async () => {
+  renderPage([200, hikers], [404, { error: 'hiker_not_found' }])
+  await toggleOccasional('Bea', 'Rendre occasionnel')
+  expect(await screen.findByRole('alert')).toHaveTextContent("Ce randonneur n'existe plus.")
+  expect(names(group('Habituels'))).toEqual(['Ronan', 'Alex', 'Bea'])
+})
+
 test('gives a Viewer no way to make a Hiker occasional or regular', async () => {
   renderAs(false)
   await screen.findByRole('region', { name: 'Habituels' })

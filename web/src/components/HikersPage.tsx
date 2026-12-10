@@ -114,8 +114,7 @@ function HikersPage({ email, canEdit, notEditor }: HikersPageProps) {
   // No confirmation: the row moves to the other group at once.
   const toggleOccasional = async (hiker: Hiker) => {
     setPageError(null)
-    const outcome = await setOccasional(hiker, !hiker.occasional)
-    if (outcome.kind !== 'ok' && outcome.kind !== 'interrupted') setPageError(HIKER_SAVE_FAILED)
+    setPageError(refusalLabel(await setOccasional(hiker, !hiker.occasional), HIKER_SAVE_FAILED))
   }
   const askToRename = (hiker: Hiker) => { setPageError(null); setRenaming(hiker) }
   const askToRemove = (hiker: Hiker) => {

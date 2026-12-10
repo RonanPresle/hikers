@@ -156,6 +156,6 @@ test('hikers.setOccasional puts the flag as JSON and returns the updated Hiker',
     method: 'PUT', headers: { Authorization: 'Bearer tok', 'Content-Type': 'application/json' }, body: JSON.stringify({ occasional: true }),
   })
 })
-test('hikers.setOccasional fails on a missing Hiker', async () => {
-  expect(await setup(res(404, { error: 'hiker_not_found' })).api.hikers.setOccasional('h1', false)).toEqual({ kind: 'failed' })
+test('hikers.setOccasional is refused with the API code on a missing Hiker', async () => {
+  expect(await setup(res(404, { error: 'hiker_not_found' })).api.hikers.setOccasional('h1', false)).toEqual({ kind: 'conflict', error: 'hiker_not_found' })
 })

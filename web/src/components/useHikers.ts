@@ -38,17 +38,17 @@ export function useHikers() {
     return outcome
   }
 
-  // Puts the saved Hiker in place of the old one, where list order now puts it.
-  const replaced = (outcome: SaveOutcome<Hiker>): SaveOutcome<Hiker> => {
+  // Puts the saved Hiker in place of the old one, where list order now puts it, and passes the outcome on.
+  const applySaved = (outcome: SaveOutcome<Hiker>): SaveOutcome<Hiker> => {
     if (outcome.kind === 'ok') {
       setHikers((current) => current.map((h) => (h.id === outcome.value.id ? outcome.value : h)).sort(byListOrder))
     }
     return outcome
   }
 
-  const rename = async (hiker: Hiker, input: HikerInput) => replaced(await api.hikers.rename(hiker.id, input))
+  const rename = async (hiker: Hiker, input: HikerInput) => applySaved(await api.hikers.rename(hiker.id, input))
 
-  const setOccasional = async (hiker: Hiker, occasional: boolean) => replaced(await api.hikers.setOccasional(hiker.id, occasional))
+  const setOccasional = async (hiker: Hiker, occasional: boolean) => applySaved(await api.hikers.setOccasional(hiker.id, occasional))
 
   const remove = async (hiker: Hiker): Promise<HikerRemoveOutcome> => {
     const outcome = await api.hikers.remove(hiker.id)

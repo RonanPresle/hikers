@@ -191,6 +191,7 @@ const deleteRefusal = (err: unknown, id: string): unknown => {
     if (hikeCount === null) return new HikerNotFoundError(`Hiker ${id} not found`)
     return hikeCount > 0 ? new HikerOnHikesError(hikeCount) : new HikerLinkChangedError(`The link of Hiker ${id} changed`)
   }
+  if (reasons[2]?.Code === 'ConditionalCheckFailed') return new HikerLinkChangedError(`The account of Hiker ${id} changed`)
   return changedMeanwhile(reasons) ? new HikerChangedError(`Hiker ${id} changed`) : err
 }
 
@@ -233,6 +234,10 @@ const accountLockSchema = z.object({ hikerId: z.string() })
 const wireAccountSchema = z.object({ accountSub: z.object({ S: z.string() }).optional() })
 const accountSeen = (item: Record<string, unknown>): string | null => wireAccountSchema.parse(item).accountSub?.S ?? null
 
+// A link write cancelled by another write changed the link of the Hiker, or of the account, since it was read.
+const linkChangedOr = (reasons: CancellationReason[], id: string, err: unknown): unknown =>
+  changedMeanwhile(reasons) ? new HikerLinkChangedError(`The link of Hiker ${id} or of its account changed`) : err
+
 // Why a claim write was cancelled. [0] is the target Hiker; the account lock and the old Hiker follow.
 const claimRefusal = (err: unknown, id: string, sub: string): unknown => {
   const reasons = cancellationReasons(err)
@@ -243,8 +248,7 @@ const claimRefusal = (err: unknown, id: string, sub: string): unknown => {
     const seen = accountSeen(target.Item)
     if (seen !== null && seen !== sub) return new HikerAlreadyClaimedError(`Hiker ${id} is already claimed`)
   }
-  const changed = reasons.some((r) => r.Code === 'ConditionalCheckFailed' || r.Code === 'TransactionConflict')
-  return changed ? new HikerLinkChangedError(`The link of Hiker ${id} or of its account changed`) : err
+  return linkChangedOr(reasons, id, err)
 }
 
 /**
@@ -254,9 +258,7 @@ const claimRefusal = (err: unknown, id: string, sub: string): unknown => {
  */
 export const claimHiker = async (id: string, sub: string, options?: RepoOptions): Promise<Hiker> => {
   const { client, tableName } = resolveRepo(options)
-  const res = await client.send(new GetCommand({ TableName: tableName, Key: { pk: HIKER_PK, sk: idSk(id) } }))
-  if (!res.Item) throw new HikerNotFoundError(`Hiker ${id} not found`)
-  const target = hikerItemSchema.parse(res.Item)
+  const target = await readHiker(id, { client, tableName })
   if (target.accountSub === sub) return toHiker(target, sub)
   if (target.accountSub != null) throw new HikerAlreadyClaimedError(`Hiker ${id} is already claimed`)
   const lockKey = accountLockKey(sub)

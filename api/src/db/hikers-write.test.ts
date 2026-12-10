@@ -116,6 +116,12 @@ test('deleteHiker refuses a Hiker whose link changed just before the write, rath
   await expect(deleteHiker('h1', { client: mockClient(storedHiker(0), claimed).client, tableName: 't' })).rejects.toThrow(HikerLinkChangedError)
 })
 
+test('deleteHiker refuses a claimed Hiker whose account lock moved or went just before the write, instead of failing', async () => {
+  const lockMoved = txCanceled(['None', 'None', 'ConditionalCheckFailed'])
+  const claimed = mockClient({ Item: { ...storedHiker(0).Item, accountSub: 'sub-1' } }, lockMoved)
+  await expect(deleteHiker('h1', { client: claimed.client, tableName: 't' })).rejects.toThrow(HikerLinkChangedError)
+})
+
 test('deleteHiker refuses a Hiker who is on Hikes, with their count, and writes nothing', async () => {
   const { send, client } = mockClient(storedHiker(2))
   const refusal = deleteHiker('h1', { client, tableName: 't' })

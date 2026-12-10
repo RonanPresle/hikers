@@ -13,7 +13,7 @@ const byListOrder = (a: Hiker, b: Hiker): number =>
   b.hikeCount - a.hikeCount ||
   a.name.localeCompare(b.name, LOCALE)
 
-/** The Hikers, loaded once and kept in the order the API lists them as they are added, renamed, marked occasional or regular, or removed. */
+/** The Hikers, loaded once and kept in the order the API lists them as they are added, renamed, marked occasional or regular, claimed, or removed. */
 export function useHikers() {
   const api = useHikersApi()
   const [hikers, setHikers] = useState<Hiker[]>([])
@@ -50,11 +50,21 @@ export function useHikers() {
 
   const setOccasional = async (hiker: Hiker, occasional: boolean) => applySaved(await api.hikers.setOccasional(hiker.id, occasional))
 
+  // The claimed Hiker becomes the caller's, and the one they had is linked to no one now.
+  const claim = async (hiker: Hiker): Promise<SaveOutcome<Hiker>> => {
+    const outcome = await api.hikers.claim(hiker.id)
+    if (outcome.kind === 'ok') {
+      const freed = (h: Hiker) => (h.mine ? { ...h, linked: false, mine: false } : h)
+      setHikers((current) => current.map((h) => (h.id === outcome.value.id ? outcome.value : freed(h))).sort(byListOrder))
+    }
+    return outcome
+  }
+
   const remove = async (hiker: Hiker): Promise<HikerRemoveOutcome> => {
     const outcome = await api.hikers.remove(hiker.id)
     if (outcome.kind === 'ok') setHikers((current) => current.filter((h) => h.id !== hiker.id))
     return outcome
   }
 
-  return { status, hikers, retry, create, rename, setOccasional, remove }
+  return { status, hikers, retry, create, rename, setOccasional, claim, remove }
 }

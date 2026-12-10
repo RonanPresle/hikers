@@ -130,3 +130,41 @@ test('an Editor marks a Hiker occasional, then regular again', async ({ page, re
     await request.delete(`/api/hikers/${encodeURIComponent(id)}`, { headers: { Authorization: authHeader } })
   }
 })
+
+// The e2e account is shared: every claim step stays in this one test, which puts the account's link back as it found it.
+test('an Editor claims a Hiker with « C\'est moi », who then leads the regular Hikers as theirs', async ({ page, request }) => {
+  const { email, authHeader } = await signIn(page, request)
+  const headers = { Authorization: authHeader }
+  const mineResponse = await request.get('/api/me/hiker', { headers })
+  expect(mineResponse.status()).toBe(200)
+  const original = (await mineResponse.json()) as { id: string; name: string } | null
+  const name = `E2E Hiker ${randomUUID().slice(0, 8)}`
+  const createResponse = await request.post('/api/hikers', { headers, data: { name } })
+  expect(createResponse.status()).toBe(201)
+  const { id } = (await createResponse.json()) as { id: string }
+
+  try {
+    await page.getByRole('banner').getByRole('navigation', { name: 'Principale' }).getByRole('link', { name: 'Randonneurs' }).click()
+    const regulars = page.getByRole('region', { name: 'Habituels' })
+    const row = regulars.getByRole('listitem').filter({ has: page.getByRole('heading', { level: 3, name, exact: true }) })
+    const claimButton = row.getByRole('button', { name: "C'est moi" })
+    await expect(claimButton).toHaveAttribute('title', original
+      ? `Lier à ton profil (${email}). ${original.name} ne sera plus lié à ton profil.`
+      : `Lier à ton profil (${email})`)
+    const [claimResponse] = await Promise.all([
+      page.waitForResponse((res) => new URL(res.url()).pathname === `/api/hikers/${id}/claim` && res.request().method() === 'POST'),
+      claimButton.click(),
+    ])
+    expect(claimResponse.status()).toBe(200)
+    await expect(row).toContainText(`C'est toi · ${email}`)
+    await expect(claimButton).toHaveCount(0)
+    await expect(regulars.getByRole('listitem').first().getByRole('heading', { level: 3 })).toHaveText(name)
+    await expect(page.getByText("n'est lié à aucun randonneur")).toHaveCount(0)
+    const claimed = await request.get('/api/me/hiker', { headers })
+    expect(((await claimed.json()) as { id: string } | null)?.id).toBe(id)
+  } finally {
+    // Moving the link back first; otherwise removing the claimed Hiker frees the account, as it was.
+    if (original) await request.post(`/api/hikers/${encodeURIComponent(original.id)}/claim`, { headers })
+    await request.delete(`/api/hikers/${encodeURIComponent(id)}`, { headers })
+  }
+})

@@ -297,3 +297,57 @@ test('gives a Viewer no way to make a Hiker occasional or regular', async () => 
   await screen.findByRole('region', { name: 'Habituels' })
   expect(screen.queryByRole('button', { name: /^Rendre / })).not.toBeInTheDocument()
 })
+
+const unclaimed = hikers.map((h) => ({ ...h, linked: h.id === 'h2', mine: false }))
+const claimButton = (name: string) => within(rowOf(name)).queryByRole('button', { name: "C'est moi" })
+const claim = (name: string) => fireEvent.click(within(rowOf(name)).getByRole('button', { name: "C'est moi" }))
+
+test('offers « C\'est moi » first, only on Hikers linked to no profile, saying which Hiker the link leaves', async () => {
+  renderPage()
+  await screen.findByRole('region', { name: 'Habituels' })
+  expect(['Ronan', 'Alex', 'Bea', 'Zoé'].map((name) => claimButton(name) !== null)).toEqual([false, false, true, true])
+  expect(within(rowOf('Bea')).getAllByRole('button')[0]).toBe(claimButton('Bea'))
+  expect(claimButton('Bea')).toHaveAttribute('title', 'Lier à ton profil (ronan@example.com). Ronan ne sera plus lié à ton profil.')
+})
+
+test('an Editor claims a Hiker at once: the link moves from their old Hiker, and their own Hiker leads its group', async () => {
+  const { fetch } = renderPage([200, hikers], [200, hiker('h3', 'Bea', { linked: true, mine: true })])
+  await screen.findByRole('region', { name: 'Habituels' })
+  claim('Bea')
+  await waitFor(() => expect(names(group('Habituels'))).toEqual(['Bea', 'Alex', 'Ronan']))
+  expect(fetch).toHaveBeenLastCalledWith('/api/hikers/h3/claim', expect.objectContaining({ method: 'POST' }))
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(rowOf('Bea')).toHaveTextContent("C'est toi · ronan@example.com")
+  expect(rowOf('Ronan')).toHaveTextContent('Aucun profil lié')
+  expect(claimButton('Ronan')).toBeInTheDocument()
+})
+
+test('tells an Editor with no Hiker to find themselves, until they claim one', async () => {
+  renderPage([200, unclaimed], [200, hiker('h4', 'Zoé', { occasional: true, linked: true, mine: true })])
+  await screen.findByRole('region', { name: 'Habituels' })
+  expect(screen.getByRole('status')).toHaveTextContent(
+    "Ton profil (ronan@example.com) n'est lié à aucun randonneur. Trouve-toi dans la liste et choisis « C'est moi ».",
+  )
+  expect(claimButton('Zoé')).toHaveAttribute('title', 'Lier à ton profil (ronan@example.com)')
+  claim('Zoé')
+  await waitFor(() => expect(screen.queryByRole('status')).not.toBeInTheDocument())
+})
+
+test('gives a Viewer no « C\'est moi » and no notice, even with no Hiker', async () => {
+  renderAs(false, [200, unclaimed])
+  await screen.findByRole('region', { name: 'Habituels' })
+  expect(screen.queryByRole('button', { name: "C'est moi" })).not.toBeInTheDocument()
+  expect(screen.queryByRole('status')).not.toBeInTheDocument()
+})
+
+test.each([
+  ['a Hiker another account claimed meanwhile', [409, { error: 'hiker_already_claimed' }], 'Ce randonneur est déjà lié à un autre profil.'],
+  ['an unreachable API', new Error('offline'), "Impossible d'enregistrer le randonneur. Réessaie."],
+] as const)('keeps the links as they were and says why after %s', async (_case, reply, alert) => {
+  renderPage([200, hikers], reply instanceof Error ? reply : [...reply])
+  await screen.findByRole('region', { name: 'Habituels' })
+  claim('Bea')
+  expect(await screen.findByRole('alert')).toHaveTextContent(alert)
+  expect(rowOf('Ronan')).toHaveTextContent("C'est toi · ronan@example.com")
+  expect(claimButton('Bea')).toBeInTheDocument()
+})

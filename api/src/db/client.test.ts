@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vitest'
 import {
-  getDefaultClient, getTableName, HikerConflictError, idSk, normalizeName, PARK_PK, ParkConflictError,
+  accountLockKey, getDefaultClient, getTableName, HikerAlreadyClaimedError, HikerConflictError, HikerLinkChangedError, idSk, normalizeName, PARK_PK, ParkConflictError,
   ParkHasTrailsError, ParkNotFoundError, resolveRepo, TRAIL_PK, TrailConflictError,
   TrailNotFoundError, UNIQUE_PARK_PK, UNIQUE_TRAIL_PK, uniqueParkSk, uniqueTrailSk,
   type DynamoClient,
@@ -11,6 +11,7 @@ test('defines key constants and formats entity sort keys', () => {
   expect(TRAIL_PK).toBe('TRAIL')
   expect(UNIQUE_TRAIL_PK).toBe('UNIQUE#TRAIL')
   expect(idSk('abc-123')).toBe('ID#abc-123')
+  expect(accountLockKey('sub-1')).toEqual({ pk: 'ACCOUNT#sub-1', sk: 'HIKER' })
 })
 
 test('normalizeName trims, collapses spaces, lowercases, and strips accents', () => {
@@ -35,6 +36,8 @@ test('domain error classes extend Error and set their name', () => {
     [ParkNotFoundError, 'ParkNotFoundError'],
     [TrailConflictError, 'TrailConflictError'],
     [HikerConflictError, 'HikerConflictError'],
+    [HikerAlreadyClaimedError, 'HikerAlreadyClaimedError'],
+    [HikerLinkChangedError, 'HikerLinkChangedError'],
   ] as const) {
     const err = new Ctor('boom')
     expect(err).toBeInstanceOf(Error)

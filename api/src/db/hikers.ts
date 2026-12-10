@@ -4,7 +4,7 @@ import { z } from 'zod'
 import type { Hiker } from '../types/hiker.ts'
 import type { HikerInput } from '../validation/hiker.ts'
 import {
-  cancellationReasons, HIKER_PK, HikerChangedError, HikerConflictError, HikerNotFoundError, HikerOnHikesError, idSk, resolveRepo, UNIQUE_HIKER_PK, uniqueHikerSk, type CancellationReason, type RepoOptions,
+  accountLockKey, cancellationReasons, HIKER_PK, HikerAlreadyClaimedError, HikerChangedError, HikerConflictError, HikerLinkChangedError, HikerNotFoundError, HikerOnHikesError, idSk, resolveRepo, UNIQUE_HIKER_PK, uniqueHikerSk, type CancellationReason, type RepoOptions,
 } from './client.ts'
 
 // A stored Hiker item is untrusted until parsed.
@@ -181,23 +181,29 @@ const hikeCountSeen = (item: Record<string, unknown> | undefined): number | null
   return parsed.success ? parsed.data.hikeCount.N : null
 }
 
-// Why a delete write was cancelled. [0] is the Hiker; its name lock follows.
+// Why a delete write was cancelled. [0] is the Hiker; its name lock follows, then its account lock when claimed.
 const deleteRefusal = (err: unknown, id: string): unknown => {
   const reasons = cancellationReasons(err)
   if (reasons === null) return err
   const hiker = reasons[0]
   if (hiker?.Code === 'ConditionalCheckFailed') {
     const hikeCount = hikeCountSeen(hiker.Item)
-    return hikeCount === null ? new HikerNotFoundError(`Hiker ${id} not found`) : new HikerOnHikesError(hikeCount)
+    if (hikeCount === null) return new HikerNotFoundError(`Hiker ${id} not found`)
+    return hikeCount > 0 ? new HikerOnHikesError(hikeCount) : new HikerLinkChangedError(`The link of Hiker ${id} changed`)
   }
   return changedMeanwhile(reasons) ? new HikerChangedError(`Hiker ${id} changed`) : err
 }
 
-/** Removes a Hiker and its name lock, unless the Hiker is on a Hike: one write conditioned on hikeCount = 0 (ADR 0001). */
+/**
+ * Removes a Hiker with its name lock, and its account lock when claimed, unless the Hiker is on a Hike: one write
+ * conditioned on hikeCount = 0 (ADR 0001) and on the link being as read.
+ */
 export const deleteHiker = async (id: string, options?: RepoOptions): Promise<void> => {
   const { client, tableName } = resolveRepo(options)
   const existing = await readHiker(id, { client, tableName })
   if (existing.hikeCount > 0) throw new HikerOnHikesError(existing.hikeCount)
+  const sub = existing.accountSub
+  const lockGuard = { ConditionExpression: 'hikerId = :id', ExpressionAttributeValues: { ':id': id } }
   try {
     await client.send(
       new TransactWriteCommand({
@@ -205,21 +211,102 @@ export const deleteHiker = async (id: string, options?: RepoOptions): Promise<vo
           {
             Delete: {
               TableName: tableName, Key: { pk: HIKER_PK, sk: idSk(id) },
-              ConditionExpression: 'attribute_exists(pk) AND hikeCount = :zero',
-              ExpressionAttributeValues: { ':zero': 0 },
+              ...(sub == null
+                ? { ConditionExpression: 'attribute_exists(pk) AND hikeCount = :zero AND attribute_not_exists(accountSub)', ExpressionAttributeValues: { ':zero': 0 } }
+                : { ConditionExpression: 'attribute_exists(pk) AND hikeCount = :zero AND accountSub = :sub', ExpressionAttributeValues: { ':zero': 0, ':sub': sub } }),
               ReturnValuesOnConditionCheckFailure: 'ALL_OLD',
             },
           },
-          {
-            Delete: {
-              TableName: tableName, Key: { pk: UNIQUE_HIKER_PK, sk: uniqueHikerSk(existing.name) },
-              ConditionExpression: 'hikerId = :id', ExpressionAttributeValues: { ':id': id },
-            },
-          },
+          { Delete: { TableName: tableName, Key: { pk: UNIQUE_HIKER_PK, sk: uniqueHikerSk(existing.name) }, ...lockGuard } },
+          ...(sub == null ? [] : [{ Delete: { TableName: tableName, Key: accountLockKey(sub), ...lockGuard } }]),
         ],
       }),
     )
   } catch (err) {
     throw deleteRefusal(err, id)
   }
+}
+
+const accountLockSchema = z.object({ hikerId: z.string() })
+
+// The account a failed target condition saw, from the item in DynamoDB's wire format: null when unlinked.
+const wireAccountSchema = z.object({ accountSub: z.object({ S: z.string() }).optional() })
+const accountSeen = (item: Record<string, unknown>): string | null => wireAccountSchema.parse(item).accountSub?.S ?? null
+
+// Why a claim write was cancelled. [0] is the target Hiker; the account lock and the old Hiker follow.
+const claimRefusal = (err: unknown, id: string, sub: string): unknown => {
+  const reasons = cancellationReasons(err)
+  if (reasons === null) return err
+  const target = reasons[0]
+  if (target?.Code === 'ConditionalCheckFailed') {
+    if (!target.Item) return new HikerNotFoundError(`Hiker ${id} not found`)
+    const seen = accountSeen(target.Item)
+    if (seen !== null && seen !== sub) return new HikerAlreadyClaimedError(`Hiker ${id} is already claimed`)
+  }
+  const changed = reasons.some((r) => r.Code === 'ConditionalCheckFailed' || r.Code === 'TransactionConflict')
+  return changed ? new HikerLinkChangedError(`The link of Hiker ${id} or of its account changed`) : err
+}
+
+/**
+ * Links the Hiker `id` to the account `sub`, which says the Hiker is them. An account has at most one Hiker
+ * and a Hiker at most one account: claiming another Hiker moves the link, in one write whose conditions
+ * refuse it if either link changed since it was read.
+ */
+export const claimHiker = async (id: string, sub: string, options?: RepoOptions): Promise<Hiker> => {
+  const { client, tableName } = resolveRepo(options)
+  const res = await client.send(new GetCommand({ TableName: tableName, Key: { pk: HIKER_PK, sk: idSk(id) } }))
+  if (!res.Item) throw new HikerNotFoundError(`Hiker ${id} not found`)
+  const target = hikerItemSchema.parse(res.Item)
+  if (target.accountSub === sub) return toHiker(target, sub)
+  if (target.accountSub != null) throw new HikerAlreadyClaimedError(`Hiker ${id} is already claimed`)
+  const lockKey = accountLockKey(sub)
+  const lock = await client.send(new GetCommand({ TableName: tableName, Key: lockKey }))
+  const oldId = lock.Item ? accountLockSchema.parse(lock.Item).hikerId : null
+  const now = new Date().toISOString()
+  // A first claim takes the account lock; a move points it at the new Hiker and frees the old one.
+  const accountItems = oldId === null
+    ? [{ Put: { TableName: tableName, Item: { ...lockKey, entityType: 'ACCOUNT_HIKER', hikerId: id }, ConditionExpression: 'attribute_not_exists(pk)' } }]
+    : [
+      {
+        Update: {
+          TableName: tableName, Key: lockKey, ConditionExpression: 'hikerId = :oldId',
+          UpdateExpression: 'SET hikerId = :id', ExpressionAttributeValues: { ':id': id, ':oldId': oldId },
+        },
+      },
+      {
+        Update: {
+          TableName: tableName, Key: { pk: HIKER_PK, sk: idSk(oldId) }, ConditionExpression: 'accountSub = :sub',
+          UpdateExpression: 'REMOVE accountSub SET updatedAt = :now', ExpressionAttributeValues: { ':sub': sub, ':now': now },
+        },
+      },
+    ]
+  try {
+    await client.send(new TransactWriteCommand({
+      TransactItems: [
+        {
+          Update: {
+            TableName: tableName, Key: { pk: HIKER_PK, sk: idSk(id) },
+            ConditionExpression: 'attribute_exists(pk) AND attribute_not_exists(accountSub)',
+            UpdateExpression: 'SET accountSub = :sub, updatedAt = :now',
+            ExpressionAttributeValues: { ':sub': sub, ':now': now },
+            ReturnValuesOnConditionCheckFailure: 'ALL_OLD',
+          },
+        },
+        ...accountItems,
+      ],
+    }))
+  } catch (err) {
+    throw claimRefusal(err, id, sub)
+  }
+  return toHiker({ ...target, accountSub: sub }, sub)
+}
+
+/** The account's own Hiker, or null when it has none. */
+export const getMyHiker = async (sub: string, options?: RepoOptions): Promise<Hiker | null> => {
+  const { client, tableName } = resolveRepo(options)
+  const lock = await client.send(new GetCommand({ TableName: tableName, Key: accountLockKey(sub) }))
+  if (!lock.Item) return null
+  const { hikerId } = accountLockSchema.parse(lock.Item)
+  const res = await client.send(new GetCommand({ TableName: tableName, Key: { pk: HIKER_PK, sk: idSk(hikerId) } }))
+  return res.Item ? toHiker(hikerItemSchema.parse(res.Item), sub) : null
 }

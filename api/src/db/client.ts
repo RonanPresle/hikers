@@ -9,6 +9,8 @@ export const UNIQUE_PARK_PK = 'UNIQUE#PARK'
 export const UNIQUE_TRAIL_PK = 'UNIQUE#TRAIL'
 export const UNIQUE_HIKER_PK = 'UNIQUE#HIKER'
 export const idSk = (id: string): string => `ID#${id}`
+/** The account lock: at most one Hiker per account, at `ACCOUNT#<sub>` / `HIKER`, holding its `hikerId`. */
+export const accountLockKey = (sub: string) => ({ pk: `ACCOUNT#${sub}`, sk: 'HIKER' })
 export const normalizeName = (name: string): string =>
   name.trim().replace(/\s+/g, ' ').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 export const uniqueParkSk = (name: string): string => normalizeName(name)
@@ -40,6 +42,14 @@ export class HikerNotFoundError extends Error {
 /** Another write changed the Hiker, or its name lock, after it was read: the write was refused. */
 export class HikerChangedError extends Error {
   override readonly name = 'HikerChangedError'
+}
+/** The Hiker is already linked to another account. */
+export class HikerAlreadyClaimedError extends Error {
+  override readonly name = 'HikerAlreadyClaimedError'
+}
+/** A concurrent write changed a Hiker's link, or the account's, after it was read: the write was refused. */
+export class HikerLinkChangedError extends Error {
+  override readonly name = 'HikerLinkChangedError'
 }
 /** A Hiker on Hikes can't be removed (docs/adr/0001-reference-counters-guard-deletes.md). */
 export class HikerOnHikesError extends Error {

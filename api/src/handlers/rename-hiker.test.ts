@@ -1,7 +1,7 @@
 import type { APIGatewayProxyEventV2WithJWTAuthorizer } from 'aws-lambda'
 import { expect, test, vi } from 'vitest'
 import { HIKERS_EDITOR_GROUP, HIKERS_VIEWER_GROUP } from '../auth/groups.ts'
-import { HikerConflictError, HikerNotFoundError } from '../db/client.ts'
+import { HikerChangedError, HikerConflictError, HikerNotFoundError } from '../db/client.ts'
 import { createHandler, type RenameHikerDeps } from './rename-hiker.ts'
 
 const renamed = { id: 'h1', name: 'Léa', occasional: false, hikeCount: 2, linked: true, mine: true }
@@ -36,6 +36,11 @@ test('a Viewer is refused as Not an Editor, and nothing is renamed', async () =>
 test('a name another Hiker has is 409 hiker_name_taken', async () => {
   const renameHiker = fakeRename().mockRejectedValue(new HikerConflictError('taken'))
   expect(await respond(renameHiker)).toEqual(expectedJson(409, { error: 'hiker_name_taken' }))
+})
+
+test('a Hiker changed by another write since it was read is 409 hiker_changed', async () => {
+  const renameHiker = fakeRename().mockRejectedValue(new HikerChangedError('renamed meanwhile'))
+  expect(await respond(renameHiker)).toEqual(expectedJson(409, { error: 'hiker_changed' }))
 })
 
 test('a missing Hiker, or a blank id, is 404 hiker_not_found', async () => {

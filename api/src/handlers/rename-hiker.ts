@@ -1,6 +1,6 @@
 import type { APIGatewayProxyEventV2WithJWTAuthorizer, APIGatewayProxyStructuredResultV2 } from 'aws-lambda'
 import { forbiddenResponse, getSub, hasAnyGroup, HIKERS_EDITOR_GROUP } from '../auth/groups.ts'
-import { HikerConflictError, HikerNotFoundError } from '../db/client.ts'
+import { HikerChangedError, HikerConflictError, HikerNotFoundError } from '../db/client.ts'
 import { renameHiker } from '../db/hikers.ts'
 import { readJsonBody } from '../http/request.ts'
 import { errorResponse, internalError, jsonResponse } from '../http/responses.ts'
@@ -27,6 +27,7 @@ export const createHandler =
     } catch (error) {
       if (error instanceof HikerNotFoundError) return errorResponse(404, 'hiker_not_found')
       if (error instanceof HikerConflictError) return errorResponse(409, 'hiker_name_taken')
+      if (error instanceof HikerChangedError) return errorResponse(409, 'hiker_changed')
       return internalError('Failed to rename hiker', error)
     }
   }

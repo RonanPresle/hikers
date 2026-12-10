@@ -148,3 +148,14 @@ test('hikers.rename puts the new name as JSON and returns the renamed Hiker', as
 test('hikers.rename is a conflict when the name is taken', async () => {
   expect(await setup(res(409, { error: 'hiker_name_taken' })).api.hikers.rename('h1', { name: 'zoe' })).toEqual({ kind: 'conflict', error: 'hiker_name_taken' })
 })
+test('hikers.setOccasional puts the flag as JSON and returns the updated Hiker', async () => {
+  const lea = { id: 'h 1', name: 'Léa', occasional: true, hikeCount: 2, linked: false, mine: false }
+  const { api, fetch } = setup(res(200, lea))
+  expect(await api.hikers.setOccasional('h 1', true)).toEqual({ kind: 'ok', value: lea })
+  expect(fetch).toHaveBeenCalledWith('/api/hikers/h%201/occasional', {
+    method: 'PUT', headers: { Authorization: 'Bearer tok', 'Content-Type': 'application/json' }, body: JSON.stringify({ occasional: true }),
+  })
+})
+test('hikers.setOccasional fails on a missing Hiker', async () => {
+  expect(await setup(res(404, { error: 'hiker_not_found' })).api.hikers.setOccasional('h1', false)).toEqual({ kind: 'failed' })
+})

@@ -32,7 +32,7 @@ const profileBadge = (hiker: Hiker, email: string): ProfileBadge => {
 }
 
 // Absent for a Viewer, who gets no row actions.
-type RowActions = { onRename: (hiker: Hiker) => void; onRemove: (hiker: Hiker) => void } | undefined
+type RowActions = { onToggleOccasional: (hiker: Hiker) => void; onRename: (hiker: Hiker) => void; onRemove: (hiker: Hiker) => void } | undefined
 
 // A Hiker on Hikes can't be removed: the button stays, greyed out, and says why (ADR 0001).
 function RemoveButton({ hiker, onRemove }: { hiker: Hiker; onRemove: (hiker: Hiker) => void }) {
@@ -59,6 +59,9 @@ function HikerRow({ hiker, email, actions }: { hiker: Hiker; email: string; acti
       <span className={`hiker-profile hiker-profile-${badge.link}`}><UserRoundIcon size={14} />{badge.text}</span>
       {actions && (
         <div className="hiker-actions">
+          <button type="button" className="btn btn-ghost hiker-action" onClick={() => actions.onToggleOccasional(hiker)}>
+            {hiker.occasional ? 'Rendre habituel' : 'Rendre occasionnel'}
+          </button>
           <button type="button" className="btn btn-ghost hiker-action" onClick={() => actions.onRename(hiker)}>Modifier</button>
           <RemoveButton hiker={hiker} onRemove={actions.onRemove} />
         </div>
@@ -89,7 +92,7 @@ function HikerGroup({ group, email, actions }: { group: Group; email: string; ac
 type HikersPageProps = { email: string; canEdit: boolean; notEditor: boolean }
 
 function HikersPage({ email, canEdit, notEditor }: HikersPageProps) {
-  const { status, hikers, retry, create, rename, remove } = useHikers()
+  const { status, hikers, retry, create, rename, setOccasional, remove } = useHikers()
   const [adding, setAdding] = useState(false)
   const [renaming, setRenaming] = useState<Hiker | null>(null)
   const [pendingRemoval, setPendingRemoval] = useState<Hiker | null>(null)
@@ -107,6 +110,12 @@ function HikersPage({ email, canEdit, notEditor }: HikersPageProps) {
     const outcome = await rename(hiker, input)
     if (outcome.kind === 'ok') setRenaming(null)
     return formErrors(outcome, HIKER_SAVE_FAILED)
+  }
+  // No confirmation: the row moves to the other group at once.
+  const toggleOccasional = async (hiker: Hiker) => {
+    setPageError(null)
+    const outcome = await setOccasional(hiker, !hiker.occasional)
+    if (outcome.kind !== 'ok' && outcome.kind !== 'interrupted') setPageError(HIKER_SAVE_FAILED)
   }
   const askToRename = (hiker: Hiker) => { setPageError(null); setRenaming(hiker) }
   const askToRemove = (hiker: Hiker) => {
@@ -160,7 +169,7 @@ function HikersPage({ email, canEdit, notEditor }: HikersPageProps) {
         <p role="status">Chargement des randonneurs…</p>
       ) : (
         <div className="hikers-groups">
-          {groups.map((group) => <HikerGroup key={group.title} group={group} email={email} actions={canEdit ? { onRename: askToRename, onRemove: askToRemove } : undefined} />)}
+          {groups.map((group) => <HikerGroup key={group.title} group={group} email={email} actions={canEdit ? { onToggleOccasional: (hiker) => { void toggleOccasional(hiker) }, onRename: askToRename, onRemove: askToRemove } : undefined} />)}
         </div>
       )}
     </main>

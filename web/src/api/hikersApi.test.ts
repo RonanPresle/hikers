@@ -108,3 +108,14 @@ test('hikers.list returns the Hikers in the order the API lists them', async () 
 test('hikers.list fails on a Hiker it cannot read', async () => {
   expect(await setup(res(200, [{ id: 'h1', name: 'Ronan' }])).api.hikers.list()).toEqual({ kind: 'failed' })
 })
+test('hikers.create posts the name as JSON and returns the new Hiker', async () => {
+  const zoe = { id: 'h2', name: 'Zoé', occasional: false, hikeCount: 0, linked: false, mine: false }
+  const { api, fetch } = setup(res(201, zoe))
+  expect(await api.hikers.create({ name: 'Zoé' })).toEqual({ kind: 'ok', value: zoe })
+  expect(fetch).toHaveBeenCalledWith('/api/hikers', {
+    method: 'POST', headers: { Authorization: 'Bearer tok', 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'Zoé' }),
+  })
+})
+test('hikers.create is a conflict when the name is taken', async () => {
+  expect(await setup(res(409, { error: 'hiker_name_taken' })).api.hikers.create({ name: 'zoe' })).toEqual({ kind: 'conflict', error: 'hiker_name_taken' })
+})

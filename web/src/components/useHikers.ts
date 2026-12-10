@@ -1,10 +1,19 @@
 import { useEffect, useState } from 'react'
 import { useHikersApi } from '../api/HikersApiContext.ts'
-import type { Hiker } from '../types/hiker.ts'
+import type { SaveOutcome } from '../api/hikersApi.ts'
+import { LOCALE } from '../locale.ts'
+import type { Hiker, HikerInput } from '../types/hiker.ts'
 
 export type HikersStatus = 'loading' | 'ok' | 'error'
 
-/** The Hikers, loaded once, in the order the API lists them. */
+// The API's list order: regular Hikers first; then the caller's own Hiker, the most Hikes, the name.
+const byListOrder = (a: Hiker, b: Hiker): number =>
+  Number(a.occasional) - Number(b.occasional) ||
+  Number(b.mine) - Number(a.mine) ||
+  b.hikeCount - a.hikeCount ||
+  a.name.localeCompare(b.name, LOCALE)
+
+/** The Hikers, loaded once and kept in the order the API lists them as they are added. */
 export function useHikers() {
   const api = useHikersApi()
   const [hikers, setHikers] = useState<Hiker[]>([])
@@ -23,5 +32,11 @@ export function useHikers() {
 
   const retry = () => { setStatus('loading'); setAttempt((count) => count + 1) }
 
-  return { status, hikers, retry }
+  const create = async (input: HikerInput): Promise<SaveOutcome<Hiker>> => {
+    const outcome = await api.hikers.create(input)
+    if (outcome.kind === 'ok') setHikers((current) => [...current, outcome.value].sort(byListOrder))
+    return outcome
+  }
+
+  return { status, hikers, retry, create }
 }

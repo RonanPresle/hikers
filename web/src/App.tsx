@@ -13,7 +13,7 @@ function App() {
             <AppHeader email={email} canEdit={canEdit} onSignOut={signOut} />
             <Routes>
               <Route path="/" element={<CataloguePage canEdit={canEdit} notEditor={notEditor} />} />
-              <Route path="/randonneurs" element={<HikersPage email={email} />} />
+              <Route path="/randonneurs" element={<HikersPage email={email} canEdit={canEdit} notEditor={notEditor} />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </>

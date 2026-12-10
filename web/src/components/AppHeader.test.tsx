@@ -3,8 +3,8 @@ import { MemoryRouter } from 'react-router-dom'
 import { expect, test, vi } from 'vitest'
 import AppHeader from './AppHeader.tsx'
 
-const renderHeader = ({ email = 'hiker@example.com', canEdit = true, onSignOut = vi.fn() } = {}) => {
-  render(<MemoryRouter initialEntries={['/']}><AppHeader email={email} canEdit={canEdit} onSignOut={onSignOut} /></MemoryRouter>)
+const renderHeader = ({ email = 'hiker@example.com', canEdit = true, onSignOut = vi.fn(), path = '/' } = {}) => {
+  render(<MemoryRouter initialEntries={[path]}><AppHeader email={email} canEdit={canEdit} onSignOut={onSignOut} /></MemoryRouter>)
   return { onSignOut, banner: screen.getByRole('banner') }
 }
 
@@ -17,6 +17,16 @@ test('shows Catalogue as the active main nav entry', () => {
   renderHeader()
   const nav = screen.getByRole('navigation', { name: 'Principale' })
   expect(within(nav).getByRole('link', { name: 'Catalogue' })).toHaveAttribute('aria-current', 'page')
+  expect(within(nav).getByRole('link', { name: 'Randonneurs' })).not.toHaveAttribute('aria-current')
+})
+
+test('links Randonneurs before Catalogue, and shows it active on its page', () => {
+  renderHeader({ path: '/randonneurs' })
+  const nav = screen.getByRole('navigation', { name: 'Principale' })
+  expect(within(nav).getAllByRole('link').map((link) => link.textContent)).toEqual(['Randonneurs', 'Catalogue'])
+  expect(within(nav).getByRole('link', { name: 'Randonneurs' })).toHaveAttribute('href', '/randonneurs')
+  expect(within(nav).getByRole('link', { name: 'Randonneurs' })).toHaveAttribute('aria-current', 'page')
+  expect(within(nav).getByRole('link', { name: 'Catalogue' })).not.toHaveAttribute('aria-current')
 })
 
 test('shows the uppercased initial of the email on the sign-out button', () => {

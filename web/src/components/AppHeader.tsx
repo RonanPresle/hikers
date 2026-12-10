@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link, NavLink } from 'react-router-dom'
 import { EyeIcon, MountainIcon, UserIcon } from './icons.tsx'
 
 type AppHeaderProps = {
@@ -18,7 +18,8 @@ function AppHeader({ email, canEdit, onSignOut }: AppHeaderProps) {
           <span className="nav-brand">Hikers</span>
         </Link>
         <nav aria-label="Principale" className="app-nav">
-          <Link to="/" aria-current="page" className="app-nav-link">Catalogue</Link>
+          <NavLink to="/randonneurs" className="app-nav-link">Randonneurs</NavLink>
+          <NavLink to="/" end className="app-nav-link">Catalogue</NavLink>
         </nav>
         <div className="app-header-end">
           {!canEdit && (

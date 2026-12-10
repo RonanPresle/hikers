@@ -2,6 +2,7 @@ import type { APIGatewayProxyEventV2WithJWTAuthorizer, APIGatewayProxyStructured
 import { forbiddenResponse, hasAnyGroup, HIKERS_EDITOR_GROUP } from '../auth/groups.ts'
 import { ParkNotFoundError, TrailConflictError } from '../db/client.ts'
 import { createTrail } from '../db/trails.ts'
+import { readJsonBody } from '../http/request.ts'
 import { errorResponse, internalError, jsonResponse } from '../http/responses.ts'
 import { validationIssues } from '../validation/issues.ts'
 import { trailInputSchema } from '../validation/trail.ts'
@@ -14,17 +15,9 @@ export const createHandler =
   (deps: CreateTrailDeps = { createTrail }) =>
   async (event: APIGatewayProxyEventV2WithJWTAuthorizer): Promise<APIGatewayProxyStructuredResultV2> => {
     if (!hasAnyGroup(event, ALLOWED_GROUPS)) return forbiddenResponse()
-    if (!event.body) return errorResponse(400, 'invalid_json')
-    const rawBody = event.isBase64Encoded
-      ? Buffer.from(event.body, 'base64').toString('utf8')
-      : event.body
-    let body: unknown
-    try {
-      body = JSON.parse(rawBody)
-    } catch {
-      return errorResponse(400, 'invalid_json')
-    }
-    const parsed = trailInputSchema.safeParse(body)
+    const json = readJsonBody(event)
+    if (!json) return errorResponse(400, 'invalid_json')
+    const parsed = trailInputSchema.safeParse(json.body)
     if (!parsed.success) return errorResponse(400, 'invalid_trail', validationIssues(parsed.error))
     try {
       return jsonResponse(201, await deps.createTrail(parsed.data))

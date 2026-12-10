@@ -1,13 +1,11 @@
 import { useState } from 'react'
-import type { SaveOutcome } from '../api/hikersApi.ts'
 import type { Hiker, HikerInput } from '../types/hiker.ts'
 import { onHikesLabel } from '../i18n/fr.ts'
 import Banner from './Banner.tsx'
-import DeleteConfirmation from './DeleteConfirmation.tsx'
+import ConfirmDialog from './ConfirmDialog.tsx'
 import { formErrors, refusalLabel } from './formErrors.ts'
 import { UserRoundIcon } from './icons.tsx'
 import NameForm from './NameForm.tsx'
-import UnlinkConfirmation from './UnlinkConfirmation.tsx'
 import { useHikers } from './useHikers.ts'
 
 const HIKER_SAVE_FAILED = "Impossible d'enregistrer le randonneur. Réessaie."
@@ -126,25 +124,30 @@ const claimTitle = (email: string, myHiker: Hiker | undefined) => myHiker
   ? `Lier à ton profil (${email}). ${myHiker.name} ne sera plus lié à ton profil.`
   : `Lier à ton profil (${email})`
 
-// « Délier » asks first; the confirmation goes away with the Editor rights.
-function useUnlinkFlow(canEdit: boolean, unlink: (hiker: Hiker) => Promise<SaveOutcome<Hiker>>, setPageError: (error: string | null) => void) {
+// An action that asks first. The confirmation goes away with the Editor rights; once confirmed, `act` runs
+// and what it returns, an error or null, goes to the page's alert.
+function useConfirmedAction(canEdit: boolean, act: (hiker: Hiker) => Promise<string | null>, setPageError: (error: string | null) => void) {
   const [pending, setPending] = useState<Hiker | null>(null)
-  const [unlinking, setUnlinking] = useState(false)
-  const confirmation = canEdit ? pending : null
-  const confirm = async (hiker: Hiker) => {
-    if (unlinking) return
-    setUnlinking(true)
-    const error = refusalLabel(await unlink(hiker), HIKER_UNLINK_FAILED)
-    setUnlinking(false); setPending(null); setPageError(error)
+  const [busy, setBusy] = useState(false)
+  const hiker = canEdit ? pending : null
+  const confirm = async () => {
+    if (!hiker || busy) return
+    setBusy(true)
+    const error = await act(hiker)
+    setBusy(false); setPending(null); setPageError(error)
   }
-  const dialog = confirmation && (
-    <UnlinkConfirmation
-      hiker={confirmation} unlinking={unlinking}
-      onCancel={() => { if (!unlinking) setPending(null) }} onConfirm={() => { void confirm(confirmation) }}
-    />
-  )
-  return { dialog, ask: (hiker: Hiker) => { setPageError(null); setPending(hiker) } }
+  return {
+    hiker, busy,
+    ask: (asked: Hiker) => { setPageError(null); setPending(asked) },
+    cancel: () => { if (!busy) setPending(null) },
+    confirm: () => { void confirm() },
+  }
 }
+
+// What stays after unlinking, said to the person whose Hiker it is, or about someone else's profile.
+const unlinkNote = ({ name, mine }: Hiker) => mine
+  ? `Tu ne seras plus associé à ${name}. Ses sorties et ses notes restent sur sa fiche.`
+  : `Le profil ne sera plus associé à ${name}. Les sorties et les notes restent sur la fiche du randonneur.`
 
 type HikersPageProps = { email: string; canEdit: boolean; notEditor: boolean }
 
@@ -152,13 +155,13 @@ function HikersPage({ email, canEdit, notEditor }: HikersPageProps) {
   const { status, hikers, retry, create, rename, setOccasional, claim, unlink, remove } = useHikers()
   const [adding, setAdding] = useState(false)
   const [renaming, setRenaming] = useState<Hiker | null>(null)
-  const [pendingRemoval, setPendingRemoval] = useState<Hiker | null>(null)
-  const [removing, setRemoving] = useState(false)
   const [pageError, setPageError] = useState<string | null>(null)
   const [noticeDismissed, setNoticeDismissed] = useState(false)
-  // The confirmation goes away with the Editor rights.
-  const confirmation = canEdit ? pendingRemoval : null
-  const unlinkFlow = useUnlinkFlow(canEdit, unlink, setPageError)
+  const removal = useConfirmedAction(canEdit, async (hiker) => {
+    const outcome = await remove(hiker)
+    return outcome.kind === 'on_hikes' ? onHikesLabel(hiker.name, outcome.hikeCount) : refusalLabel(outcome, HIKER_REMOVE_FAILED)
+  }, setPageError)
+  const unlinking = useConfirmedAction(canEdit, async (hiker) => refusalLabel(await unlink(hiker), HIKER_UNLINK_FAILED), setPageError)
   const handleAdd = async (input: HikerInput) => {
     const outcome = await create(input)
     if (outcome.kind === 'ok') setAdding(false)
@@ -183,17 +186,7 @@ function HikersPage({ email, canEdit, notEditor }: HikersPageProps) {
   const askToRename = (hiker: Hiker) => { setPageError(null); setRenaming(hiker) }
   const askToRemove = (hiker: Hiker) => {
     if (hiker.hikeCount > 0) { setPageError(onHikesLabel(hiker.name, hiker.hikeCount)); return }
-    setPageError(null); setPendingRemoval(hiker)
-  }
-  const removalError = async (hiker: Hiker) => {
-    const outcome = await remove(hiker)
-    return outcome.kind === 'on_hikes' ? onHikesLabel(hiker.name, outcome.hikeCount) : refusalLabel(outcome, HIKER_REMOVE_FAILED)
-  }
-  const handleConfirmRemoval = async () => {
-    if (!confirmation || removing) return
-    setRemoving(true)
-    const error = await removalError(confirmation)
-    setRemoving(false); setPendingRemoval(null); setPageError(error)
+    removal.ask(hiker)
   }
   return (
     <main className="catalogue">
@@ -208,14 +201,17 @@ function HikersPage({ email, canEdit, notEditor }: HikersPageProps) {
       {notEditor && !noticeDismissed && (
         <Banner role="status" action="Fermer" onAction={() => setNoticeDismissed(true)}>Tu ne peux plus modifier Hikers.</Banner>
       )}
-      {/* The form goes away with the Editor rights. */}
-      {confirmation && (
-        <DeleteConfirmation
-          name={confirmation.name} deleting={removing}
-          onCancel={() => { if (!removing) setPendingRemoval(null) }} onConfirm={() => { void handleConfirmRemoval() }}
+      {removal.hiker && (
+        <ConfirmDialog
+          title={`Supprimer « ${removal.hiker.name} » ?`} action="Supprimer" busy={removal.busy} onCancel={removal.cancel} onConfirm={removal.confirm}
         />
       )}
-      {unlinkFlow.dialog}
+      {unlinking.hiker && (
+        <ConfirmDialog title={`Délier ${unlinking.hiker.name} ?`} action="Délier" busy={unlinking.busy} onCancel={unlinking.cancel} onConfirm={unlinking.confirm}>
+          {unlinkNote(unlinking.hiker)}
+        </ConfirmDialog>
+      )}
+      {/* The form goes away with the Editor rights. */}
       {canEdit && adding && <NameForm title="Ajouter un randonneur" fieldId="hiker-name" initialName="" onSubmit={handleAdd} onCancel={() => setAdding(false)} />}
       {canEdit && renaming && (
         <NameForm
@@ -232,7 +228,7 @@ function HikersPage({ email, canEdit, notEditor }: HikersPageProps) {
           hikers={hikers} email={email}
           actions={canEdit ? {
             claimTitle: claimTitle(email, myHiker), onClaim: (hiker) => { void handleClaim(hiker) },
-            onUnlink: unlinkFlow.ask,
+            onUnlink: unlinking.ask,
             onToggleOccasional: (hiker) => { void toggleOccasional(hiker) }, onRename: askToRename, onRemove: askToRemove,
           } : undefined}
         />

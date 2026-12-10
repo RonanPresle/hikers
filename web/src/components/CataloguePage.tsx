@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { Park, ParkInput } from '../types/park.ts'
 import type { Trail, TrailInput } from '../types/trail.ts'
 import Banner from './Banner.tsx'
-import DeleteConfirmation from './DeleteConfirmation.tsx'
+import ConfirmDialog from './ConfirmDialog.tsx'
 import { errorLabel } from '../i18n/fr.ts'
 import { formErrors, type FormErrors } from './formErrors.ts'
 import ParkForm from './ParkForm.tsx'
@@ -169,9 +169,9 @@ function CataloguePage({ canEdit, notEditor }: { canEdit: boolean; notEditor: bo
           {pageError && <Banner role="alert" action="Fermer" onAction={() => setPageError(null)}>{pageError}</Banner>}
           {form && <EditForm form={form} parks={parks} onSaveTrail={handleSaveTrail} onSavePark={handleSavePark} onCancel={() => setEditing(null)} />}
           {confirmation && (
-            <DeleteConfirmation
-              name={confirmation.kind === 'trail' ? confirmation.trail.name : confirmation.park.name}
-              deleting={deleting} onCancel={cancelDelete} onConfirm={() => { void handleConfirmDelete() }}
+            <ConfirmDialog
+              title={`Supprimer « ${confirmation.kind === 'trail' ? confirmation.trail.name : confirmation.park.name} » ?`} action="Supprimer"
+              busy={deleting} onCancel={cancelDelete} onConfirm={() => { void handleConfirmDelete() }}
             />
           )}
           <div className="app-table-wrap">

@@ -16,13 +16,15 @@ const avatarColour = (id: string) => {
 // The Hike count; the date of the last Hike joins it with the Hikes (feature 3).
 const hikesText = (count: number) => (count === 0 ? 'Aucune sortie' : `${count} sortie${count > 1 ? 's' : ''}`)
 
-const profile = (hiker: Hiker, email: string): [modifier: string, text: string] => {
-  if (hiker.mine) return ['me', `C'est toi · ${email}`]
-  return hiker.linked ? ['linked', 'Lié à un profil'] : ['none', 'Aucun profil lié']
+// The row's profile badge: whose profile the Hiker is linked to, styled by .hiker-profile-<link>.
+type ProfileBadge = { link: 'me' | 'linked' | 'none'; text: string }
+const profileBadge = (hiker: Hiker, email: string): ProfileBadge => {
+  if (hiker.mine) return { link: 'me', text: `C'est toi · ${email}` }
+  return hiker.linked ? { link: 'linked', text: 'Lié à un profil' } : { link: 'none', text: 'Aucun profil lié' }
 }
 
 function HikerRow({ hiker, email }: { hiker: Hiker; email: string }) {
-  const [modifier, text] = profile(hiker, email)
+  const badge = profileBadge(hiker, email)
   return (
     <li className="hiker-row">
       <div className="hiker-id">
@@ -32,7 +34,7 @@ function HikerRow({ hiker, email }: { hiker: Hiker; email: string }) {
           <span className="hiker-meta">{hikesText(hiker.hikeCount)}</span>
         </div>
       </div>
-      <span className={`hiker-profile hiker-profile-${modifier}`}><UserRoundIcon size={14} />{text}</span>
+      <span className={`hiker-profile hiker-profile-${badge.link}`}><UserRoundIcon size={14} />{badge.text}</span>
     </li>
   )
 }

@@ -217,3 +217,40 @@ test('closes the confirmation when the person is no longer an Editor', async () 
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Supprimer' })).not.toBeInTheDocument()
 })
+
+const openRenameForm = async (name: string) => {
+  await screen.findByRole('region', { name: 'Habituels' })
+  fireEvent.click(within(rowOf(name)).getByRole('button', { name: 'Modifier' }))
+  return screen.getByRole('dialog', { name: 'Modifier le randonneur' })
+}
+
+test('an Editor renames a Hiker from a form that starts with their name', async () => {
+  const { fetch } = renderPage([200, hikers], [200, hiker('h3', 'Aude')])
+  const dialog = await openRenameForm('Bea')
+  expect(within(dialog).getByLabelText('Nom')).toHaveValue('Bea')
+  addHiker(dialog, ' Aude ')
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  expect(fetch).toHaveBeenLastCalledWith('/api/hikers/h3', expect.objectContaining({ method: 'PUT', body: JSON.stringify({ name: 'Aude' }) }))
+  expect(names(group('Habituels'))).toEqual(['Ronan', 'Alex', 'Aude'])
+})
+
+test('keeps the rename form open with the API wording when the name is taken', async () => {
+  renderPage([200, hikers], [409, { error: 'hiker_name_taken' }])
+  const dialog = await openRenameForm('Bea')
+  addHiker(dialog, 'alex')
+  expect(await within(dialog).findByRole('alert')).toHaveTextContent('Un randonneur avec ce nom existe déjà')
+  expect(names(group('Habituels'))).toEqual(['Ronan', 'Alex', 'Bea'])
+})
+
+test('gives a Viewer no way to rename a Hiker', async () => {
+  renderAs(false)
+  await screen.findByRole('region', { name: 'Habituels' })
+  expect(screen.queryByRole('button', { name: 'Modifier' })).not.toBeInTheDocument()
+})
+
+test('closes the rename form when the person is no longer an Editor', async () => {
+  const { loseEditorRights } = renderPage()
+  await openRenameForm('Bea')
+  loseEditorRights()
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+})

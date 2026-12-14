@@ -137,3 +137,14 @@ test('a save is refused with the API code when what it changes is gone', async (
 test('hikers.remove fails on an on-Hikes refusal without its count', async () => {
   expect(await setup(res(409, { error: 'hiker_on_hikes' })).api.hikers.remove('h1')).toEqual({ kind: 'failed' })
 })
+test('hikers.rename puts the new name as JSON and returns the renamed Hiker', async () => {
+  const lea = { id: 'h 1', name: 'Léa', occasional: true, hikeCount: 2, linked: false, mine: false }
+  const { api, fetch } = setup(res(200, lea))
+  expect(await api.hikers.rename('h 1', { name: 'Léa' })).toEqual({ kind: 'ok', value: lea })
+  expect(fetch).toHaveBeenCalledWith('/api/hikers/h%201', {
+    method: 'PUT', headers: { Authorization: 'Bearer tok', 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'Léa' }),
+  })
+})
+test('hikers.rename is a conflict when the name is taken', async () => {
+  expect(await setup(res(409, { error: 'hiker_name_taken' })).api.hikers.rename('h1', { name: 'zoe' })).toEqual({ kind: 'conflict', error: 'hiker_name_taken' })
+})

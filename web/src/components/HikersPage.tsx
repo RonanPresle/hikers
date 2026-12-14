@@ -32,7 +32,7 @@ const profileBadge = (hiker: Hiker, email: string): ProfileBadge => {
 }
 
 // Absent for a Viewer, who gets no row actions.
-type RowActions = { onRemove: (hiker: Hiker) => void } | undefined
+type RowActions = { onRename: (hiker: Hiker) => void; onRemove: (hiker: Hiker) => void } | undefined
 
 // A Hiker on Hikes can't be removed: the button stays, greyed out, and says why (ADR 0001).
 function RemoveButton({ hiker, onRemove }: { hiker: Hiker; onRemove: (hiker: Hiker) => void }) {
@@ -57,7 +57,12 @@ function HikerRow({ hiker, email, actions }: { hiker: Hiker; email: string; acti
         </div>
       </div>
       <span className={`hiker-profile hiker-profile-${badge.link}`}><UserRoundIcon size={14} />{badge.text}</span>
-      {actions && <div className="hiker-actions"><RemoveButton hiker={hiker} onRemove={actions.onRemove} /></div>}
+      {actions && (
+        <div className="hiker-actions">
+          <button type="button" className="btn btn-ghost hiker-action" onClick={() => actions.onRename(hiker)}>Modifier</button>
+          <RemoveButton hiker={hiker} onRemove={actions.onRemove} />
+        </div>
+      )}
     </li>
   )
 }
@@ -84,8 +89,9 @@ function HikerGroup({ group, email, actions }: { group: Group; email: string; ac
 type HikersPageProps = { email: string; canEdit: boolean; notEditor: boolean }
 
 function HikersPage({ email, canEdit, notEditor }: HikersPageProps) {
-  const { status, hikers, retry, create, remove } = useHikers()
+  const { status, hikers, retry, create, rename, remove } = useHikers()
   const [adding, setAdding] = useState(false)
+  const [renaming, setRenaming] = useState<Hiker | null>(null)
   const [pendingRemoval, setPendingRemoval] = useState<Hiker | null>(null)
   const [removing, setRemoving] = useState(false)
   const [pageError, setPageError] = useState<string | null>(null)
@@ -97,6 +103,12 @@ function HikersPage({ email, canEdit, notEditor }: HikersPageProps) {
     if (outcome.kind === 'ok') setAdding(false)
     return formErrors(outcome, HIKER_SAVE_FAILED)
   }
+  const handleRename = async (hiker: Hiker, input: HikerInput) => {
+    const outcome = await rename(hiker, input)
+    if (outcome.kind === 'ok') setRenaming(null)
+    return formErrors(outcome, HIKER_SAVE_FAILED)
+  }
+  const askToRename = (hiker: Hiker) => { setPageError(null); setRenaming(hiker) }
   const askToRemove = (hiker: Hiker) => {
     if (hiker.hikeCount > 0) { setPageError(onHikesLabel(hiker.name, hiker.hikeCount)); return }
     setPageError(null); setPendingRemoval(hiker)
@@ -136,13 +148,19 @@ function HikersPage({ email, canEdit, notEditor }: HikersPageProps) {
         />
       )}
       {canEdit && adding && <NameForm title="Ajouter un randonneur" fieldId="hiker-name" initialName="" onSubmit={handleAdd} onCancel={() => setAdding(false)} />}
+      {canEdit && renaming && (
+        <NameForm
+          key={renaming.id} title="Modifier le randonneur" fieldId="hiker-name" initialName={renaming.name}
+          onSubmit={(input) => handleRename(renaming, input)} onCancel={() => setRenaming(null)}
+        />
+      )}
       {status === 'error' ? (
         <Banner role="alert" action="Réessayer" onAction={retry}>Impossible de charger les randonneurs.</Banner>
       ) : status === 'loading' ? (
         <p role="status">Chargement des randonneurs…</p>
       ) : (
         <div className="hikers-groups">
-          {groups.map((group) => <HikerGroup key={group.title} group={group} email={email} actions={canEdit ? { onRemove: askToRemove } : undefined} />)}
+          {groups.map((group) => <HikerGroup key={group.title} group={group} email={email} actions={canEdit ? { onRename: askToRename, onRemove: askToRemove } : undefined} />)}
         </div>
       )}
     </main>

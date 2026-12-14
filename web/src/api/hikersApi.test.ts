@@ -156,6 +156,15 @@ test('hikers.setOccasional puts the flag as JSON and returns the updated Hiker',
     method: 'PUT', headers: { Authorization: 'Bearer tok', 'Content-Type': 'application/json' }, body: JSON.stringify({ occasional: true }),
   })
 })
+test('hikers.claim posts with no body and returns the claimed Hiker as the caller\'s', async () => {
+  const lea = { id: 'h 1', name: 'Léa', occasional: false, hikeCount: 0, linked: true, mine: true }
+  const { api, fetch } = setup(res(200, lea))
+  expect(await api.hikers.claim('h 1')).toEqual({ kind: 'ok', value: lea })
+  expect(fetch).toHaveBeenCalledWith('/api/hikers/h%201/claim', { method: 'POST', headers: { Authorization: 'Bearer tok' } })
+})
+test('hikers.claim reads a refused claim as a conflict with its code', async () => {
+  expect(await setup(res(409, { error: 'hiker_already_claimed' })).api.hikers.claim('h1')).toEqual({ kind: 'conflict', error: 'hiker_already_claimed' })
+})
 test('hikers.setOccasional is refused with the API code on a missing Hiker', async () => {
   expect(await setup(res(404, { error: 'hiker_not_found' })).api.hikers.setOccasional('h1', false)).toEqual({ kind: 'conflict', error: 'hiker_not_found' })
 })

@@ -9,7 +9,6 @@
 - branching: feature-branch
 - worktrees: true
 - pull-requests: required
-- max-lines-per-pr: 400 (added lines; deletions don't count)
 
 ## Agent skills
 

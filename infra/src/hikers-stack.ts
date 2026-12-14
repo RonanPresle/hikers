@@ -133,6 +133,7 @@ export class HikersStack extends Stack {
       { purpose: 'rename-hiker', method: HttpMethod.PUT, path: '/api/hikers/{id}', access: 'read-write' },
       { purpose: 'set-hiker-occasional', method: HttpMethod.PUT, path: '/api/hikers/{id}/occasional', access: 'read-write' },
       { purpose: 'claim-hiker', method: HttpMethod.POST, path: '/api/hikers/{id}/claim', access: 'read-write' },
+      { purpose: 'unlink-hiker', method: HttpMethod.DELETE, path: '/api/hikers/{id}/claim', access: 'read-write' },
       // Not under /api/hikers/, where `me` could read as a Hiker id.
       { purpose: 'get-my-hiker', method: HttpMethod.GET, path: '/api/me/hiker', access: 'read' },
     ]

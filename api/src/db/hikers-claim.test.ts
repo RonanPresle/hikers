@@ -1,7 +1,7 @@
 import { GetCommand, TransactWriteCommand } from '@aws-sdk/lib-dynamodb'
 import { expect, test, vi } from 'vitest'
 import { HikerAlreadyClaimedError, HikerLinkChangedError, HikerNotFoundError, type DynamoClient } from './client.ts'
-import { claimHiker, getMyHiker } from './hikers.ts'
+import { claimHiker, getMyHiker, unlinkHiker } from './hikers.ts'
 
 const mockClient = (...responses: unknown[]) => {
   const send = vi.fn()
@@ -142,4 +142,57 @@ test('getMyHiker returns null for an account with no Hiker', async () => {
   const { send, client } = mockClient({})
   expect(await getMyHiker('sub-me', repo(client))).toBeNull()
   expect(send).toHaveBeenCalledTimes(1)
+})
+
+test('unlinkHiker frees a claimed Hiker and its account in one write, conditioned on the link being as read', async () => {
+  const { send, client } = mockClient(storedHiker('h1', 'sub-other'), {})
+  expect(await unlinkHiker('h1', repo(client))).toEqual({ id: 'h1', name: 'Zoé', occasional: false, hikeCount: 0, linked: false, mine: false })
+
+  expect(send.mock.calls[0][0].input).toEqual({ TableName: 't', Key: { pk: 'HIKER', sk: 'ID#h1' } })
+  const cmd = send.mock.calls[1][0]
+  expect(cmd).toBeInstanceOf(TransactWriteCommand)
+  expect(cmd.input.TransactItems).toEqual([
+    {
+      Update: {
+        TableName: 't', Key: { pk: 'HIKER', sk: 'ID#h1' },
+        ConditionExpression: 'accountSub = :sub',
+        UpdateExpression: 'REMOVE accountSub SET updatedAt = :now',
+        ExpressionAttributeValues: { ':sub': 'sub-other', ':now': NOW },
+        ReturnValuesOnConditionCheckFailure: 'ALL_OLD',
+      },
+    },
+    { Delete: { TableName: 't', Key: { pk: 'ACCOUNT#sub-other', sk: 'HIKER' }, ConditionExpression: 'hikerId = :id', ExpressionAttributeValues: { ':id': 'h1' } } },
+  ])
+})
+
+test('unlinkHiker leaves an unlinked Hiker as it is, and refuses a missing Hiker, without writing', async () => {
+  const unlinked = mockClient(storedHiker('h1'))
+  expect(await unlinkHiker('h1', repo(unlinked.client))).toMatchObject({ id: 'h1', linked: false, mine: false })
+  const missing = mockClient({})
+  await expect(unlinkHiker('h1', repo(missing.client))).rejects.toThrow(HikerNotFoundError)
+  expect([unlinked.send, missing.send].map((send) => send.mock.calls.length)).toEqual([1, 1])
+})
+
+const unlinkRacing = (cancelled: Error) => unlinkHiker('h1', repo(mockClient(storedHiker('h1', 'sub-me'), cancelled).client))
+
+test('unlinkHiker reports a Hiker removed just before the write', async () => {
+  await expect(unlinkRacing(txCanceled(['ConditionalCheckFailed', 'None']))).rejects.toThrow(HikerNotFoundError)
+})
+
+test('unlinkHiker leaves alone a Hiker another Editor unlinked just before the write', async () => {
+  const seen = { id: { S: 'h1' } }
+  expect(await unlinkRacing(txCanceled(['ConditionalCheckFailed', 'ConditionalCheckFailed'], seen))).toMatchObject({ id: 'h1', linked: false })
+})
+
+test.each([
+  ['the Hiker went to another account meanwhile', ['ConditionalCheckFailed', 'None'], { id: { S: 'h1' }, accountSub: { S: 'sub-other' } }],
+  ['the account moved its link meanwhile (lock)', ['None', 'ConditionalCheckFailed'], undefined],
+  ['a claim or removal ran on the same items at once', ['TransactionConflict', 'None'], undefined],
+])('unlinkHiker refuses an unlink when %s', async (_case, codes, seen) => {
+  await expect(unlinkRacing(txCanceled(codes, seen))).rejects.toThrow(HikerLinkChangedError)
+})
+
+test('unlinkHiker rethrows any other failure', async () => {
+  const boom = new Error('Dynamo unavailable')
+  await expect(unlinkRacing(boom)).rejects.toBe(boom)
 })

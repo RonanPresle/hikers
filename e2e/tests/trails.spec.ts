@@ -19,6 +19,7 @@ test('unauthenticated API endpoints return 401', async ({ request }) => {
     ['PUT', '/api/hikers/nonexistent/occasional'],
     ['DELETE', '/api/hikers/nonexistent'],
     ['POST', '/api/hikers/nonexistent/claim'],
+    ['DELETE', '/api/hikers/nonexistent/claim'],
     ['GET', '/api/me/hiker'],
   ]
 

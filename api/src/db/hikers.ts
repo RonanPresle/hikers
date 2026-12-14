@@ -303,6 +303,49 @@ export const claimHiker = async (id: string, sub: string, options?: RepoOptions)
   return toHiker({ ...target, accountSub: sub }, sub)
 }
 
+// An unlink write cancelled because another unlink got there first: the Hiker, [0], was seen linked to no one.
+const unlinkedMeanwhile = (err: unknown): boolean => {
+  const target = cancellationReasons(err)?.[0]
+  return target?.Code === 'ConditionalCheckFailed' && target.Item !== undefined && accountSeen(target.Item) === null
+}
+
+// Why an unlink write was cancelled. [0] is the Hiker, [1] the account lock.
+const unlinkRefusal = (err: unknown, id: string): unknown => {
+  const reasons = cancellationReasons(err)
+  if (reasons === null) return err
+  if (reasons[0]?.Code === 'ConditionalCheckFailed' && !reasons[0].Item) return new HikerNotFoundError(`Hiker ${id} not found`)
+  return linkChangedOr(reasons, id, err)
+}
+
+/**
+ * Unlinks the Hiker `id` from its account, whichever Editor asks: the Hiker loses `accountSub` and the account
+ * its lock in one write, refused if the link changed since it was read.
+ */
+export const unlinkHiker = async (id: string, options?: RepoOptions): Promise<Hiker> => {
+  const { client, tableName } = resolveRepo(options)
+  const target = await readHiker(id, { client, tableName })
+  const sub = target.accountSub
+  if (sub == null) return toHiker(target, null)
+  try {
+    await client.send(new TransactWriteCommand({
+      TransactItems: [
+        {
+          Update: {
+            TableName: tableName, Key: { pk: HIKER_PK, sk: idSk(id) }, ConditionExpression: 'accountSub = :sub',
+            UpdateExpression: 'REMOVE accountSub SET updatedAt = :now',
+            ExpressionAttributeValues: { ':sub': sub, ':now': new Date().toISOString() },
+            ReturnValuesOnConditionCheckFailure: 'ALL_OLD',
+          },
+        },
+        { Delete: { TableName: tableName, Key: accountLockKey(sub), ConditionExpression: 'hikerId = :id', ExpressionAttributeValues: { ':id': id } } },
+      ],
+    }))
+  } catch (err) {
+    if (!unlinkedMeanwhile(err)) throw unlinkRefusal(err, id)
+  }
+  return toHiker({ ...target, accountSub: null }, null)
+}
+
 /** The account's own Hiker, or null when it has none. */
 export const getMyHiker = async (sub: string, options?: RepoOptions): Promise<Hiker | null> => {
   const { client, tableName } = resolveRepo(options)

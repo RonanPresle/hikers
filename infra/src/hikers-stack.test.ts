@@ -530,6 +530,7 @@ describe('HikersStack', () => {
     ['create-hiker', 'POST /api/hikers', 'read-write'],
     ['delete-hiker', 'DELETE /api/hikers/{id}', 'read-write'],
     ['rename-hiker', 'PUT /api/hikers/{id}', 'read-write'],
+    ['set-hiker-occasional', 'PUT /api/hikers/{id}/occasional', 'read-write'],
   ] as const)('the %s endpoint', (purpose, routeKey, access) => {
     const fnName = `dev-hikers-${purpose}`
     let t: Template

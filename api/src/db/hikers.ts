@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { GetCommand, QueryCommand, TransactWriteCommand } from '@aws-sdk/lib-dynamodb'
+import { GetCommand, QueryCommand, TransactWriteCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb'
 import { z } from 'zod'
 import type { Hiker } from '../types/hiker.ts'
 import type { HikerInput } from '../validation/hiker.ts'
@@ -153,6 +153,25 @@ export const renameHiker = async (id: string, input: HikerInput, callerSub: stri
     throw renameRefusal(err, id, input.name, lockMoves)
   }
   return toHiker({ ...existing, name: input.name }, callerSub)
+}
+
+/** Marks a Hiker occasional, or regular again, as seen by the account `callerSub`. */
+export const setHikerOccasional = async (id: string, occasional: boolean, callerSub: string | null, options?: RepoOptions): Promise<Hiker> => {
+  const { client, tableName } = resolveRepo(options)
+  try {
+    const res = await client.send(
+      new UpdateCommand({
+        TableName: tableName, Key: { pk: HIKER_PK, sk: idSk(id) }, ConditionExpression: 'attribute_exists(pk)',
+        UpdateExpression: 'SET occasional = :occasional, updatedAt = :updatedAt',
+        ExpressionAttributeValues: { ':occasional': occasional, ':updatedAt': new Date().toISOString() },
+        ReturnValues: 'ALL_NEW',
+      }),
+    )
+    return toHiker(hikerItemSchema.parse(res.Attributes), callerSub)
+  } catch (err) {
+    if (err instanceof Error && err.name === 'ConditionalCheckFailedException') throw new HikerNotFoundError(`Hiker ${id} not found`)
+    throw err
+  }
 }
 
 // The count a failed delete condition saw, from the item in DynamoDB's wire format; null when the Hiker was gone.

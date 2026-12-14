@@ -1,7 +1,7 @@
-import { TransactWriteCommand } from '@aws-sdk/lib-dynamodb'
+import { TransactWriteCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb'
 import { expect, test, vi } from 'vitest'
 import { HikerChangedError, HikerConflictError, HikerNotFoundError, HikerOnHikesError, type DynamoClient } from './client.ts'
-import { createHiker, deleteHiker, renameHiker } from './hikers.ts'
+import { createHiker, deleteHiker, renameHiker, setHikerOccasional } from './hikers.ts'
 
 const mockClient = (...responses: unknown[]) => {
   const send = vi.fn()
@@ -195,4 +195,32 @@ test('renameHiker refuses when another write renamed the Hiker, or moved its loc
 test('renameHiker rethrows any other failure', async () => {
   const boom = new Error('Dynamo unavailable')
   await expect(renameHiker('h1', { name: 'Léa' }, null, { client: mockClient(storedHiker(0), boom).client, tableName: 't' })).rejects.toBe(boom)
+})
+
+test('setHikerOccasional marks an existing Hiker occasional and returns it as the caller sees it', async () => {
+  const { send, client } = mockClient({ Attributes: { ...storedHiker(4).Item, occasional: true, accountSub: 'sub-1' } })
+  const marked = await setHikerOccasional('h1', true, 'sub-1', { client, tableName: 't' })
+
+  expect(marked).toEqual({ id: 'h1', name: 'Zoé Côté', occasional: true, hikeCount: 4, linked: true, mine: true })
+  const cmd = send.mock.calls[0][0]
+  expect(cmd).toBeInstanceOf(UpdateCommand)
+  expect(cmd.input).toEqual({
+    TableName: 't', Key: { pk: 'HIKER', sk: 'ID#h1' }, ConditionExpression: 'attribute_exists(pk)',
+    UpdateExpression: 'SET occasional = :occasional, updatedAt = :updatedAt',
+    ExpressionAttributeValues: { ':occasional': true, ':updatedAt': expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/) },
+    ReturnValues: 'ALL_NEW',
+  })
+})
+
+test('setHikerOccasional makes a Hiker regular again', async () => {
+  const { send, client } = mockClient({ Attributes: storedHiker(0).Item })
+  expect(await setHikerOccasional('h1', false, null, { client, tableName: 't' })).toMatchObject({ occasional: false, mine: false })
+  expect(send.mock.calls[0][0].input.ExpressionAttributeValues).toMatchObject({ ':occasional': false })
+})
+
+test('setHikerOccasional reports a missing Hiker, and rethrows any other failure', async () => {
+  const missing = Object.assign(new Error('The conditional request failed'), { name: 'ConditionalCheckFailedException' })
+  await expect(setHikerOccasional('h1', true, null, { client: mockClient(missing).client, tableName: 't' })).rejects.toThrow(HikerNotFoundError)
+  const boom = new Error('Dynamo unavailable')
+  await expect(setHikerOccasional('h1', true, null, { client: mockClient(boom).client, tableName: 't' })).rejects.toBe(boom)
 })

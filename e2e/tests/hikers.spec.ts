@@ -101,3 +101,32 @@ test('an Editor renames a Hiker', async ({ page, request }) => {
     await request.delete(`/api/hikers/${encodeURIComponent(id)}`, { headers: { Authorization: authHeader } })
   }
 })
+
+test('an Editor marks a Hiker occasional, then regular again', async ({ page, request }) => {
+  const { authHeader } = await signIn(page, request)
+  const name = `E2E Hiker ${randomUUID().slice(0, 8)}`
+  const createResponse = await request.post('/api/hikers', { headers: { Authorization: authHeader }, data: { name } })
+  expect(createResponse.status()).toBe(201)
+  const { id } = (await createResponse.json()) as { id: string }
+
+  try {
+    await page.getByRole('banner').getByRole('navigation', { name: 'Principale' }).getByRole('link', { name: 'Randonneurs' }).click()
+    const rowIn = (group: string) => page.getByRole('region', { name: group }).getByRole('listitem')
+      .filter({ has: page.getByRole('heading', { level: 3, name, exact: true }) })
+    const toggle = async (label: string, occasional: boolean) => {
+      const [response] = await Promise.all([
+        page.waitForResponse((res) => new URL(res.url()).pathname === `/api/hikers/${id}/occasional` && res.request().method() === 'PUT'),
+        rowIn(occasional ? 'Habituels' : 'Occasionnels').getByRole('button', { name: label }).click(),
+      ])
+      expect(response.status()).toBe(200)
+    }
+    await toggle('Rendre occasionnel', true)
+    await expect(rowIn('Occasionnels')).toHaveCount(1)
+    await expect(rowIn('Habituels')).toHaveCount(0)
+    await toggle('Rendre habituel', false)
+    await expect(rowIn('Habituels')).toHaveCount(1)
+    await expect(rowIn('Occasionnels')).toHaveCount(0)
+  } finally {
+    await request.delete(`/api/hikers/${encodeURIComponent(id)}`, { headers: { Authorization: authHeader } })
+  }
+})

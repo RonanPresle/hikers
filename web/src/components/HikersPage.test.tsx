@@ -254,3 +254,46 @@ test('closes the rename form when the person is no longer an Editor', async () =
   loseEditorRights()
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 })
+
+const toggleOccasional = async (name: string, label: 'Rendre occasionnel' | 'Rendre habituel') => {
+  await screen.findByRole('region', { name: 'Habituels' })
+  fireEvent.click(within(rowOf(name)).getByRole('button', { name: label }))
+}
+
+test('an Editor makes a Hiker occasional at once, and the row moves to the Occasional Hikers', async () => {
+  const { fetch } = renderPage([200, hikers], [200, hiker('h3', 'Bea', { occasional: true })])
+  await toggleOccasional('Bea', 'Rendre occasionnel')
+  await waitFor(() => expect(names(group('Occasionnels'))).toEqual(['Bea', 'Zoé']))
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(fetch).toHaveBeenLastCalledWith('/api/hikers/h3/occasional', expect.objectContaining({ method: 'PUT', body: JSON.stringify({ occasional: true }) }))
+  expect(names(group('Habituels'))).toEqual(['Ronan', 'Alex'])
+  expect(within(rowOf('Bea')).getByRole('button', { name: 'Rendre habituel' })).toBeInTheDocument()
+})
+
+test('an Editor makes an Occasional Hiker regular again, back in list order', async () => {
+  const { fetch } = renderPage([200, hikers], [200, hiker('h4', 'Zoé')])
+  await toggleOccasional('Zoé', 'Rendre habituel')
+  await waitFor(() => expect(names(group('Habituels'))).toEqual(['Ronan', 'Alex', 'Bea', 'Zoé']))
+  expect(fetch).toHaveBeenLastCalledWith('/api/hikers/h4/occasional', expect.objectContaining({ body: JSON.stringify({ occasional: false }) }))
+  expect(within(group('Occasionnels')).getByText("Personne pour l'instant.")).toBeInTheDocument()
+})
+
+test('keeps the Hiker in its group and says so when the change cannot be saved', async () => {
+  renderPage([200, hikers], new Error('offline'))
+  await toggleOccasional('Bea', 'Rendre occasionnel')
+  expect(await screen.findByRole('alert')).toHaveTextContent("Impossible d'enregistrer le randonneur. Réessaie.")
+  expect(names(group('Habituels'))).toEqual(['Ronan', 'Alex', 'Bea'])
+})
+
+test('keeps the Hiker in its group and says why when the API refuses the change', async () => {
+  renderPage([200, hikers], [404, { error: 'hiker_not_found' }])
+  await toggleOccasional('Bea', 'Rendre occasionnel')
+  expect(await screen.findByRole('alert')).toHaveTextContent("Ce randonneur n'existe plus.")
+  expect(names(group('Habituels'))).toEqual(['Ronan', 'Alex', 'Bea'])
+})
+
+test('gives a Viewer no way to make a Hiker occasional or regular', async () => {
+  renderAs(false)
+  await screen.findByRole('region', { name: 'Habituels' })
+  expect(screen.queryByRole('button', { name: /^Rendre / })).not.toBeInTheDocument()
+})

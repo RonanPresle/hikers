@@ -44,6 +44,7 @@ export type HikersApi = {
     list: () => Promise<ListOutcome<Hiker>>
     create: (input: HikerInput) => Promise<SaveOutcome<Hiker>>
     rename: (id: string, input: HikerInput) => Promise<SaveOutcome<Hiker>>
+    setOccasional: (id: string, occasional: boolean) => Promise<SaveOutcome<Hiker>>
     remove: (id: string) => Promise<HikerRemoveOutcome>
   }
 }
@@ -146,6 +147,7 @@ export function createHikersApi(deps: HikersApiDeps): HikersApi {
       list: () => list('/api/hikers', hikerSchema),
       create: (input) => save('POST', '/api/hikers', input, hikerSchema),
       rename: (id, input) => save('PUT', `/api/hikers/${encodeURIComponent(id)}`, input, hikerSchema),
+      setOccasional: (id, occasional) => save('PUT', `/api/hikers/${encodeURIComponent(id)}/occasional`, { occasional }, hikerSchema),
       remove: async (id) => {
         const res = await send('DELETE', `/api/hikers/${encodeURIComponent(id)}`)
         if ('kind' in res) return res

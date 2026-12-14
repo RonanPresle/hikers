@@ -6,3 +6,8 @@ export const hikerInputSchema = z.strictObject({
 })
 
 export type HikerInput = z.infer<typeof hikerInputSchema>
+
+/** Whether a Hiker is occasional: the only field of its own write. */
+export const hikerOccasionalSchema = z.strictObject({
+  occasional: z.boolean(),
+})

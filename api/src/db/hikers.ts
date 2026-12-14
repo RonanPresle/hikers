@@ -1,7 +1,11 @@
-import { QueryCommand } from '@aws-sdk/lib-dynamodb'
+import { randomUUID } from 'node:crypto'
+import { QueryCommand, TransactWriteCommand } from '@aws-sdk/lib-dynamodb'
 import { z } from 'zod'
 import type { Hiker } from '../types/hiker.ts'
-import { HIKER_PK, resolveRepo, type RepoOptions } from './client.ts'
+import type { HikerInput } from '../validation/hiker.ts'
+import {
+  cancellationReasons, HIKER_PK, HikerConflictError, idSk, resolveRepo, UNIQUE_HIKER_PK, uniqueHikerSk, type RepoOptions,
+} from './client.ts'
 
 // A stored Hiker item is untrusted until parsed.
 const hikerItemSchema = z.object({
@@ -52,4 +56,40 @@ export const listHikers = async (callerSub: string | null, options?: RepoOptions
     exclusiveStartKey = res.LastEvaluatedKey
   } while (exclusiveStartKey)
   return hikers.sort(byListOrder)
+}
+
+/** Adds a regular Hiker with no Hikes and no account, unless another Hiker has the same cleaned-up name. */
+export const createHiker = async (input: HikerInput, options?: RepoOptions): Promise<Hiker> => {
+  const { client, tableName } = resolveRepo(options)
+  const id = randomUUID()
+  const now = new Date().toISOString()
+  const hiker = { id, name: input.name, occasional: false, hikeCount: 0 }
+  try {
+    await client.send(
+      new TransactWriteCommand({
+        TransactItems: [
+          {
+            Put: {
+              TableName: tableName,
+              Item: { pk: HIKER_PK, sk: idSk(id), entityType: 'HIKER', ...hiker, createdAt: now, updatedAt: now },
+              ConditionExpression: 'attribute_not_exists(pk)',
+            },
+          },
+          {
+            Put: {
+              TableName: tableName,
+              Item: { pk: UNIQUE_HIKER_PK, sk: uniqueHikerSk(input.name), entityType: 'UNIQUE_HIKER', hikerId: id },
+              ConditionExpression: 'attribute_not_exists(pk)',
+            },
+          },
+        ],
+      }),
+    )
+  } catch (err) {
+    if (cancellationReasons(err)?.[1]?.Code === 'ConditionalCheckFailed') {
+      throw new HikerConflictError(`Hiker ${input.name} already exists`)
+    }
+    throw err
+  }
+  return toHiker(hiker, null)
 }

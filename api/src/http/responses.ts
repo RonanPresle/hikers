@@ -3,7 +3,8 @@ import type { APIGatewayProxyStructuredResultV2 } from 'aws-lambda'
 /** What went wrong, as a stable code: the web words it (see docs/adr/0002-api-errors-are-codes.md). */
 export type ErrorCode =
   | 'invalid_json' | 'invalid_park' | 'invalid_trail' | 'park_not_found' | 'trail_not_found'
-  | 'park_name_taken' | 'trail_name_taken' | 'park_has_trails' | 'forbidden' | 'internal_error'
+  | 'park_name_taken' | 'trail_name_taken' | 'park_has_trails' | 'invalid_hiker' | 'hiker_name_taken'
+  | 'forbidden' | 'internal_error'
 
 /** A refused field: its path, a code, and the bound the code needs to be worded. */
 export type ValidationIssue = { path: string } & (

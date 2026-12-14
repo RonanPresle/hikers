@@ -4,6 +4,7 @@ import { z } from 'zod'
 
 export const PARK_PK = 'PARK'
 export const TRAIL_PK = 'TRAIL'
+export const HIKER_PK = 'HIKER'
 export const UNIQUE_PARK_PK = 'UNIQUE#PARK'
 export const UNIQUE_TRAIL_PK = 'UNIQUE#TRAIL'
 export const idSk = (id: string): string => `ID#${id}`

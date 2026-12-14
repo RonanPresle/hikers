@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import type { Hiker } from '../types/hiker.ts'
+import type { Hiker, HikerInput } from '../types/hiker.ts'
 import type { Park, ParkInput } from '../types/park.ts'
 import type { Trail, TrailInput } from '../types/trail.ts'
 
@@ -38,6 +38,7 @@ export type HikersApi = {
   }
   hikers: {
     list: () => Promise<ListOutcome<Hiker>>
+    create: (input: HikerInput) => Promise<SaveOutcome<Hiker>>
   }
 }
 
@@ -132,6 +133,7 @@ export function createHikersApi(deps: HikersApiDeps): HikersApi {
     },
     hikers: {
       list: () => list('/api/hikers', hikerSchema),
+      create: (input) => save('POST', '/api/hikers', input, hikerSchema),
     },
   }
 }

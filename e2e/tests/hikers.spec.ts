@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { expect, test } from '@playwright/test'
 import { signIn } from '../src/signIn.ts'
 
@@ -15,4 +16,25 @@ test('a signed-in person opens the Randonneurs page from the header', async ({ p
   await expect(page.getByRole('heading', { level: 1, name: 'Randonneurs' })).toBeVisible()
   await expect(page.getByRole('region', { name: 'Habituels' })).toBeVisible()
   await expect(page.getByRole('region', { name: 'Occasionnels' })).toBeVisible()
+})
+
+// Leaves the Hiker behind: Hikers can't be removed yet (#204 adds their removal and this test's cleanup).
+test('an Editor adds a Hiker, who shows up with the regular Hikers', async ({ page, request }) => {
+  await signIn(page, request)
+  const name = `E2E Hiker ${randomUUID().slice(0, 8)}`
+
+  await page.getByRole('banner').getByRole('navigation', { name: 'Principale' }).getByRole('link', { name: 'Randonneurs' }).click()
+  await page.getByRole('button', { name: 'Ajouter un randonneur' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Ajouter un randonneur' })
+  await dialog.getByLabel('Nom').fill(name)
+  const [createResponse] = await Promise.all([
+    page.waitForResponse((res) => new URL(res.url()).pathname === '/api/hikers' && res.request().method() === 'POST'),
+    dialog.getByRole('button', { name: 'Enregistrer' }).click(),
+  ])
+  expect(createResponse.status()).toBe(201)
+  await expect(dialog).toBeHidden()
+  const row = page.getByRole('region', { name: 'Habituels' }).getByRole('listitem')
+    .filter({ has: page.getByRole('heading', { level: 3, name, exact: true }) })
+  await expect(row).toContainText('Aucune sortie')
+  await expect(row).toContainText('Aucun profil lié')
 })

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 import { createHikersApi } from '../api/hikersApi.ts'
 import { HikersApiContext } from '../api/HikersApiContext.ts'
@@ -16,7 +16,7 @@ const hikers = [
 
 type Reply = [status: number, body: unknown] | Error
 const jsonRes = (status: number, body: unknown) => new Response(JSON.stringify(body), { status })
-const renderPage = (...replies: Reply[]) => {
+const renderAs = (canEdit: boolean, ...replies: Reply[]) => {
   const fetch = vi.fn((): Promise<Response> => {
     const reply = replies.shift() ?? [200, hikers]
     return reply instanceof Error ? Promise.reject(reply) : Promise.resolve(jsonRes(...reply))
@@ -24,9 +24,12 @@ const renderPage = (...replies: Reply[]) => {
   const api = createHikersApi({
     onSessionExpired: vi.fn(), onNoAccess: vi.fn(), onNotEditor: vi.fn(), fetch, getAccessToken: () => Promise.resolve('test-token'),
   })
-  render(<HikersApiContext.Provider value={api}><HikersPage email="ronan@example.com" /></HikersApiContext.Provider>)
-  return { fetch }
+  const page = (props: { canEdit: boolean; notEditor: boolean }) =>
+    <HikersApiContext.Provider value={api}><HikersPage email="ronan@example.com" {...props} /></HikersApiContext.Provider>
+  const { rerender } = render(page({ canEdit, notEditor: false }))
+  return { fetch, loseEditorRights: () => rerender(page({ canEdit: false, notEditor: true })) }
 }
+const renderPage = (...replies: Reply[]) => renderAs(true, ...replies)
 const group = (name: string) => screen.getByRole('region', { name })
 const names = (region: HTMLElement) => within(region).queryAllByRole('listitem').map((item) => within(item).getByRole('heading', { level: 3 }).textContent)
 
@@ -76,4 +79,56 @@ test('offers to retry when the Hikers cannot be loaded', async () => {
   expect(await screen.findByRole('region', { name: 'Habituels' })).toBeInTheDocument()
   expect(names(group('Habituels'))).toEqual(['Ronan', 'Alex', 'Bea'])
   expect(fetch).toHaveBeenCalledTimes(2)
+})
+
+const openAddForm = async () => {
+  fireEvent.click(await screen.findByRole('button', { name: 'Ajouter un randonneur' }))
+  return screen.getByRole('dialog', { name: 'Ajouter un randonneur' })
+}
+const addHiker = (dialog: HTMLElement, name: string) => {
+  fireEvent.change(within(dialog).getByLabelText('Nom'), { target: { value: name } })
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer' }))
+}
+
+test('an Editor adds a Hiker, who joins the regular Hikers in list order', async () => {
+  const aude = hiker('h5', 'Aude')
+  const { fetch } = renderPage([200, hikers], [201, aude])
+  addHiker(await openAddForm(), '  Aude ')
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  expect(fetch).toHaveBeenLastCalledWith('/api/hikers', expect.objectContaining({ method: 'POST', body: JSON.stringify({ name: 'Aude' }) }))
+  expect(names(group('Habituels'))).toEqual(['Ronan', 'Alex', 'Aude', 'Bea'])
+  expect(within(group('Habituels')).getByText(/^4 · /)).toBeInTheDocument()
+})
+
+test('keeps the form open with the API wording when the name is taken', async () => {
+  renderPage([200, hikers], [409, { error: 'hiker_name_taken' }])
+  const dialog = await openAddForm()
+  addHiker(dialog, 'bea')
+  expect(await within(dialog).findByRole('alert')).toHaveTextContent('Un randonneur avec ce nom existe déjà')
+  expect(names(group('Habituels'))).toEqual(['Ronan', 'Alex', 'Bea'])
+})
+
+test('says the Hiker could not be saved when the API cannot be reached', async () => {
+  renderPage([200, hikers], new Error('offline'))
+  const dialog = await openAddForm()
+  addHiker(dialog, 'Aude')
+  expect(await within(dialog).findByRole('alert')).toHaveTextContent("Impossible d'enregistrer le randonneur. Réessaie.")
+})
+
+test('gives a Viewer no way to add a Hiker', async () => {
+  renderAs(false)
+  await screen.findByRole('region', { name: 'Habituels' })
+  expect(screen.queryByRole('button', { name: 'Ajouter un randonneur' })).not.toBeInTheDocument()
+})
+
+test('closes the form and says so when the person is no longer an Editor', async () => {
+  const { loseEditorRights } = renderPage()
+  await openAddForm()
+  loseEditorRights()
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Ajouter un randonneur' })).not.toBeInTheDocument()
+  const notice = screen.getByRole('status')
+  expect(notice).toHaveTextContent('Tu ne peux plus modifier Hikers.')
+  fireEvent.click(within(notice).getByRole('button', { name: 'Fermer' }))
+  expect(screen.queryByText('Tu ne peux plus modifier Hikers.')).not.toBeInTheDocument()
 })

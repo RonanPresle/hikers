@@ -1,7 +1,12 @@
-import type { Hiker } from '../types/hiker.ts'
+import { useState } from 'react'
+import type { Hiker, HikerInput } from '../types/hiker.ts'
 import Banner from './Banner.tsx'
+import { formErrors } from './formErrors.ts'
 import { UserRoundIcon } from './icons.tsx'
+import NameForm from './NameForm.tsx'
 import { useHikers } from './useHikers.ts'
+
+const HIKER_SAVE_FAILED = "Impossible d'enregistrer le randonneur. Réessaie."
 
 type Group = { title: string; hint: string; hikers: Hiker[] }
 
@@ -58,8 +63,17 @@ function HikerGroup({ group, email }: { group: Group; email: string }) {
   )
 }
 
-function HikersPage({ email }: { email: string }) {
-  const { status, hikers, retry } = useHikers()
+type HikersPageProps = { email: string; canEdit: boolean; notEditor: boolean }
+
+function HikersPage({ email, canEdit, notEditor }: HikersPageProps) {
+  const { status, hikers, retry, create } = useHikers()
+  const [adding, setAdding] = useState(false)
+  const [noticeDismissed, setNoticeDismissed] = useState(false)
+  const handleAdd = async (input: HikerInput) => {
+    const outcome = await create(input)
+    if (outcome.kind === 'ok') setAdding(false)
+    return formErrors(outcome, HIKER_SAVE_FAILED)
+  }
   const groups: Group[] = [
     { title: 'Habituels', hint: 'proposés en premier quand on ajoute une sortie', hikers: hikers.filter((h) => !h.occasional) },
     { title: 'Occasionnels', hint: 'rangés à part, derrière « + occasionnels » dans « Qui était là »', hikers: hikers.filter((h) => h.occasional) },
@@ -71,7 +85,13 @@ function HikersPage({ email }: { email: string }) {
           <h1>Randonneurs</h1>
           <p className="catalogue-subtitle hikers-subtitle">Tous ceux qui sont venus avec nous. Un randonneur peut être lié à un profil, c'est-à-dire un compte qui se connecte à Hikers.</p>
         </div>
+        {canEdit && status === 'ok' && <button type="button" className="btn btn-primary" onClick={() => setAdding(true)}>Ajouter un randonneur</button>}
       </div>
+      {notEditor && !noticeDismissed && (
+        <Banner role="status" action="Fermer" onAction={() => setNoticeDismissed(true)}>Tu ne peux plus modifier Hikers.</Banner>
+      )}
+      {/* The form goes away with the Editor rights. */}
+      {canEdit && adding && <NameForm title="Ajouter un randonneur" fieldId="hiker-name" initialName="" onSubmit={handleAdd} onCancel={() => setAdding(false)} />}
       {status === 'error' ? (
         <Banner role="alert" action="Réessayer" onAction={retry}>Impossible de charger les randonneurs.</Banner>
       ) : status === 'loading' ? (

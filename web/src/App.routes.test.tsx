@@ -25,3 +25,10 @@ test.each(['/parks', '/unknown'])('redirects %s to the Catalogue page on /', asy
   expect(await screen.findByRole('heading', { level: 1, name: 'Catalogue' })).toBeInTheDocument()
   expect(window.location.pathname).toBe('/')
 })
+
+test('opens the Randonneurs page on /randonneurs', async () => {
+  window.history.replaceState({}, '', '/randonneurs')
+  render(<App />)
+  expect(await screen.findByRole('heading', { level: 1, name: 'Randonneurs' })).toBeInTheDocument()
+  expect(await screen.findByRole('region', { name: 'Habituels' })).toBeInTheDocument()
+})

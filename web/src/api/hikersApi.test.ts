@@ -98,3 +98,13 @@ test('ignores a malformed error body', async () => {
   expect(await setup(res(400, { error: 42, issues: 'name' })).api.parks.create({ name: '' })).toEqual({ kind: 'invalid', error: '', issues: [] })
   expect(await setup(res(409, ['taken'])).api.parks.remove('bic')).toEqual({ kind: 'conflict', error: '' })
 })
+test('hikers.list returns the Hikers in the order the API lists them', async () => {
+  const ronan = { id: 'h1', name: 'Ronan', occasional: false, hikeCount: 0, linked: true, mine: true }
+  const zoe = { id: 'h2', name: 'Zoé', occasional: true, hikeCount: 2, linked: false, mine: false }
+  const { api, fetch } = setup(res(200, [ronan, zoe]))
+  expect(await api.hikers.list()).toEqual({ kind: 'ok', value: [ronan, zoe] })
+  expect(fetch).toHaveBeenCalledWith('/api/hikers', { method: 'GET', headers: { Authorization: 'Bearer tok' } })
+})
+test('hikers.list fails on a Hiker it cannot read', async () => {
+  expect(await setup(res(200, [{ id: 'h1', name: 'Ronan' }])).api.hikers.list()).toEqual({ kind: 'failed' })
+})

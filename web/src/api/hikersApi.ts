@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import type { Hiker } from '../types/hiker.ts'
 import type { Park, ParkInput } from '../types/park.ts'
 import type { Trail, TrailInput } from '../types/trail.ts'
 
@@ -35,6 +36,9 @@ export type HikersApi = {
     update: (id: string, input: TrailInput) => Promise<SaveOutcome<Trail>>
     remove: (id: string) => Promise<RemoveOutcome>
   }
+  hikers: {
+    list: () => Promise<ListOutcome<Hiker>>
+  }
 }
 
 const INTERRUPTED: Interrupted = { kind: 'interrupted' }
@@ -44,6 +48,9 @@ const parkSchema = z.object({ id: z.string(), name: z.string() }) satisfies z.Zo
 const trailSchema = z.object({
   id: z.string(), name: z.string(), parkId: z.string(), parkName: z.string(), lengthKm: z.number(), elevationGainM: z.number().nullable(),
 }) satisfies z.ZodType<Trail>
+const hikerSchema = z.object({
+  id: z.string(), name: z.string(), occasional: z.boolean(), hikeCount: z.number(), linked: z.boolean(), mine: z.boolean(),
+}) satisfies z.ZodType<Hiker>
 
 // A refused field, as api/src/http/responses.ts codes it. A code this client doesn't know, or one missing
 // its bound, reads as 'unknown'.
@@ -122,6 +129,9 @@ export function createHikersApi(deps: HikersApiDeps): HikersApi {
         const res = await send('DELETE', `/api/trails/${encodeURIComponent(id)}`)
         return 'kind' in res ? res : removed(res)
       },
+    },
+    hikers: {
+      list: () => list('/api/hikers', hikerSchema),
     },
   }
 }

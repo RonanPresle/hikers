@@ -1,7 +1,7 @@
 import { TransactWriteCommand } from '@aws-sdk/lib-dynamodb'
 import { expect, test, vi } from 'vitest'
 import { HikerChangedError, HikerConflictError, HikerNotFoundError, HikerOnHikesError, type DynamoClient } from './client.ts'
-import { createHiker, deleteHiker } from './hikers.ts'
+import { createHiker, deleteHiker, renameHiker } from './hikers.ts'
 
 const mockClient = (...responses: unknown[]) => {
   const send = vi.fn()
@@ -126,4 +126,73 @@ test('deleteHiker refuses a Hiker renamed or locked by another write since it wa
 test('deleteHiker rethrows any other failure', async () => {
   const boom = new Error('Dynamo unavailable')
   await expect(deleteHiker('h1', { client: mockClient(storedHiker(0), boom).client, tableName: 't' })).rejects.toBe(boom)
+})
+
+const lockGuard = { ConditionExpression: 'hikerId = :id', ExpressionAttributeValues: { ':id': 'h1' } }
+
+test('renameHiker renames the Hiker and moves its name lock in one transaction, conditioned on the name it read', async () => {
+  const stored = { Item: { ...storedHiker(3).Item, occasional: true, accountSub: 'sub-1' } }
+  const { send, client } = mockClient(stored, {})
+  const renamed = await renameHiker('h1', { name: 'Zoé Tremblay' }, 'sub-1', { client, tableName: 't' })
+
+  expect(renamed).toEqual({ id: 'h1', name: 'Zoé Tremblay', occasional: true, hikeCount: 3, linked: true, mine: true })
+  const cmd = send.mock.calls[1][0]
+  expect(cmd).toBeInstanceOf(TransactWriteCommand)
+  expect(cmd.input.TransactItems).toEqual([
+    {
+      Update: {
+        TableName: 't', Key: { pk: 'HIKER', sk: 'ID#h1' }, ConditionExpression: 'attribute_exists(pk) AND #name = :oldName',
+        UpdateExpression: 'SET #name = :name, updatedAt = :updatedAt', ExpressionAttributeNames: { '#name': 'name' },
+        ExpressionAttributeValues: { ':name': 'Zoé Tremblay', ':oldName': 'Zoé Côté', ':updatedAt': expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/) },
+        ReturnValuesOnConditionCheckFailure: 'ALL_OLD',
+      },
+    },
+    { Delete: { TableName: 't', Key: { pk: 'UNIQUE#HIKER', sk: 'zoe cote' }, ...lockGuard } },
+    {
+      Put: {
+        TableName: 't', Item: { pk: 'UNIQUE#HIKER', sk: 'zoe tremblay', entityType: 'UNIQUE_HIKER', hikerId: 'h1' },
+        ConditionExpression: 'attribute_not_exists(pk)',
+      },
+    },
+  ])
+})
+
+test('renameHiker keeps the lock when only the case or accents change, and checks it is still theirs', async () => {
+  const { send, client } = mockClient(storedHiker(0), {})
+  const renamed = await renameHiker('h1', { name: 'ZOE COTE' }, null, { client, tableName: 't' })
+
+  expect(renamed).toMatchObject({ name: 'ZOE COTE', mine: false })
+  const items = send.mock.calls[1][0].input.TransactItems
+  expect(items).toHaveLength(2)
+  expect(items[1]).toEqual({ ConditionCheck: { TableName: 't', Key: { pk: 'UNIQUE#HIKER', sk: 'zoe cote' }, ...lockGuard } })
+})
+
+test('renameHiker refuses a name another Hiker already has', async () => {
+  const { client } = mockClient(storedHiker(0), txCanceled(['None', 'None', 'ConditionalCheckFailed']))
+  await expect(renameHiker('h1', { name: 'Léa' }, null, { client, tableName: 't' })).rejects.toThrow(HikerConflictError)
+})
+
+test('renameHiker reports a Hiker that is missing, or removed just before the write', async () => {
+  await expect(renameHiker('h1', { name: 'Léa' }, null, { client: mockClient({}).client, tableName: 't' })).rejects.toThrow(HikerNotFoundError)
+  const gone = mockClient(storedHiker(0), txCanceled(['ConditionalCheckFailed', 'None', 'None']))
+  await expect(renameHiker('h1', { name: 'Léa' }, null, { client: gone.client, tableName: 't' })).rejects.toThrow(HikerNotFoundError)
+})
+
+test('renameHiker refuses when another write renamed the Hiker, or moved its lock, since it was read', async () => {
+  const refusals = [
+    txCanceled(['ConditionalCheckFailed', 'None', 'None'], [{ name: { S: 'Zoé Gagnon' } }]),
+    txCanceled(['None', 'ConditionalCheckFailed', 'None']),
+    txCanceled(['TransactionConflict', 'None', 'None']),
+  ]
+  for (const refusal of refusals) {
+    const { client } = mockClient(storedHiker(0), refusal)
+    await expect(renameHiker('h1', { name: 'Léa' }, null, { client, tableName: 't' })).rejects.toThrow(HikerChangedError)
+  }
+  const caseOnly = mockClient(storedHiker(0), txCanceled(['None', 'ConditionalCheckFailed']))
+  await expect(renameHiker('h1', { name: 'ZOE COTE' }, null, { client: caseOnly.client, tableName: 't' })).rejects.toThrow(HikerChangedError)
+})
+
+test('renameHiker rethrows any other failure', async () => {
+  const boom = new Error('Dynamo unavailable')
+  await expect(renameHiker('h1', { name: 'Léa' }, null, { client: mockClient(storedHiker(0), boom).client, tableName: 't' })).rejects.toBe(boom)
 })

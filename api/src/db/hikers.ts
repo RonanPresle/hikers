@@ -105,6 +105,56 @@ const readHiker = async (id: string, { client, tableName }: Required<RepoOptions
 const changedMeanwhile = (reasons: CancellationReason[]): boolean =>
   reasons.some((r) => r.Code === 'ConditionalCheckFailed' || r.Code === 'TransactionConflict')
 
+// The name lock must still be this Hiker's: a lock that is gone or moved means another write got there first.
+const hikerLockGuard = (id: string) => ({ ConditionExpression: 'hikerId = :id', ExpressionAttributeValues: { ':id': id } })
+
+// Why a rename write was cancelled. [0] is the Hiker; then the old lock, and the new one when the lock moves.
+const renameRefusal = (err: unknown, id: string, name: string, lockMoves: boolean): unknown => {
+  const reasons = cancellationReasons(err)
+  if (reasons === null) return err
+  if (reasons[0]?.Code === 'ConditionalCheckFailed' && !reasons[0].Item) return new HikerNotFoundError(`Hiker ${id} not found`)
+  if (lockMoves && reasons[2]?.Code === 'ConditionalCheckFailed') return new HikerConflictError(`Hiker ${name} already exists`)
+  return changedMeanwhile(reasons) ? new HikerChangedError(`Hiker ${id} changed`) : err
+}
+
+/**
+ * Renames a Hiker, as seen by the account `callerSub`. The name lock moves in the same write, unless the
+ * cleaned-up name is unchanged (only case or accents differ): then the write just checks the lock is still theirs.
+ * The write is refused if another one renamed the Hiker since it was read.
+ */
+export const renameHiker = async (id: string, input: HikerInput, callerSub: string | null, options?: RepoOptions): Promise<Hiker> => {
+  const { client, tableName } = resolveRepo(options)
+  const existing = await readHiker(id, { client, tableName })
+  const oldLockSk = uniqueHikerSk(existing.name)
+  const newLockSk = uniqueHikerSk(input.name)
+  const lockMoves = oldLockSk !== newLockSk
+  try {
+    await client.send(
+      new TransactWriteCommand({
+        TransactItems: [
+          {
+            Update: {
+              TableName: tableName, Key: { pk: HIKER_PK, sk: idSk(id) }, ConditionExpression: 'attribute_exists(pk) AND #name = :oldName',
+              UpdateExpression: 'SET #name = :name, updatedAt = :updatedAt', ExpressionAttributeNames: { '#name': 'name' },
+              ExpressionAttributeValues: { ':name': input.name, ':oldName': existing.name, ':updatedAt': new Date().toISOString() },
+              ReturnValuesOnConditionCheckFailure: 'ALL_OLD',
+            },
+          },
+          ...(lockMoves ? [
+            { Delete: { TableName: tableName, Key: { pk: UNIQUE_HIKER_PK, sk: oldLockSk }, ...hikerLockGuard(id) } },
+            { Put: { TableName: tableName, Item: { pk: UNIQUE_HIKER_PK, sk: newLockSk, entityType: 'UNIQUE_HIKER', hikerId: id }, ConditionExpression: 'attribute_not_exists(pk)' } },
+          ] : [
+            { ConditionCheck: { TableName: tableName, Key: { pk: UNIQUE_HIKER_PK, sk: oldLockSk }, ...hikerLockGuard(id) } },
+          ]),
+        ],
+      }),
+    )
+  } catch (err) {
+    throw renameRefusal(err, id, input.name, lockMoves)
+  }
+  return toHiker({ ...existing, name: input.name }, callerSub)
+}
+
 // The count a failed delete condition saw, from the item in DynamoDB's wire format; null when the Hiker was gone.
 const wireHikeCountSchema = z.object({ hikeCount: z.object({ N: z.coerce.number() }) })
 const hikeCountSeen = (item: Record<string, unknown> | undefined): number | null => {

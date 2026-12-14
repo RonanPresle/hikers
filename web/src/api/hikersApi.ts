@@ -10,10 +10,14 @@ export type Interrupted = { kind: 'interrupted' }
 export type ListOutcome<T> = Ok<T[]> | Failed | Interrupted
 /** The API refused the input. `error` and the issues are codes, worded by `i18n/fr.ts`; '' when the body was unreadable. */
 export type Invalid = { kind: 'invalid'; error: string; issues: ApiIssue[] }
+/** The API refused the request as things now stand (409), or what it acts on is gone (404): `error` is a code. */
 export type Conflict = { kind: 'conflict'; error: string }
 export type SaveOutcome<T> = Ok<T> | Invalid | Conflict | Failed | Interrupted
 export type RemoveOutcome = { kind: 'ok' } | Failed | Interrupted
 export type ParkRemoveOutcome = RemoveOutcome | Conflict
+/** The API's `hiker_on_hikes` refusal: the Hiker is on `hikeCount` Hikes, so stays. */
+export type OnHikes = { kind: 'on_hikes'; hikeCount: number }
+export type HikerRemoveOutcome = RemoveOutcome | OnHikes | Conflict
 
 export type HikersApiDeps = {
   getAccessToken: () => Promise<string | undefined>
@@ -39,6 +43,7 @@ export type HikersApi = {
   hikers: {
     list: () => Promise<ListOutcome<Hiker>>
     create: (input: HikerInput) => Promise<SaveOutcome<Hiker>>
+    remove: (id: string) => Promise<HikerRemoveOutcome>
   }
 }
 
@@ -69,7 +74,12 @@ export type ApiIssue = z.infer<typeof issueSchema>
 const errorBodySchema = z.object({ error: z.string().catch(''), issues: z.array(issueSchema).catch([]) })
   .catch({ error: '', issues: [] })
 
-const readError = async (res: Response) => errorBodySchema.parse(await res.json().catch(() => undefined))
+// A refusal that carries a count reads as a failure when the count is missing.
+const onHikesSchema = z.object({ error: z.literal('hiker_on_hikes'), hikeCount: z.number() })
+
+const readBody = async (res: Response): Promise<unknown> => res.json().catch(() => undefined)
+const readError = async (res: Response) => errorBodySchema.parse(await readBody(res))
+const isRefusal = (res: Response) => res.status === 404 || res.status === 409
 const removed = (res: Response): RemoveOutcome => (res.ok ? { kind: 'ok' } : FAILED)
 
 export function createHikersApi(deps: HikersApiDeps): HikersApi {
@@ -106,7 +116,7 @@ export function createHikersApi(deps: HikersApiDeps): HikersApi {
     const res = await send(method, path, input)
     if ('kind' in res) return res
     if (res.status === 400) return { kind: 'invalid', ...await readError(res) }
-    if (res.status === 409) return { kind: 'conflict', error: (await readError(res)).error }
+    if (isRefusal(res)) return { kind: 'conflict', error: (await readError(res)).error }
     return res.ok ? readOk(res, schema) : FAILED
   }
 
@@ -134,6 +144,16 @@ export function createHikersApi(deps: HikersApiDeps): HikersApi {
     hikers: {
       list: () => list('/api/hikers', hikerSchema),
       create: (input) => save('POST', '/api/hikers', input, hikerSchema),
+      remove: async (id) => {
+        const res = await send('DELETE', `/api/hikers/${encodeURIComponent(id)}`)
+        if ('kind' in res) return res
+        if (!isRefusal(res)) return removed(res)
+        const body = await readBody(res)
+        const onHikes = onHikesSchema.safeParse(body)
+        if (onHikes.success) return { kind: 'on_hikes', hikeCount: onHikes.data.hikeCount }
+        const { error } = errorBodySchema.parse(body)
+        return error === 'hiker_on_hikes' ? FAILED : { kind: 'conflict', error }
+      },
     },
   }
 }

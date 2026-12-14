@@ -45,3 +45,29 @@ test('an Editor adds a Hiker, who shows up with the regular Hikers', async ({ pa
     }
   }
 })
+
+test('an Editor removes a Hiker after confirming', async ({ page, request }) => {
+  const { authHeader } = await signIn(page, request)
+  const name = `E2E Hiker ${randomUUID().slice(0, 8)}`
+  const createResponse = await request.post('/api/hikers', { headers: { Authorization: authHeader }, data: { name } })
+  expect(createResponse.status()).toBe(201)
+  const { id } = (await createResponse.json()) as { id: string }
+
+  try {
+    await page.getByRole('banner').getByRole('navigation', { name: 'Principale' }).getByRole('link', { name: 'Randonneurs' }).click()
+    const row = page.getByRole('region', { name: 'Habituels' }).getByRole('listitem')
+      .filter({ has: page.getByRole('heading', { level: 3, name, exact: true }) })
+    await row.getByRole('button', { name: 'Supprimer' }).click()
+    const dialog = page.getByRole('dialog', { name: `Supprimer « ${name} » ?` })
+    const [deleteResponse] = await Promise.all([
+      page.waitForResponse((res) => new URL(res.url()).pathname === `/api/hikers/${id}` && res.request().method() === 'DELETE'),
+      dialog.getByRole('button', { name: 'Supprimer' }).click(),
+    ])
+    expect(deleteResponse.status()).toBe(204)
+    await expect(dialog).toBeHidden()
+    await expect(row).toHaveCount(0)
+  } finally {
+    // Already gone (404) when the test passed.
+    await request.delete(`/api/hikers/${encodeURIComponent(id)}`, { headers: { Authorization: authHeader } })
+  }
+})

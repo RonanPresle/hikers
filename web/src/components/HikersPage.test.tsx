@@ -15,7 +15,7 @@ const hikers = [
 ]
 
 type Reply = [status: number, body: unknown] | Error
-const jsonRes = (status: number, body: unknown) => new Response(JSON.stringify(body), { status })
+const jsonRes = (status: number, body: unknown) => new Response(body === undefined ? null : JSON.stringify(body), { status })
 const renderAs = (canEdit: boolean, ...replies: Reply[]) => {
   const fetch = vi.fn((): Promise<Response> => {
     const reply = replies.shift() ?? [200, hikers]
@@ -49,7 +49,7 @@ test('shows the title and subtitle, then the regular Hikers and the Occasional H
 })
 
 test('shows each Hiker by name with its initial, its Hikes and its profile, never as « moi »', async () => {
-  renderPage()
+  renderAs(false)
   const row = (name: string) => {
     const item = screen.getByRole('heading', { level: 3, name }).closest('li')
     if (!item) throw new Error(`No row for ${name}`)
@@ -131,4 +131,89 @@ test('closes the form and says so when the person is no longer an Editor', async
   expect(notice).toHaveTextContent('Tu ne peux plus modifier Hikers.')
   fireEvent.click(within(notice).getByRole('button', { name: 'Fermer' }))
   expect(screen.queryByText('Tu ne peux plus modifier Hikers.')).not.toBeInTheDocument()
+})
+
+const rowOf = (name: string) => {
+  const item = screen.getByRole('heading', { level: 3, name }).closest('li')
+  if (!item) throw new Error(`No row for ${name}`)
+  return item
+}
+const askToRemove = async (name: string) => {
+  await screen.findByRole('region', { name: 'Habituels' })
+  fireEvent.click(within(rowOf(name)).getByRole('button', { name: 'Supprimer' }))
+  return screen.getByRole('dialog', { name: `Supprimer « ${name} » ?` })
+}
+
+test('an Editor removes a Hiker after confirming', async () => {
+  const { fetch } = renderPage([200, hikers], [204, undefined])
+  const dialog = await askToRemove('Bea')
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Supprimer' }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  expect(fetch).toHaveBeenLastCalledWith('/api/hikers/h3', expect.objectContaining({ method: 'DELETE' }))
+  expect(names(group('Habituels'))).toEqual(['Ronan', 'Alex'])
+  expect(within(group('Habituels')).getByText(/^2 · /)).toBeInTheDocument()
+})
+
+test('keeps the Hiker when the removal is cancelled', async () => {
+  const { fetch } = renderPage()
+  fireEvent.click(within(await askToRemove('Bea')).getByRole('button', { name: 'Annuler' }))
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(names(group('Habituels'))).toEqual(['Ronan', 'Alex', 'Bea'])
+  expect(fetch).toHaveBeenCalledOnce()
+})
+
+test('greys out removing a Hiker on Hikes, and says why instead of asking', async () => {
+  const { fetch } = renderPage()
+  await screen.findByRole('region', { name: 'Habituels' })
+  const why = "Impossible de supprimer « Alex » : 2 sorties y sont associées. Supprime ou déplace d'abord ces sorties."
+  const remove = within(rowOf('Alex')).getByRole('button', { name: 'Supprimer' })
+  expect(remove).toHaveAttribute('aria-disabled', 'true')
+  expect(remove).toHaveAttribute('title', why)
+  expect(within(rowOf('Bea')).getByRole('button', { name: 'Supprimer' })).toHaveAttribute('aria-disabled', 'false')
+  fireEvent.click(remove)
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  const banner = screen.getByRole('alert')
+  expect(banner).toHaveTextContent(why)
+  fireEvent.click(within(banner).getByRole('button', { name: 'Fermer' }))
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  expect(fetch).toHaveBeenCalledOnce()
+})
+
+test('keeps the Hiker and says how many Hikes they are on when the API refuses', async () => {
+  renderPage([200, hikers], [409, { error: 'hiker_on_hikes', hikeCount: 1 }])
+  fireEvent.click(within(await askToRemove('Bea')).getByRole('button', { name: 'Supprimer' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent("Impossible de supprimer « Bea » : 1 sortie y est associée. Supprime ou déplace d'abord cette sortie.")
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(names(group('Habituels'))).toEqual(['Ronan', 'Alex', 'Bea'])
+})
+
+test.each([
+  [404, 'hiker_not_found', "Ce randonneur n'existe plus."],
+  [409, 'hiker_changed', "Ce randonneur vient d'être modifié. Recharge la page, puis réessaie."],
+])('says why the API refused the removal with %i %s', async (status, error, label) => {
+  renderPage([200, hikers], [status, { error }])
+  fireEvent.click(within(await askToRemove('Bea')).getByRole('button', { name: 'Supprimer' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent(label)
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+})
+
+test('says the Hiker could not be removed when the API cannot be reached', async () => {
+  renderPage([200, hikers], new Error('offline'))
+  fireEvent.click(within(await askToRemove('Bea')).getByRole('button', { name: 'Supprimer' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('Impossible de supprimer le randonneur. Réessaie.')
+  expect(names(group('Habituels'))).toEqual(['Ronan', 'Alex', 'Bea'])
+})
+
+test('gives a Viewer no way to remove a Hiker', async () => {
+  renderAs(false)
+  await screen.findByRole('region', { name: 'Habituels' })
+  expect(screen.queryByRole('button', { name: 'Supprimer' })).not.toBeInTheDocument()
+})
+
+test('closes the confirmation when the person is no longer an Editor', async () => {
+  const { loseEditorRights } = renderPage()
+  await askToRemove('Bea')
+  loseEditorRights()
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Supprimer' })).not.toBeInTheDocument()
 })

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { Park, ParkInput } from '../types/park.ts'
 import type { Trail, TrailInput } from '../types/trail.ts'
 import Banner from './Banner.tsx'
-import Dialog from './Dialog.tsx'
+import DeleteConfirmation from './DeleteConfirmation.tsx'
 import { errorLabel } from '../i18n/fr.ts'
 import { formErrors, type FormErrors } from './formErrors.ts'
 import ParkForm from './ParkForm.tsx'
@@ -62,20 +62,6 @@ function EditForm({ form, parks, onSaveTrail, onSavePark, onCancel }: EditFormPr
     case 'park':
       return <ParkForm key={form.park?.id ?? 'create'} initialPark={form.park ?? undefined} onSubmit={onSavePark} onCancel={onCancel} />
   }
-}
-
-type DeleteConfirmationProps = { confirmation: PendingDelete; deleting: boolean; onCancel: () => void; onConfirm: () => void }
-
-function DeleteConfirmation({ confirmation, deleting, onCancel, onConfirm }: DeleteConfirmationProps) {
-  const name = confirmation.kind === 'trail' ? confirmation.trail.name : confirmation.park.name
-  return (
-    <Dialog title={`Supprimer « ${name} » ?`} onClose={onCancel}>
-      <div className="dialog-actions">
-        <button type="button" className="btn btn-secondary" disabled={deleting} onClick={onCancel}>Annuler</button>
-        <button type="button" className="btn btn-primary" disabled={deleting} onClick={onConfirm}>Supprimer</button>
-      </div>
-    </Dialog>
-  )
 }
 
 type CatalogueTableProps = {
@@ -182,7 +168,12 @@ function CataloguePage({ canEdit, notEditor }: { canEdit: boolean; notEditor: bo
           <CatalogueToolbar tab={tab} onTab={setTab} trails={trails} parks={parks} parkFilter={parkFilter} onParkFilter={setParkFilter} />
           {pageError && <Banner role="alert" action="Fermer" onAction={() => setPageError(null)}>{pageError}</Banner>}
           {form && <EditForm form={form} parks={parks} onSaveTrail={handleSaveTrail} onSavePark={handleSavePark} onCancel={() => setEditing(null)} />}
-          {confirmation && <DeleteConfirmation confirmation={confirmation} deleting={deleting} onCancel={cancelDelete} onConfirm={() => { void handleConfirmDelete() }} />}
+          {confirmation && (
+            <DeleteConfirmation
+              name={confirmation.kind === 'trail' ? confirmation.trail.name : confirmation.park.name}
+              deleting={deleting} onCancel={cancelDelete} onConfirm={() => { void handleConfirmDelete() }}
+            />
+          )}
           <div className="app-table-wrap">
             <CatalogueTable
               tab={tab} trails={trails} parks={parks} parkFilter={parkFilter}

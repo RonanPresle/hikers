@@ -119,3 +119,21 @@ test('hikers.create posts the name as JSON and returns the new Hiker', async () 
 test('hikers.create is a conflict when the name is taken', async () => {
   expect(await setup(res(409, { error: 'hiker_name_taken' })).api.hikers.create({ name: 'zoe' })).toEqual({ kind: 'conflict', error: 'hiker_name_taken' })
 })
+test('hikers.remove deletes the Hiker', async () => {
+  const { api, fetch } = setup(res(204))
+  expect(await api.hikers.remove('h 1')).toEqual({ kind: 'ok' })
+  expect(fetch).toHaveBeenCalledWith('/api/hikers/h%201', { method: 'DELETE', headers: { Authorization: 'Bearer tok' } })
+})
+test('hikers.remove is refused with the count of Hikes the Hiker is on', async () => {
+  expect(await setup(res(409, { error: 'hiker_on_hikes', hikeCount: 3 })).api.hikers.remove('h1')).toEqual({ kind: 'on_hikes', hikeCount: 3 })
+})
+test('hikers.remove is refused with the API code when the Hiker is gone or changed meanwhile', async () => {
+  expect(await setup(res(404, { error: 'hiker_not_found' })).api.hikers.remove('h1')).toEqual({ kind: 'conflict', error: 'hiker_not_found' })
+  expect(await setup(res(409, { error: 'hiker_changed' })).api.hikers.remove('h1')).toEqual({ kind: 'conflict', error: 'hiker_changed' })
+})
+test('a save is refused with the API code when what it changes is gone', async () => {
+  expect(await setup(res(404, { error: 'park_not_found' })).api.parks.update('bic', { name: bic.name })).toEqual({ kind: 'conflict', error: 'park_not_found' })
+})
+test('hikers.remove fails on an on-Hikes refusal without its count', async () => {
+  expect(await setup(res(409, { error: 'hiker_on_hikes' })).api.hikers.remove('h1')).toEqual({ kind: 'failed' })
+})

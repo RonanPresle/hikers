@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useHikersApi } from '../api/HikersApiContext.ts'
-import type { SaveOutcome } from '../api/hikersApi.ts'
+import type { HikerRemoveOutcome, SaveOutcome } from '../api/hikersApi.ts'
 import { LOCALE } from '../locale.ts'
 import type { Hiker, HikerInput } from '../types/hiker.ts'
 
@@ -13,7 +13,7 @@ const byListOrder = (a: Hiker, b: Hiker): number =>
   b.hikeCount - a.hikeCount ||
   a.name.localeCompare(b.name, LOCALE)
 
-/** The Hikers, loaded once and kept in the order the API lists them as they are added. */
+/** The Hikers, loaded once and kept in the order the API lists them as they are added or removed. */
 export function useHikers() {
   const api = useHikersApi()
   const [hikers, setHikers] = useState<Hiker[]>([])
@@ -38,5 +38,11 @@ export function useHikers() {
     return outcome
   }
 
-  return { status, hikers, retry, create }
+  const remove = async (hiker: Hiker): Promise<HikerRemoveOutcome> => {
+    const outcome = await api.hikers.remove(hiker.id)
+    if (outcome.kind === 'ok') setHikers((current) => current.filter((h) => h.id !== hiker.id))
+    return outcome
+  }
+
+  return { status, hikers, retry, create, remove }
 }

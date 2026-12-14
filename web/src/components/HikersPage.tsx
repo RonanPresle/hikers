@@ -1,12 +1,15 @@
 import { useState } from 'react'
 import type { Hiker, HikerInput } from '../types/hiker.ts'
+import { onHikesLabel } from '../i18n/fr.ts'
 import Banner from './Banner.tsx'
-import { formErrors } from './formErrors.ts'
+import DeleteConfirmation from './DeleteConfirmation.tsx'
+import { formErrors, refusalLabel } from './formErrors.ts'
 import { UserRoundIcon } from './icons.tsx'
 import NameForm from './NameForm.tsx'
 import { useHikers } from './useHikers.ts'
 
 const HIKER_SAVE_FAILED = "Impossible d'enregistrer le randonneur. Réessaie."
+const HIKER_REMOVE_FAILED = 'Impossible de supprimer le randonneur. Réessaie.'
 
 type Group = { title: string; hint: string; hikers: Hiker[] }
 
@@ -28,7 +31,21 @@ const profileBadge = (hiker: Hiker, email: string): ProfileBadge => {
   return hiker.linked ? { link: 'linked', text: 'Lié à un profil' } : { link: 'none', text: 'Aucun profil lié' }
 }
 
-function HikerRow({ hiker, email }: { hiker: Hiker; email: string }) {
+// Absent for a Viewer, who gets no row actions.
+type RowActions = { onRemove: (hiker: Hiker) => void } | undefined
+
+// A Hiker on Hikes can't be removed: the button stays, greyed out, and says why (ADR 0001).
+function RemoveButton({ hiker, onRemove }: { hiker: Hiker; onRemove: (hiker: Hiker) => void }) {
+  const onHikes = hiker.hikeCount > 0
+  return (
+    <button
+      type="button" className="btn btn-ghost hiker-action hiker-action-muted" onClick={() => onRemove(hiker)}
+      aria-disabled={onHikes} title={onHikes ? onHikesLabel(hiker.name, hiker.hikeCount) : undefined}
+    >Supprimer</button>
+  )
+}
+
+function HikerRow({ hiker, email, actions }: { hiker: Hiker; email: string; actions: RowActions }) {
   const badge = profileBadge(hiker, email)
   return (
     <li className="hiker-row">
@@ -40,11 +57,12 @@ function HikerRow({ hiker, email }: { hiker: Hiker; email: string }) {
         </div>
       </div>
       <span className={`hiker-profile hiker-profile-${badge.link}`}><UserRoundIcon size={14} />{badge.text}</span>
+      {actions && <div className="hiker-actions"><RemoveButton hiker={hiker} onRemove={actions.onRemove} /></div>}
     </li>
   )
 }
 
-function HikerGroup({ group, email }: { group: Group; email: string }) {
+function HikerGroup({ group, email, actions }: { group: Group; email: string; actions: RowActions }) {
   const titleId = `hikers-${group.title}`
   return (
     <section className="hikers-group" aria-labelledby={titleId}>
@@ -56,7 +74,7 @@ function HikerGroup({ group, email }: { group: Group; email: string }) {
         <p className="hikers-empty">Personne pour l'instant.</p>
       ) : (
         <ul className="hikers-list">
-          {group.hikers.map((hiker) => <HikerRow key={hiker.id} hiker={hiker} email={email} />)}
+          {group.hikers.map((hiker) => <HikerRow key={hiker.id} hiker={hiker} email={email} actions={actions} />)}
         </ul>
       )}
     </section>
@@ -66,13 +84,32 @@ function HikerGroup({ group, email }: { group: Group; email: string }) {
 type HikersPageProps = { email: string; canEdit: boolean; notEditor: boolean }
 
 function HikersPage({ email, canEdit, notEditor }: HikersPageProps) {
-  const { status, hikers, retry, create } = useHikers()
+  const { status, hikers, retry, create, remove } = useHikers()
   const [adding, setAdding] = useState(false)
+  const [pendingRemoval, setPendingRemoval] = useState<Hiker | null>(null)
+  const [removing, setRemoving] = useState(false)
+  const [pageError, setPageError] = useState<string | null>(null)
   const [noticeDismissed, setNoticeDismissed] = useState(false)
+  // The confirmation goes away with the Editor rights.
+  const confirmation = canEdit ? pendingRemoval : null
   const handleAdd = async (input: HikerInput) => {
     const outcome = await create(input)
     if (outcome.kind === 'ok') setAdding(false)
     return formErrors(outcome, HIKER_SAVE_FAILED)
+  }
+  const askToRemove = (hiker: Hiker) => {
+    if (hiker.hikeCount > 0) { setPageError(onHikesLabel(hiker.name, hiker.hikeCount)); return }
+    setPageError(null); setPendingRemoval(hiker)
+  }
+  const removalError = async (hiker: Hiker) => {
+    const outcome = await remove(hiker)
+    return outcome.kind === 'on_hikes' ? onHikesLabel(hiker.name, outcome.hikeCount) : refusalLabel(outcome, HIKER_REMOVE_FAILED)
+  }
+  const handleConfirmRemoval = async () => {
+    if (!confirmation || removing) return
+    setRemoving(true)
+    const error = await removalError(confirmation)
+    setRemoving(false); setPendingRemoval(null); setPageError(error)
   }
   const groups: Group[] = [
     { title: 'Habituels', hint: 'proposés en premier quand on ajoute une sortie', hikers: hikers.filter((h) => !h.occasional) },
@@ -87,10 +124,17 @@ function HikersPage({ email, canEdit, notEditor }: HikersPageProps) {
         </div>
         {canEdit && status === 'ok' && <button type="button" className="btn btn-primary" onClick={() => setAdding(true)}>Ajouter un randonneur</button>}
       </div>
+      {pageError && <Banner role="alert" action="Fermer" onAction={() => setPageError(null)}>{pageError}</Banner>}
       {notEditor && !noticeDismissed && (
         <Banner role="status" action="Fermer" onAction={() => setNoticeDismissed(true)}>Tu ne peux plus modifier Hikers.</Banner>
       )}
       {/* The form goes away with the Editor rights. */}
+      {confirmation && (
+        <DeleteConfirmation
+          name={confirmation.name} deleting={removing}
+          onCancel={() => { if (!removing) setPendingRemoval(null) }} onConfirm={() => { void handleConfirmRemoval() }}
+        />
+      )}
       {canEdit && adding && <NameForm title="Ajouter un randonneur" fieldId="hiker-name" initialName="" onSubmit={handleAdd} onCancel={() => setAdding(false)} />}
       {status === 'error' ? (
         <Banner role="alert" action="Réessayer" onAction={retry}>Impossible de charger les randonneurs.</Banner>
@@ -98,7 +142,7 @@ function HikersPage({ email, canEdit, notEditor }: HikersPageProps) {
         <p role="status">Chargement des randonneurs…</p>
       ) : (
         <div className="hikers-groups">
-          {groups.map((group) => <HikerGroup key={group.title} group={group} email={email} />)}
+          {groups.map((group) => <HikerGroup key={group.title} group={group} email={email} actions={canEdit ? { onRemove: askToRemove } : undefined} />)}
         </div>
       )}
     </main>

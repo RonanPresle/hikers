@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto'
-import { QueryCommand, TransactWriteCommand } from '@aws-sdk/lib-dynamodb'
+import { GetCommand, QueryCommand, TransactWriteCommand } from '@aws-sdk/lib-dynamodb'
 import { z } from 'zod'
 import type { Hiker } from '../types/hiker.ts'
 import type { HikerInput } from '../validation/hiker.ts'
 import {
-  cancellationReasons, HIKER_PK, HikerConflictError, idSk, resolveRepo, UNIQUE_HIKER_PK, uniqueHikerSk, type RepoOptions,
+  cancellationReasons, HIKER_PK, HikerChangedError, HikerConflictError, HikerNotFoundError, HikerOnHikesError, idSk, resolveRepo, UNIQUE_HIKER_PK, uniqueHikerSk, type CancellationReason, type RepoOptions,
 } from './client.ts'
 
 // A stored Hiker item is untrusted until parsed.
@@ -92,4 +92,65 @@ export const createHiker = async (input: HikerInput, options?: RepoOptions): Pro
     throw err
   }
   return toHiker(hiker, null)
+}
+
+// The stored Hiker `id`, read before a conditioned write.
+const readHiker = async (id: string, { client, tableName }: Required<RepoOptions>): Promise<HikerItem> => {
+  const res = await client.send(new GetCommand({ TableName: tableName, Key: { pk: HIKER_PK, sk: idSk(id) } }))
+  if (!res.Item) throw new HikerNotFoundError(`Hiker ${id} not found`)
+  return hikerItemSchema.parse(res.Item)
+}
+
+// A write cancelled by a failed condition or a concurrent transaction: something changed since it was read.
+const changedMeanwhile = (reasons: CancellationReason[]): boolean =>
+  reasons.some((r) => r.Code === 'ConditionalCheckFailed' || r.Code === 'TransactionConflict')
+
+// The count a failed delete condition saw, from the item in DynamoDB's wire format; null when the Hiker was gone.
+const wireHikeCountSchema = z.object({ hikeCount: z.object({ N: z.coerce.number() }) })
+const hikeCountSeen = (item: Record<string, unknown> | undefined): number | null => {
+  const parsed = wireHikeCountSchema.safeParse(item)
+  return parsed.success ? parsed.data.hikeCount.N : null
+}
+
+// Why a delete write was cancelled. [0] is the Hiker; its name lock follows.
+const deleteRefusal = (err: unknown, id: string): unknown => {
+  const reasons = cancellationReasons(err)
+  if (reasons === null) return err
+  const hiker = reasons[0]
+  if (hiker?.Code === 'ConditionalCheckFailed') {
+    const hikeCount = hikeCountSeen(hiker.Item)
+    return hikeCount === null ? new HikerNotFoundError(`Hiker ${id} not found`) : new HikerOnHikesError(hikeCount)
+  }
+  return changedMeanwhile(reasons) ? new HikerChangedError(`Hiker ${id} changed`) : err
+}
+
+/** Removes a Hiker and its name lock, unless the Hiker is on a Hike: one write conditioned on hikeCount = 0 (ADR 0001). */
+export const deleteHiker = async (id: string, options?: RepoOptions): Promise<void> => {
+  const { client, tableName } = resolveRepo(options)
+  const existing = await readHiker(id, { client, tableName })
+  if (existing.hikeCount > 0) throw new HikerOnHikesError(existing.hikeCount)
+  try {
+    await client.send(
+      new TransactWriteCommand({
+        TransactItems: [
+          {
+            Delete: {
+              TableName: tableName, Key: { pk: HIKER_PK, sk: idSk(id) },
+              ConditionExpression: 'attribute_exists(pk) AND hikeCount = :zero',
+              ExpressionAttributeValues: { ':zero': 0 },
+              ReturnValuesOnConditionCheckFailure: 'ALL_OLD',
+            },
+          },
+          {
+            Delete: {
+              TableName: tableName, Key: { pk: UNIQUE_HIKER_PK, sk: uniqueHikerSk(existing.name) },
+              ConditionExpression: 'hikerId = :id', ExpressionAttributeValues: { ':id': id },
+            },
+          },
+        ],
+      }),
+    )
+  } catch (err) {
+    throw deleteRefusal(err, id)
+  }
 }

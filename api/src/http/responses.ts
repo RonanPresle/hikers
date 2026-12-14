@@ -4,7 +4,10 @@ import type { APIGatewayProxyStructuredResultV2 } from 'aws-lambda'
 export type ErrorCode =
   | 'invalid_json' | 'invalid_park' | 'invalid_trail' | 'park_not_found' | 'trail_not_found'
   | 'park_name_taken' | 'trail_name_taken' | 'park_has_trails' | 'invalid_hiker' | 'hiker_name_taken'
-  | 'forbidden' | 'internal_error'
+  | 'hiker_not_found' | 'hiker_changed' | 'forbidden' | 'internal_error'
+
+/** A refusal because something is still on Hikes: the web words it with the count. */
+export type InUseCode = 'hiker_on_hikes'
 
 /** A refused field: its path, a code, and the bound the code needs to be worded. */
 export type ValidationIssue = { path: string } & (
@@ -33,6 +36,10 @@ export const errorResponse = (
     statusCode,
     issues && issues.length > 0 ? { error, issues } : { error },
   )
+
+/** 409: the item is on `hikeCount` Hikes, so it can't be removed (docs/adr/0001-reference-counters-guard-deletes.md). */
+export const inUseResponse = (error: InUseCode, hikeCount: number): APIGatewayProxyStructuredResultV2 =>
+  jsonResponse(409, { error, hikeCount })
 
 // The API's only console owner: logs an unexpected error for CloudWatch, then hides it behind a 500.
 export const internalError = (context: string, error: unknown): APIGatewayProxyStructuredResultV2 => {

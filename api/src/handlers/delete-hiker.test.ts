@@ -1,7 +1,7 @@
 import type { APIGatewayProxyEventV2WithJWTAuthorizer } from 'aws-lambda'
 import { expect, test, vi } from 'vitest'
 import { HIKERS_EDITOR_GROUP, HIKERS_VIEWER_GROUP } from '../auth/groups.ts'
-import { HikerChangedError, HikerNotFoundError, HikerOnHikesError } from '../db/client.ts'
+import { HikerChangedError, HikerLinkChangedError, HikerNotFoundError, HikerOnHikesError } from '../db/client.ts'
 import { createHandler, type DeleteHikerDeps } from './delete-hiker.ts'
 
 const eventWith = (groups: string[], id?: string) =>
@@ -33,6 +33,11 @@ test('a Viewer is refused as Not an Editor, and nothing is removed', async () =>
 test('a Hiker on Hikes is refused with 409 hiker_on_hikes and the count', async () => {
   const deleteHiker = fakeDelete().mockRejectedValue(new HikerOnHikesError(3))
   expect(await respond(deleteHiker)).toEqual(expectedJson(409, { error: 'hiker_on_hikes', hikeCount: 3 }))
+})
+
+test('a Hiker claimed or unlinked while being removed is refused with 409 hiker_link_changed', async () => {
+  const deleteHiker = fakeDelete().mockRejectedValue(new HikerLinkChangedError('raced'))
+  expect(await respond(deleteHiker)).toEqual(expectedJson(409, { error: 'hiker_link_changed' }))
 })
 
 test('a missing Hiker, or a blank id, is 404 hiker_not_found', async () => {

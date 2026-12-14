@@ -1,6 +1,6 @@
 import { TransactWriteCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb'
 import { expect, test, vi } from 'vitest'
-import { HikerChangedError, HikerConflictError, HikerNotFoundError, HikerOnHikesError, type DynamoClient } from './client.ts'
+import { HikerChangedError, HikerConflictError, HikerLinkChangedError, HikerNotFoundError, HikerOnHikesError, type DynamoClient } from './client.ts'
 import { createHiker, deleteHiker, renameHiker, setHikerOccasional } from './hikers.ts'
 
 const mockClient = (...responses: unknown[]) => {
@@ -71,7 +71,7 @@ test('createHiker rethrows any other failure', async () => {
   await expect(createHiker({ name: 'Zoé' }, { client: mockClient(boom).client, tableName: 't' })).rejects.toBe(boom)
 })
 
-test('deleteHiker removes a Hiker on no Hike and its name lock in one write conditioned on hikeCount = 0', async () => {
+test('deleteHiker removes an unlinked Hiker on no Hike and its name lock in one write conditioned on hikeCount = 0 and no account', async () => {
   const { send, client } = mockClient(storedHiker(0), {})
   await deleteHiker('h1', { client, tableName: 't' })
 
@@ -82,7 +82,7 @@ test('deleteHiker removes a Hiker on no Hike and its name lock in one write cond
     {
       Delete: {
         TableName: 't', Key: { pk: 'HIKER', sk: 'ID#h1' },
-        ConditionExpression: 'attribute_exists(pk) AND hikeCount = :zero',
+        ConditionExpression: 'attribute_exists(pk) AND hikeCount = :zero AND attribute_not_exists(accountSub)',
         ExpressionAttributeValues: { ':zero': 0 },
         ReturnValuesOnConditionCheckFailure: 'ALL_OLD',
       },
@@ -94,6 +94,32 @@ test('deleteHiker removes a Hiker on no Hike and its name lock in one write cond
       },
     },
   ])
+})
+
+test('deleteHiker removes a claimed Hiker with its account lock in the same write, so the account can claim another', async () => {
+  const { send, client } = mockClient({ Item: { ...storedHiker(0).Item, accountSub: 'sub-1' } }, {})
+  await deleteHiker('h1', { client, tableName: 't' })
+
+  const items = send.mock.calls[1][0].input.TransactItems
+  expect(items[0].Delete).toMatchObject({
+    ConditionExpression: 'attribute_exists(pk) AND hikeCount = :zero AND accountSub = :sub',
+    ExpressionAttributeValues: { ':zero': 0, ':sub': 'sub-1' },
+  })
+  expect(items.slice(1)).toEqual([
+    { Delete: { TableName: 't', Key: { pk: 'UNIQUE#HIKER', sk: 'zoe cote' }, ConditionExpression: 'hikerId = :id', ExpressionAttributeValues: { ':id': 'h1' } } },
+    { Delete: { TableName: 't', Key: { pk: 'ACCOUNT#sub-1', sk: 'HIKER' }, ConditionExpression: 'hikerId = :id', ExpressionAttributeValues: { ':id': 'h1' } } },
+  ])
+})
+
+test('deleteHiker refuses a Hiker whose link changed just before the write, rather than leave an account lock behind', async () => {
+  const claimed = txCanceled(['ConditionalCheckFailed', 'None'], [{ hikeCount: { N: '0' }, accountSub: { S: 'sub-2' } }])
+  await expect(deleteHiker('h1', { client: mockClient(storedHiker(0), claimed).client, tableName: 't' })).rejects.toThrow(HikerLinkChangedError)
+})
+
+test('deleteHiker refuses a claimed Hiker whose account lock moved or went just before the write, instead of failing', async () => {
+  const lockMoved = txCanceled(['None', 'None', 'ConditionalCheckFailed'])
+  const claimed = mockClient({ Item: { ...storedHiker(0).Item, accountSub: 'sub-1' } }, lockMoved)
+  await expect(deleteHiker('h1', { client: claimed.client, tableName: 't' })).rejects.toThrow(HikerLinkChangedError)
 })
 
 test('deleteHiker refuses a Hiker who is on Hikes, with their count, and writes nothing', async () => {

@@ -4,7 +4,7 @@ import type { APIGatewayProxyStructuredResultV2 } from 'aws-lambda'
 export type ErrorCode =
   | 'invalid_json' | 'invalid_park' | 'invalid_trail' | 'park_not_found' | 'trail_not_found'
   | 'park_name_taken' | 'trail_name_taken' | 'park_has_trails' | 'invalid_hiker' | 'hiker_name_taken'
-  | 'hiker_not_found' | 'hiker_changed' | 'forbidden' | 'internal_error'
+  | 'hiker_not_found' | 'hiker_already_claimed' | 'hiker_changed' | 'hiker_link_changed' | 'forbidden' | 'internal_error'
 
 /** A refusal because something is still on Hikes: the web words it with the count. */
 export type InUseCode = 'hiker_on_hikes'

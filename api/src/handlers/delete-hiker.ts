@@ -1,6 +1,6 @@
 import type { APIGatewayProxyEventV2WithJWTAuthorizer, APIGatewayProxyStructuredResultV2 } from 'aws-lambda'
 import { forbiddenResponse, hasAnyGroup, HIKERS_EDITOR_GROUP } from '../auth/groups.ts'
-import { HikerChangedError, HikerNotFoundError, HikerOnHikesError } from '../db/client.ts'
+import { HikerChangedError, HikerLinkChangedError, HikerNotFoundError, HikerOnHikesError } from '../db/client.ts'
 import { deleteHiker } from '../db/hikers.ts'
 import { errorResponse, inUseResponse, internalError } from '../http/responses.ts'
 
@@ -20,6 +20,7 @@ export const createHandler =
     } catch (error) {
       if (error instanceof HikerNotFoundError) return errorResponse(404, 'hiker_not_found')
       if (error instanceof HikerChangedError) return errorResponse(409, 'hiker_changed')
+      if (error instanceof HikerLinkChangedError) return errorResponse(409, 'hiker_link_changed')
       if (error instanceof HikerOnHikesError) return inUseResponse('hiker_on_hikes', error.hikeCount)
       return internalError('Failed to delete hiker', error)
     }

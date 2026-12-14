@@ -351,3 +351,70 @@ test.each([
   expect(rowOf('Ronan')).toHaveTextContent("C'est toi · ronan@example.com")
   expect(claimButton('Bea')).toBeInTheDocument()
 })
+
+const unlinkButton = (name: string) => within(rowOf(name)).queryByRole('button', { name: 'Délier' })
+const askToUnlink = async (name: string) => {
+  await screen.findByRole('region', { name: 'Habituels' })
+  fireEvent.click(within(rowOf(name)).getByRole('button', { name: 'Délier' }))
+  return screen.getByRole('dialog', { name: `Délier ${name} ?` })
+}
+
+test('offers « Délier » first, only on Hikers linked to a profile, whoever\'s it is', async () => {
+  renderPage()
+  await screen.findByRole('region', { name: 'Habituels' })
+  expect(['Ronan', 'Alex', 'Bea', 'Zoé'].map((name) => unlinkButton(name) !== null)).toEqual([true, true, false, false])
+  expect(within(rowOf('Alex')).getAllByRole('button')[0]).toBe(unlinkButton('Alex'))
+})
+
+test('an Editor unlinks another profile\'s Hiker after confirming, and can then claim it', async () => {
+  const { fetch } = renderPage([200, hikers], [200, hiker('h2', 'Alex', { hikeCount: 2 })])
+  const dialog = await askToUnlink('Alex')
+  expect(dialog).toHaveTextContent('Le profil ne sera plus associé à Alex. Les sorties et les notes restent sur la fiche du randonneur.')
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Délier' }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  expect(fetch).toHaveBeenLastCalledWith('/api/hikers/h2/claim', expect.objectContaining({ method: 'DELETE' }))
+  expect(rowOf('Alex')).toHaveTextContent('Aucun profil lié')
+  expect(unlinkButton('Alex')).not.toBeInTheDocument()
+  expect(claimButton('Alex')).toBeInTheDocument()
+})
+
+test('an Editor unlinks their own Hiker, and is told again to find themselves', async () => {
+  renderPage([200, hikers], [200, hiker('h1', 'Ronan')])
+  const dialog = await askToUnlink('Ronan')
+  expect(dialog).toHaveTextContent('Tu ne seras plus associé à Ronan. Ses sorties et ses notes restent sur sa fiche.')
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Délier' }))
+  expect(await screen.findByRole('status')).toHaveTextContent("Ton profil (ronan@example.com) n'est lié à aucun randonneur.")
+  expect(rowOf('Ronan')).toHaveTextContent('Aucun profil lié')
+})
+
+test('keeps the link when the unlink is cancelled', async () => {
+  const { fetch } = renderPage()
+  fireEvent.click(within(await askToUnlink('Alex')).getByRole('button', { name: 'Annuler' }))
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(rowOf('Alex')).toHaveTextContent('Lié à un profil')
+  expect(fetch).toHaveBeenCalledOnce()
+})
+
+test.each([
+  ['a link that changed meanwhile', [409, { error: 'hiker_link_changed' }], 'Ce lien vient de changer. Recharge la page, puis réessaie.'],
+  ['an unreachable API', new Error('offline'), 'Impossible de délier le randonneur. Réessaie.'],
+] as const)('keeps the link and says why after %s', async (_case, reply, alert) => {
+  renderPage([200, hikers], reply instanceof Error ? reply : [...reply])
+  fireEvent.click(within(await askToUnlink('Alex')).getByRole('button', { name: 'Délier' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent(alert)
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(rowOf('Alex')).toHaveTextContent('Lié à un profil')
+})
+
+test('gives a Viewer no « Délier »', async () => {
+  renderAs(false)
+  await screen.findByRole('region', { name: 'Habituels' })
+  expect(screen.queryByRole('button', { name: 'Délier' })).not.toBeInTheDocument()
+})
+
+test('closes the unlink confirmation when the person is no longer an Editor', async () => {
+  const { loseEditorRights } = renderPage()
+  await askToUnlink('Alex')
+  loseEditorRights()
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+})

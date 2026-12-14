@@ -131,8 +131,8 @@ test('an Editor marks a Hiker occasional, then regular again', async ({ page, re
   }
 })
 
-// The e2e account is shared: every claim step stays in this one test, which puts the account's link back as it found it.
-test('an Editor claims a Hiker with « C\'est moi », who then leads the regular Hikers as theirs', async ({ page, request }) => {
+// The e2e account is shared: every claim and unlink step stays in this one test, which puts the account's link back as it found it.
+test('an Editor claims a Hiker with « C\'est moi », who then leads the regular Hikers as theirs, then unlinks it with « Délier »', async ({ page, request }) => {
   const { email, authHeader } = await signIn(page, request)
   const headers = { Authorization: authHeader }
   const mineResponse = await request.get('/api/me/hiker', { headers })
@@ -162,6 +162,22 @@ test('an Editor claims a Hiker with « C\'est moi », who then leads the regular
     await expect(page.getByText("n'est lié à aucun randonneur")).toHaveCount(0)
     const claimed = await request.get('/api/me/hiker', { headers })
     expect(((await claimed.json()) as { id: string } | null)?.id).toBe(id)
+
+    await row.getByRole('button', { name: 'Délier' }).click()
+    const dialog = page.getByRole('dialog', { name: `Délier ${name} ?` })
+    await expect(dialog).toContainText(`Tu ne seras plus associé à ${name}. Ses sorties et ses notes restent sur sa fiche.`)
+    const [unlinkResponse] = await Promise.all([
+      page.waitForResponse((res) => new URL(res.url()).pathname === `/api/hikers/${id}/claim` && res.request().method() === 'DELETE'),
+      dialog.getByRole('button', { name: 'Délier' }).click(),
+    ])
+    expect(unlinkResponse.status()).toBe(200)
+    await expect(dialog).toBeHidden()
+    await expect(row).toContainText('Aucun profil lié')
+    await expect(claimButton).toBeVisible()
+    await expect(page.getByText("n'est lié à aucun randonneur")).toBeVisible()
+    expect(await (await request.get('/api/me/hiker', { headers })).json()).toBeNull()
+    // Both are free again: the account claims the same Hiker once more.
+    expect((await request.post(`/api/hikers/${encodeURIComponent(id)}/claim`, { headers })).status()).toBe(200)
   } finally {
     // Moving the link back first; otherwise removing the claimed Hiker frees the account, as it was.
     if (original) await request.post(`/api/hikers/${encodeURIComponent(original.id)}/claim`, { headers })

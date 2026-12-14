@@ -47,6 +47,8 @@ export type HikersApi = {
     setOccasional: (id: string, occasional: boolean) => Promise<SaveOutcome<Hiker>>
     /** Says this Hiker is the signed-in person, moving their link from any other Hiker. */
     claim: (id: string) => Promise<SaveOutcome<Hiker>>
+    /** Unlinks this Hiker from whichever account has it. */
+    unlink: (id: string) => Promise<SaveOutcome<Hiker>>
     remove: (id: string) => Promise<HikerRemoveOutcome>
   }
 }
@@ -151,6 +153,7 @@ export function createHikersApi(deps: HikersApiDeps): HikersApi {
       rename: (id, input) => save('PUT', `/api/hikers/${encodeURIComponent(id)}`, input, hikerSchema),
       setOccasional: (id, occasional) => save('PUT', `/api/hikers/${encodeURIComponent(id)}/occasional`, { occasional }, hikerSchema),
       claim: (id) => save('POST', `/api/hikers/${encodeURIComponent(id)}/claim`, undefined, hikerSchema),
+      unlink: (id) => save('DELETE', `/api/hikers/${encodeURIComponent(id)}/claim`, undefined, hikerSchema),
       remove: async (id) => {
         const res = await send('DELETE', `/api/hikers/${encodeURIComponent(id)}`)
         if ('kind' in res) return res

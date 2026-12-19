@@ -247,10 +247,13 @@ describe('HikersStack', () => {
     })
   })
 
-  it.each(['dev', 'sb-rpe'])('reads the shared user pool id and domain from SSM in %s', (env) => {
+  it.each([
+    ['dev', 'auth'],
+    ['sb-rpe', 'sandbox-auth'],
+  ])('reads the pool id and domain from SSM in %s', (env, pool) => {
     const t = template({ env })
-    t.hasParameter('*', { Type: 'AWS::SSM::Parameter::Value<String>', Default: '/dev/shared/auth/user-pool-id' })
-    t.hasParameter('*', { Type: 'AWS::SSM::Parameter::Value<String>', Default: '/dev/shared/auth/domain' })
+    t.hasParameter('*', { Type: 'AWS::SSM::Parameter::Value<String>', Default: `/dev/platform-infra/${pool}/user-pool-id` })
+    t.hasParameter('*', { Type: 'AWS::SSM::Parameter::Value<String>', Default: `/dev/platform-infra/${pool}/domain` })
   })
 
   it('reads the preview pool from SSM in a preview', () => {
@@ -259,11 +262,11 @@ describe('HikersStack', () => {
     t.hasParameter('*', { Type: 'AWS::SSM::Parameter::Value<String>', Default: '/dev/platform-infra/preview-auth/domain' })
   })
 
-  it('creates a web app client named <env>-hikers-web-client on the shared user pool', () => {
+  it('creates a web app client named <env>-hikers-web-client on the CD user pool', () => {
     const t = template()
     t.hasResourceProperties('AWS::Cognito::UserPoolClient', {
       ClientName: 'dev-hikers-web-client',
-      UserPoolId: { Ref: parameterId(t, '/dev/shared/auth/user-pool-id') },
+      UserPoolId: { Ref: parameterId(t, '/dev/platform-infra/auth/user-pool-id') },
       SupportedIdentityProviders: ['COGNITO'],
     })
   })
@@ -354,12 +357,12 @@ describe('HikersStack', () => {
     const [clientId] = Object.keys(t.findResources('AWS::Cognito::UserPoolClient'))
     t.hasResourceProperties('AWS::Cognito::ManagedLoginBranding', {
       UseCognitoProvidedValues: true,
-      UserPoolId: { Ref: parameterId(t, '/dev/shared/auth/user-pool-id') },
+      UserPoolId: { Ref: parameterId(t, '/dev/platform-infra/auth/user-pool-id') },
       ClientId: { Ref: clientId },
     })
   })
 
-  it('creates a JWT authorizer for the shared Cognito user pool and web app client', () => {
+  it('creates a JWT authorizer for the CD Cognito user pool and web app client', () => {
     const t = template()
     const [apiId] = Object.keys(t.findResources('AWS::ApiGatewayV2::Api'))
     const [clientId] = Object.keys(t.findResources('AWS::Cognito::UserPoolClient'))
@@ -373,7 +376,7 @@ describe('HikersStack', () => {
             '',
             [
               'https://cognito-idp.ca-central-1.amazonaws.com/',
-              { Ref: parameterId(t, '/dev/shared/auth/user-pool-id') },
+              { Ref: parameterId(t, '/dev/platform-infra/auth/user-pool-id') },
             ],
           ],
         },
@@ -407,7 +410,7 @@ describe('HikersStack', () => {
       FunctionName: 'dev-hikers-web',
       Environment: {
         Variables: {
-          COGNITO_USER_POOL_ID: { Ref: parameterId(t, '/dev/shared/auth/user-pool-id') },
+          COGNITO_USER_POOL_ID: { Ref: parameterId(t, '/dev/platform-infra/auth/user-pool-id') },
         },
       },
     })
@@ -432,7 +435,7 @@ describe('HikersStack', () => {
       FunctionName: 'dev-hikers-web',
       Environment: {
         Variables: {
-          COGNITO_DOMAIN: { Ref: parameterId(t, '/dev/shared/auth/domain') },
+          COGNITO_DOMAIN: { Ref: parameterId(t, '/dev/platform-infra/auth/domain') },
         },
       },
     })

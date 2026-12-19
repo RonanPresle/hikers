@@ -46,9 +46,9 @@ describe('cdNaming', () => {
     })
   })
 
-  it('reads the shared pool', () => {
-    expect(naming.userPoolIdParameter).toBe('/dev/shared/auth/user-pool-id')
-    expect(naming.domainParameter).toBe('/dev/shared/auth/domain')
+  it('reads the CD pool', () => {
+    expect(naming.userPoolIdParameter).toBe('/dev/platform-infra/auth/user-pool-id')
+    expect(naming.domainParameter).toBe('/dev/platform-infra/auth/domain')
   })
 
   it('destroys nothing on deletion', () => {
@@ -77,8 +77,9 @@ describe('sandboxNaming', () => {
     })
   })
 
-  it('reads the shared pool for now', () => {
-    expect(naming.userPoolIdParameter).toBe('/dev/shared/auth/user-pool-id')
+  it('reads the sandbox pool', () => {
+    expect(naming.userPoolIdParameter).toBe('/dev/platform-infra/sandbox-auth/user-pool-id')
+    expect(naming.domainParameter).toBe('/dev/platform-infra/sandbox-auth/domain')
   })
 
   it('is disposable', () => {

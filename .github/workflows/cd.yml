@@ -1,4 +1,4 @@
-name: CD dev (tier 1a)
+name: CD dev
 
 on:
   push:

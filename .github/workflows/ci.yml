@@ -1,4 +1,4 @@
-name: CI dev (tier 1a)
+name: CI dev
 
 on:
   pull_request:

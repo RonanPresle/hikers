@@ -6,7 +6,8 @@
   "scripts": {
     "lint": "oxlint --type-aware",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run --passWithNoTests"
+    "test": "vitest run --passWithNoTests",
+    "seed": "node src/seed/cli.ts"
   },
   "devDependencies": {
     "@types/aws-lambda": "^8.10.164",

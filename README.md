@@ -25,6 +25,7 @@ Commands, from the root:
 - `pnpm typecheck`: check TypeScript types in every package.
 - `pnpm build`: build for production in every package.
 - `pnpm lint`: lint the code in every package.
+- `pnpm seed <table>`: load the seed dataset into a table (see [Seed data](#seed-data)).
 
 Run a command in one package with `--filter`, e.g. `pnpm --filter api test`.
 New packages are added to `pnpm-workspace.yaml`; they must not have their
@@ -48,6 +49,20 @@ VITE_API_PROXY_TARGET=https://<api-id>.execute-api.ca-central-1.amazonaws.com
 ```
 
 Without it, auth config loading and `/api` calls fail in dev.
+
+## Seed data
+
+`pnpm seed <table>` loads a small dataset of Parks and Trails
+(`api/src/seed/fixture.ts`) into the named DynamoDB table, for example
+`dev-hikers-data` or the sandbox table of `sb-rpe-hikers`. Run it from the
+root. It uses the caller's AWS credentials and region (`AWS_PROFILE`,
+`AWS_REGION`, ...), so the caller needs write access to the table.
+
+The fixture items have fixed ids and are upserted by key, with their name
+locks. Running the command twice leaves the same items, and items that are not
+in the fixture are never read or changed. If the table already holds a Park or
+Trail with the same name under another id, the command stops with an error.
+The platform-infra cutover script calls this command (`CUTOVER_SEED_CMD`).
 
 ## CI
 

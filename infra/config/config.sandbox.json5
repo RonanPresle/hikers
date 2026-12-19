@@ -1,4 +1,4 @@
-// Overrides of config.json5 for the rpesandbox environment.
+// Overrides of config.json5 for the every sandbox (sb-<user>).
 {
   localCallbackUrls: ['http://localhost:5173'],
 }

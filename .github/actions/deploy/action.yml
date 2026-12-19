@@ -1,0 +1,26 @@
+name: Deploy
+description: Deploy the synthesized CDK app in <cdk-directory>/cdk.out.
+
+inputs:
+  app:
+    description: App name.
+    required: true
+  env:
+    description: Target environment.
+    required: true
+  cdk-directory:
+    description: CDK app directory, relative to the repo root.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - run: pnpm exec cdk deploy --app cdk.out --require-approval never --outputs-file "$RUNNER_TEMP/cdk-outputs.json"
+      shell: bash
+      working-directory: ${{ inputs.cdk-directory }}
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: deploy-outputs-${{ inputs.env }}
+        path: ${{ runner.temp }}/cdk-outputs.json
+        if-no-files-found: error
+        retention-days: 1

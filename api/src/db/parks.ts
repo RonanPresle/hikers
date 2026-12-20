@@ -9,7 +9,7 @@ import {
 } from './client.ts'
 
 // A stored Park item is untrusted until parsed.
-const parkItemSchema = z.object({ id: z.string(), name: z.string() })
+export const parkItemSchema = z.object({ id: z.string(), name: z.string() })
 type ParkItem = z.infer<typeof parkItemSchema>
 const toPark = ({ id, name }: ParkItem): Park => ({ id, name })
 

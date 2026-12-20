@@ -10,7 +10,7 @@ import {
 import { getPark, listParks } from './parks.ts'
 
 // A stored Trail item is untrusted until parsed: the table may hold older or hand-edited items.
-const trailItemSchema = z.object({
+export const trailItemSchema = z.object({
   id: z.string(),
   name: z.string(),
   parkId: z.string(),

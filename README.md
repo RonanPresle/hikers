@@ -174,10 +174,21 @@ lives in `web-server/`. CloudFront is not available on our AWS accounts.
 ## Infra
 
 The CDK app (TypeScript) lives in `infra/`. Config is in `infra/config/`:
-`config.json5` is shared (account ID, region), `config.<env>.json5` overrides
-it per environment. Adding an environment means adding a `config.<env>.json5`
-file and its name to `ENVIRONMENTS` in `infra/src/config.ts`. Resources are
-named `<env>-hikers-<purpose>` and tagged `env` and `app`.
+`config.json5` is shared (account ID, region). The env name (`-c env=<env>`)
+is parsed into a privilege tier, and each tier has its own override file:
+
+| Env | Tier | Stack | Override file |
+| --- | --- | --- | --- |
+| `dev` (no dash) | CD (1a), chain `dev-hikers-*` | `dev-hikers` | `config.dev.json5` |
+| `sb-<user>` (`^sb-[a-z0-9]{1,8}$`) | sandbox (1b), chain `sandbox-hikers-*` | `sb-<user>-hikers` | `config.sandbox.json5`, shared by every sandbox |
+| `pr-<number>` | preview (2), chain `preview-hikers-*` | `pr-<number>-hikers` | `config.preview.json5` |
+
+Anything else is rejected. The tier sets the stack name, the synthesizer (chain
+roles, asset bucket and `hikers/` prefix, no lookup role), the path
+(`/<tier>/hikers/<env>/`) and boundary of the roles the stack creates, and the
+retention: in a sandbox or a preview, tables and log groups are `DESTROY` and
+nothing is deletion protected. See `infra/src/tier.ts`. Resources are named
+`<env>-hikers-<purpose>` and tagged `env` and `app`.
 
 Build the frontend first (`pnpm --filter web build`): `cdk synth`, `diff`
 and `deploy` bundle `web/dist` into the web Lambda.
@@ -186,17 +197,27 @@ Commands, from the root:
 
 ```sh
 pnpm --filter infra cdk:synth                       # synth the dev env
-pnpm --filter infra cdk:diff -c env=rpesandbox      # diff your sandbox env
-pnpm --filter infra cdk:deploy -c env=rpesandbox    # deploy your sandbox env
 ```
 
-`cdk:diff` and `cdk:deploy` require `AWS_PROFILE` exported and `aws sso login`, see
-[AWS setup](#aws-setup).
+### Deploy a sandbox
+
+Sign in with the admin SSO session (`aws sso login`, `AWS_PROFILE` exported, see
+[AWS setup](#aws-setup)), then from `infra/`:
+
+```sh
+pnpm exec cdk diff -c env=sb-<user>
+pnpm exec cdk deploy sb-<user>-hikers -c env=sb-<user>
+pnpm exec cdk destroy sb-<user>-hikers -c env=sb-<user>
+```
+
+`<user>` is 1 to 8 lowercase letters or digits, for example `sb-rpe`. The
+deploy goes through the sandbox chain and publishes to the sandbox asset bucket.
+
 
 ## E2E
 
 The Playwright tests (TypeScript, Chromium) live in `e2e/` and run against a
-deployed stage (for example `rpesandbox`).
+deployed stage (for example your sandbox `sb-<user>`).
 
 One-time browser install (add `--with-deps` on Linux for OS libraries):
 
@@ -204,7 +225,7 @@ One-time browser install (add `--with-deps` on Linux for OS libraries):
 pnpm --filter e2e exec playwright install chromium
 ```
 
-Set the deployed `AppUrl` stack output for `rpesandbox` and the test user
+Set the deployed `AppUrl` stack output for your sandbox and the test user
 credentials in `e2e/.env.local` (gitignored):
 
 ```sh

@@ -2,7 +2,8 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import JSON5 from 'json5'
 import { deepMerge } from './deep-merge.ts'
-import { ENVIRONMENTS, hikersConfigSchema, type HikersConfig } from './types/config.ts'
+import { parseTier } from './tier.ts'
+import { hikersConfigSchema, type HikersConfig } from './types/config.ts'
 
 function readJson5(path: string): Record<string, unknown> {
   return JSON5.parse(readFileSync(path, 'utf8'))
@@ -12,11 +13,10 @@ export function loadConfig(env: string | undefined, configDir: string): HikersCo
   if (!env) {
     throw new Error('Missing environment: pass it with -c env=<env>')
   }
-  if (!ENVIRONMENTS.some((known) => known === env)) {
-    throw new Error(`Invalid environment "${env}": expected one of ${ENVIRONMENTS.join(', ')}`)
-  }
+  const tier = parseTier(env)
   const shared = readJson5(join(configDir, 'config.json5'))
-  const envFile = join(configDir, `config.${env}.json5`)
+  // One file per sandbox and per preview tier, one per CD environment.
+  const envFile = join(configDir, `config.${tier === 'cd' ? env : tier}.json5`)
   if (!existsSync(envFile)) {
     throw new Error(`Unknown environment "${env}": ${envFile} not found`)
   }

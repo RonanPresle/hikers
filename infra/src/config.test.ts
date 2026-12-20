@@ -34,14 +34,14 @@ describe('loadConfig', () => {
     expect(() => loadConfig(undefined, dir)).toThrow('-c env=<env>')
   })
 
-  it('throws when the env is not an allowed value', () => {
-    const dir = configDir({ 'config.json5': base, 'config.prod.json5': '{}' })
-    expect(() => loadConfig('prod', dir)).toThrow('Invalid environment "prod"')
+  it('throws when the env is not a tier name', () => {
+    const dir = configDir({ 'config.json5': base })
+    expect(() => loadConfig('rpe-sandbox', dir)).toThrow('Invalid environment "rpe-sandbox"')
   })
 
   it('throws when the env has no config file', () => {
     const dir = configDir({ 'config.json5': base })
-    expect(() => loadConfig('rpesandbox', dir)).toThrow('Unknown environment "rpesandbox"')
+    expect(() => loadConfig('stage', dir)).toThrow('Unknown environment "stage"')
   })
 
   it('throws when a required field is missing', () => {
@@ -77,19 +77,20 @@ describe('loadConfig', () => {
     expect(config).toMatchObject({ app: 'hikers', region: 'ca-central-1' })
   })
 
-  it('defaults authEnv to dev when omitted', () => {
-    const dir = configDir({ 'config.json5': base, 'config.dev.json5': '{}' })
-    expect(loadConfig('dev', dir).authEnv).toBe('dev')
+  it('throws on authEnv, which is gone', () => {
+    const dir = configDir({ 'config.json5': base, 'config.dev.json5': "{ authEnv: 'dev' }" })
+    expect(() => loadConfig('dev', dir)).toThrow('authEnv')
   })
 
-  it('accepts another allowed environment for authEnv', () => {
-    const dir = configDir({ 'config.json5': base, 'config.dev.json5': "{ authEnv: 'rpesandbox' }" })
-    expect(loadConfig('dev', dir).authEnv).toBe('rpesandbox')
+  it('loads one sandbox file for every sandbox', () => {
+    const dir = configDir({ 'config.json5': base, 'config.sandbox.json5': "{ region: 'us-east-1' }" })
+    expect(loadConfig('sb-rpe', dir)).toMatchObject({ env: 'sb-rpe', region: 'us-east-1' })
+    expect(loadConfig('sb-bob', dir)).toMatchObject({ env: 'sb-bob', region: 'us-east-1' })
   })
 
-  it('throws when authEnv is not an allowed environment', () => {
-    const dir = configDir({ 'config.json5': base, 'config.dev.json5': "{ authEnv: 'prod' }" })
-    expect(() => loadConfig('dev', dir)).toThrow('Invalid config field "authEnv"')
+  it('loads one preview file for every preview', () => {
+    const dir = configDir({ 'config.json5': base, 'config.preview.json5': '{}' })
+    expect(loadConfig('pr-12', dir).env).toBe('pr-12')
   })
 
   it('defaults localCallbackUrls to an empty array when omitted', () => {
@@ -158,8 +159,8 @@ describe('loadConfig', () => {
     expect(config.localCallbackUrls).toEqual(['http://localhost:5173'])
   })
 
-  it('loads localhost callback URL in the real rpesandbox config', () => {
-    const config = loadConfig('rpesandbox', fileURLToPath(new URL('../config', import.meta.url)))
+  it('loads localhost callback URL in the real sandbox config', () => {
+    const config = loadConfig('sb-rpe', fileURLToPath(new URL('../config', import.meta.url)))
     expect(config.localCallbackUrls).toEqual(['http://localhost:5173'])
   })
 })

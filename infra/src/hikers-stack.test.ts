@@ -12,7 +12,6 @@ const config: HikersConfig = {
   app: 'hikers',
   account: '111111111111',
   region: 'ca-central-1',
-  authEnv: 'dev',
   localCallbackUrls: [],
 }
 
@@ -248,18 +247,16 @@ describe('HikersStack', () => {
     })
   })
 
-  it('reads the shared user pool id from SSM using authEnv', () => {
-    template({ authEnv: 'rpesandbox' }).hasParameter('*', {
-      Type: 'AWS::SSM::Parameter::Value<String>',
-      Default: '/rpesandbox/shared/auth/user-pool-id',
-    })
+  it.each(['dev', 'sb-rpe'])('reads the shared user pool id and domain from SSM in %s', (env) => {
+    const t = template({ env })
+    t.hasParameter('*', { Type: 'AWS::SSM::Parameter::Value<String>', Default: '/dev/shared/auth/user-pool-id' })
+    t.hasParameter('*', { Type: 'AWS::SSM::Parameter::Value<String>', Default: '/dev/shared/auth/domain' })
   })
 
-  it('reads the shared Cognito domain from SSM using authEnv', () => {
-    template({ authEnv: 'rpesandbox' }).hasParameter('*', {
-      Type: 'AWS::SSM::Parameter::Value<String>',
-      Default: '/rpesandbox/shared/auth/domain',
-    })
+  it('reads the preview pool from SSM in a preview', () => {
+    const t = template({ env: 'pr-1' })
+    t.hasParameter('*', { Type: 'AWS::SSM::Parameter::Value<String>', Default: '/dev/platform-infra/preview-auth/user-pool-id' })
+    t.hasParameter('*', { Type: 'AWS::SSM::Parameter::Value<String>', Default: '/dev/platform-infra/preview-auth/domain' })
   })
 
   it('creates a web app client named <env>-hikers-web-client on the shared user pool', () => {
@@ -483,9 +480,10 @@ describe('HikersStack', () => {
     })
   })
 
-  it('destroys the DynamoDB table on stack deletion in rpesandbox', () => {
-    template({ env: 'rpesandbox' }).hasResource('AWS::DynamoDB::Table', {
+  it.each(['sb-rpe', 'pr-1'])('destroys the DynamoDB table on stack deletion in %s', (env) => {
+    template({ env }).hasResource('AWS::DynamoDB::Table', {
       DeletionPolicy: 'Delete',
+      UpdateReplacePolicy: 'Delete',
     })
   })
 
@@ -567,5 +565,42 @@ describe('HikersStack', () => {
       if (access === 'read') expectTableAccess(t, fnName, READ, ['dynamodb:PutItem', 'dynamodb:DeleteItem'])
       else expectTableAccess(t, fnName, [...READ, ...WRITE], [])
     })
+  })
+})
+
+describe.each([
+  ['dev', 'dev-hikers', '/cd/hikers/dev/', 'dev-hikers-boundary', 'dev-platform-infra-cd-assets-111111111111-cac1', 'dev-hikers-cdk-deploy'],
+  ['sb-rpe', 'sb-rpe-hikers', '/sandbox/hikers/sb-rpe/', 'sandbox-hikers-boundary', 'dev-platform-infra-sandbox-assets-111111111111-cac1', 'sandbox-hikers-cdk-deploy'],
+  ['pr-1', 'pr-1-hikers', '/preview/hikers/pr-1/', 'preview-hikers-boundary', 'dev-platform-infra-preview-assets-111111111111-cac1', 'preview-hikers-cdk-deploy'],
+])('tier of %s', (env, stack, rolePath, boundary, bucket, deployRole) => {
+  const disposable = env !== 'dev'
+
+  it('names the stack', () => {
+    expect(createStack({ env }).stackName).toBe(stack)
+  })
+
+  it('puts every role under the tier path and boundary', () => {
+    const roles = Object.values(template({ env }).findResources('AWS::IAM::Role'))
+    expect(roles.length).toBeGreaterThan(0)
+    for (const role of roles) {
+      expect(role.Properties.Path).toBe(rolePath)
+      expect(JSON.stringify(role.Properties.PermissionsBoundary)).toContain(`policy/${boundary}`)
+    }
+  })
+
+  it('publishes to the tier bucket under hikers/ with the tier chain', () => {
+    const assembly = (createStack({ env }).node.root as App).synth()
+    const artifact = assembly.getStackByName(stack)
+    const properties = artifact.manifest.properties as unknown as Record<string, string | undefined>
+    expect(properties.stackTemplateAssetObjectUrl).toContain(`s3://${bucket}/hikers/`)
+    expect(properties.cloudFormationExecutionRoleArn).toContain(`:role/${deployRole.replace('cdk-deploy', 'cfn-exec')}`)
+    expect(properties.assumeRoleArn).toContain(`:role/${deployRole}`)
+    expect(properties.lookupRole).toBeUndefined()
+  })
+
+  it(disposable ? 'has no Retain resource' : 'retains the data table and log groups', () => {
+    const resources = Object.values(template({ env }).toJSON().Resources) as { DeletionPolicy?: string; UpdateReplacePolicy?: string }[]
+    const retained = resources.some((r) => r.DeletionPolicy === 'Retain' || r.UpdateReplacePolicy === 'Retain')
+    expect(retained).toBe(!disposable)
   })
 })

@@ -1,6 +1,7 @@
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { CfnOutput, Duration, RemovalPolicy, Stack, Tags, type StackProps } from 'aws-cdk-lib'
+import { Aspects, CfnOutput, DefaultStackSynthesizer, Duration, type IAspect, RemovalPolicy, Stack, Tags, type StackProps } from 'aws-cdk-lib'
+import { CfnRole } from 'aws-cdk-lib/aws-iam'
 import { HttpApi, HttpMethod, HttpStage } from 'aws-cdk-lib/aws-apigatewayv2'
 import { Architecture, Runtime } from 'aws-cdk-lib/aws-lambda'
 import { LogGroup, RetentionDays } from 'aws-cdk-lib/aws-logs'
@@ -15,10 +16,11 @@ import {
 } from 'aws-cdk-lib/aws-cognito'
 import { AttributeType, BillingMode, Table } from 'aws-cdk-lib/aws-dynamodb'
 import { StringParameter } from 'aws-cdk-lib/aws-ssm'
-import type { Construct } from 'constructs'
+import type { Construct, IConstruct } from 'constructs'
 import type { HikersConfig } from './types/config.ts'
 import { REQUIRE_BANNER, webCommandHooks } from './web-bundling.ts'
-import { resourceName, stackName } from './naming.ts'
+import { resourceName } from './naming.ts'
+import { tierNaming, type TierNaming } from './tier.ts'
 
 export interface HikersStackProps extends StackProps {
   config: HikersConfig
@@ -29,18 +31,42 @@ export interface HikersStackProps extends StackProps {
 /** An API route served by its own `api/src/handlers/<purpose>.ts` function. */
 type ApiEndpoint = { purpose: string; method: HttpMethod; path: string; access: 'read' | 'read-write' }
 
+/** Puts every role the stack creates under the tier's role path and permissions boundary. */
+class TierRoles implements IAspect {
+  private readonly rolePath: string
+  private readonly boundaryArn: string
+
+  constructor(rolePath: string, boundaryArn: string) {
+    this.rolePath = rolePath
+    this.boundaryArn = boundaryArn
+  }
+
+  visit(node: IConstruct): void {
+    if (!(node instanceof CfnRole)) return
+    node.path = this.rolePath
+    node.permissionsBoundary = this.boundaryArn
+  }
+}
+
 export class HikersStack extends Stack {
   private readonly config: HikersConfig
+  private readonly naming: TierNaming
 
   constructor(scope: Construct, id: string, props: HikersStackProps) {
     const tags = { env: props.config.env, app: props.config.app }
+    const naming = tierNaming(props.config)
     super(scope, id, {
       ...props,
-      stackName: stackName(props.config),
+      stackName: naming.stackName,
+      synthesizer: new DefaultStackSynthesizer(naming.synthesizer),
       env: { account: props.config.account, region: props.config.region },
       tags,
     })
     this.config = props.config
+    this.naming = naming
+    Aspects.of(this).add(
+      new TierRoles(naming.rolePath, this.formatArn({ service: 'iam', region: '', resource: 'policy', resourceName: naming.boundaryName })),
+    )
     // Stack tags (above) don't reach resources with core:explicitStackTags.
     for (const [key, value] of Object.entries(tags)) {
       Tags.of(this).add(key, value)
@@ -64,11 +90,11 @@ export class HikersStack extends Stack {
     new CfnOutput(this, 'AppUrl', { value: api.apiEndpoint })
     const userPoolId = StringParameter.valueForStringParameter(
       this,
-      `/${props.config.authEnv}/shared/auth/user-pool-id`,
+      naming.userPoolIdParameter,
     )
     const cognitoDomain = StringParameter.valueForStringParameter(
       this,
-      `/${props.config.authEnv}/shared/auth/domain`,
+      naming.domainParameter,
     )
     const userPool = UserPool.fromUserPoolId(this, 'SharedUserPool', userPoolId)
     const callbackUrls = [api.apiEndpoint, ...props.config.localCallbackUrls]
@@ -113,8 +139,9 @@ export class HikersStack extends Stack {
       sortKey: { name: 'sk', type: AttributeType.STRING },
       billingMode: BillingMode.PAY_PER_REQUEST,
       pointInTimeRecoverySpecification: { pointInTimeRecoveryEnabled: false },
-      removalPolicy:
-        props.config.env === 'rpesandbox' ? RemovalPolicy.DESTROY : RemovalPolicy.RETAIN,
+      // Sandboxes and previews are disposable: nothing is retained or deletion protected.
+      removalPolicy: naming.disposable ? RemovalPolicy.DESTROY : RemovalPolicy.RETAIN,
+      deletionProtection: false,
     })
     // More specific than $default, so API calls never reach the web function.
     const endpoints: ApiEndpoint[] = [
@@ -160,6 +187,8 @@ export class HikersStack extends Stack {
     const logGroup = new LogGroup(this, `${id}LogGroup`, {
       logGroupName: `/aws/lambda/${functionName}`,
       retention: RetentionDays.ONE_MONTH,
+      // Explicit, so redeploying a PR number never meets a retained group of the same name.
+      removalPolicy: this.naming.disposable ? RemovalPolicy.DESTROY : RemovalPolicy.RETAIN,
     })
     return new NodejsFunction(this, `${id}Function`, {
       functionName,

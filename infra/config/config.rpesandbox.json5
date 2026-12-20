@@ -1,4 +1,0 @@
-// Overrides of config.json5 for the rpesandbox environment.
-{
-  localCallbackUrls: ['http://localhost:5173'],
-}

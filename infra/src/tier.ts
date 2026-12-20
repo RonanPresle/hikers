@@ -74,7 +74,13 @@ function chainSynthesizer(chain: string, bucket: string, { app, account, region 
   }
 }
 
-const sharedPool = { userPoolIdParameter: '/dev/shared/auth/user-pool-id', domainParameter: '/dev/shared/auth/domain' }
+type AuthPool = 'auth' | 'sandbox-auth' | 'preview-auth'
+
+/** The pool parameters platform-infra publishes under `/<platform env>/platform-infra/<pool>/`. */
+function poolParameters(pool: AuthPool): Pick<TierNaming, 'userPoolIdParameter' | 'domainParameter'> {
+  const prefix = `/${PLATFORM_ENV}/platform-infra/${pool}`
+  return { userPoolIdParameter: `${prefix}/user-pool-id`, domainParameter: `${prefix}/domain` }
+}
 
 /** Tier 1a: `<env>-<app>`, deployed by the CD chain `<env>-<app>-*`. */
 export function cdNaming(config: NamingConfig): TierNaming {
@@ -85,7 +91,7 @@ export function cdNaming(config: NamingConfig): TierNaming {
     synthesizer: chainSynthesizer(chain, `${config.env}-platform-infra-cd-assets`, config),
     rolePath: `/cd/${config.app}/${config.env}/`,
     boundaryName: `${chain}-boundary`,
-    ...sharedPool,
+    ...poolParameters('auth'),
     disposable: false,
   }
 }
@@ -99,7 +105,7 @@ export function sandboxNaming(config: NamingConfig): TierNaming {
     synthesizer: chainSynthesizer(chain, `${PLATFORM_ENV}-platform-infra-sandbox-assets`, config),
     rolePath: `/sandbox/${config.app}/${config.env}/`,
     boundaryName: `${chain}-boundary`,
-    ...sharedPool,
+    ...poolParameters('sandbox-auth'),
     disposable: true,
   }
 }
@@ -113,8 +119,7 @@ export function previewNaming(config: NamingConfig): TierNaming {
     synthesizer: chainSynthesizer(chain, `${PLATFORM_ENV}-platform-infra-preview-assets`, config),
     rolePath: `/preview/${config.app}/${config.env}/`,
     boundaryName: `${chain}-boundary`,
-    userPoolIdParameter: `/${PLATFORM_ENV}/platform-infra/preview-auth/user-pool-id`,
-    domainParameter: `/${PLATFORM_ENV}/platform-infra/preview-auth/domain`,
+    ...poolParameters('preview-auth'),
     disposable: true,
   }
 }

@@ -9,10 +9,10 @@
     "test": "vitest run --passWithNoTests"
   },
   "devDependencies": {
-    "@types/aws-lambda": "^8.10.164",
+    "@types/aws-lambda": "^8.10.165",
     "@types/mime-types": "^3.0.1",
-    "@types/node": "^26.6.11",
-    "oxlint": "^1.97.0",
+    "@types/node": "^26.6.12",
+    "oxlint": "^1.98.0",
     "oxlint-tsgolint": "^7.0.2009",
     "typescript": "~7.0.2",
     "vitest": "^5.1.2"

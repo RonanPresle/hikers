@@ -9,16 +9,16 @@
     "test": "vitest run --passWithNoTests"
   },
   "devDependencies": {
-    "@types/aws-lambda": "^8.10.164",
-    "@types/node": "^26.6.11",
-    "oxlint": "^1.97.0",
+    "@types/aws-lambda": "^8.10.165",
+    "@types/node": "^26.6.12",
+    "oxlint": "^1.98.0",
     "oxlint-tsgolint": "^7.0.2009",
     "typescript": "~7.0.2",
     "vitest": "^5.1.2"
   },
   "dependencies": {
-    "@aws-sdk/client-dynamodb": "^3.1188.0",
-    "@aws-sdk/lib-dynamodb": "^3.1188.0",
+    "@aws-sdk/client-dynamodb": "^3.1192.0",
+    "@aws-sdk/lib-dynamodb": "^3.1192.0",
     "zod": "^4.6.7"
   }
 }

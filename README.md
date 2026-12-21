@@ -1,6 +1,6 @@
 # Hikers
 
-Catalogue of hikes in Quebec.
+Catalogue of hikes in Quebec, with a pnpm workspace per concern.
 
 ## Setup
 

@@ -30,7 +30,7 @@ Design source (Hikers artifact, Organic design system): see `docs/agents/design.
 
 ### E2E on a preview
 
-Never merge with `preview e2e` red or pending, and read its results only as described in `docs/agents/e2e-preview.md`.
+Merge rule and how to read `preview e2e` results: see `docs/agents/e2e-preview.md`.
 
 ### Coding standards
 

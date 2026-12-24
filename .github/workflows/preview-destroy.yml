@@ -1,0 +1,18 @@
+name: Preview destroy
+
+# Deletes pr-<n>-hikers when its PR closes.
+on:
+  pull_request:
+    types: [closed]
+
+permissions:
+  contents: read
+
+jobs:
+  destroy:
+    permissions:
+      contents: read
+      id-token: write
+    uses: RonanPresle/rpsi-common/.github/workflows/preview-destroy.yml@main
+    with:
+      app: hikers

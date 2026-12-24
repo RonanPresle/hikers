@@ -58,9 +58,8 @@ runs:
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
         name: e2e-${{ inputs.stage }}-report
-        path: |
-          e2e/playwright-report
-          e2e/test-results
+        # Only the report, which the redacting reporter cleans: test-results holds page snapshots.
+        path: e2e/playwright-report
         if-no-files-found: warn
         retention-days: 7
         # A rerun replaces the report of the previous attempt.

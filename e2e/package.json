@@ -6,7 +6,8 @@
   "scripts": {
     "lint": "oxlint --type-aware",
     "typecheck": "tsc --noEmit",
-    "test": "playwright test"
+    "test": "playwright test",
+    "test:unit": "node --test src/*.test.ts"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.0",

@@ -13,7 +13,7 @@ Use only these, from the run. You have no AWS access, and you don't run Playwrig
 ```sh
 gh pr checks <n>                                  # state of `preview e2e` and the run's URL
 gh run view <run-id> --log-failed                 # why a job failed
-gh run download <run-id> -n e2e-pr-<n>-report     # Playwright report and traces, uploaded when e2e fails
+gh run download <run-id> -n e2e-pr-<n>-report     # Playwright report (no traces), uploaded when e2e fails
 ```
 
 If `preview e2e` failed with "The preview was not deployed", read the failed `preview / ...` jobs.

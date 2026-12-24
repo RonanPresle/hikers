@@ -5,7 +5,7 @@
   "scripts": {
     "lint": "pnpm -r lint",
     "typecheck": "pnpm -r typecheck",
-    "test": "pnpm --filter '!e2e' -r test",
+    "test": "pnpm --filter '!e2e' -r test && pnpm --filter e2e test:unit",
     "test:e2e": "pnpm --filter e2e test",
     "test:all": "pnpm test && pnpm test:e2e",
     "build": "pnpm -r build",

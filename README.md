@@ -103,7 +103,7 @@ once (`.github/actions/ci` and `.github/actions/build`, uploading
 exact artifact (`.github/actions/deploy`) to Environment `dev`. After deploy
 succeeds, `e2e-dev` runs in Environment `dev` using the `E2E_USER_EMAIL` and
 `E2E_USER_PASSWORD` secrets against the deployed `AppUrl` and uploads the
-Playwright report and traces on failure. Runs queue in trigger order and are
+Playwright report on failure, without traces and with secrets redacted. Runs queue in trigger order and are
 never cancelled.
 
 ### Preview environments

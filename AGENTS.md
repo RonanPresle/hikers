@@ -28,6 +28,10 @@ Single-context: `GLOSSARY.md` + `docs/adr/` at the repo root. See `docs/agents/d
 
 Design source (Hikers artifact, Organic design system): see `docs/agents/design.md`.
 
+### E2E on a preview
+
+Never merge with `preview e2e` red or pending, and read its results only as described in `docs/agents/e2e-preview.md`.
+
 ### Coding standards
 
 Rules for writing and reviewing code: see `CODING_STANDARDS.md`.

@@ -106,6 +106,18 @@ succeeds, `e2e-dev` runs in Environment `dev` using the `E2E_USER_EMAIL` and
 Playwright report and traces on failure. Runs queue in trigger order and are
 never cancelled.
 
+### Preview environments
+
+Every push to a PR deploys `pr-<n>-hikers` and runs the same E2E steps
+(`.github/actions/e2e`) on it, in the check `preview e2e`. The stack is deleted
+when the PR closes, and a daily sweep removes leftovers. The workflows call
+`rpsi-common` and use the roles `preview-hikers-*` (managed in
+`platform-infra`). See [`docs/agents/e2e-preview.md`](docs/agents/e2e-preview.md).
+
+One-time setup: a GitHub Environment named `preview`, with no branch
+restriction, holding the `E2E_USER_EMAIL` and `E2E_USER_PASSWORD` secrets of a
+user of the preview Cognito pool.
+
 ## AWS setup
 
 All environments (dev, sandboxes, prod later) share a single AWS account in

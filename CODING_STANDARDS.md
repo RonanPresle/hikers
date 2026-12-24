@@ -84,5 +84,6 @@ If a rule can be checked mechanically, it belongs in oxlint or CI as well as her
 - Test behaviour through public interfaces, not implementation details.
 - Mock only at system boundaries: the AWS SDK, the network, time and randomness. Never mock your own modules. If that is hard, the interface needs redesigning.
 - Every test must be able to fail for a plausible bug a user would see. If you can't name that bug, don't write the test.
-- E2E tests create their own data and clean it up, even when they fail.
+- E2E tests create their own data and clean it up, even when they fail. Previews aren't seeded, so a test never relies on data that is already there.
+- Never merge with `preview e2e` red or pending. Read its results only through `gh pr checks`, `gh run view --log-failed` and the report artifact (`docs/agents/e2e-preview.md`).
 - A UI change updates `e2e/tests` for every role, accessible name, label or route it changes, in the same PR.

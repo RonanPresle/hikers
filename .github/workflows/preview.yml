@@ -1,0 +1,93 @@
+name: Preview
+
+# Every push to a PR deploys pr-<n>-hikers and runs the e2e suite on it.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+# No concurrency group here: preview-deploy.yml and preview-destroy.yml share
+# `preview-pr-<n>`, which queues and never cancels. Setting it here too would
+# deadlock, and a second group would hold a run back until after the destroy.
+jobs:
+  # A run can start, or be rerun, after its PR closed: it must not bring the
+  # destroyed stack back.
+  open:
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    outputs:
+      open: ${{ steps.state.outputs.open }}
+    steps:
+      - id: state
+        name: Check that the PR is still open
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          state=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$NUMBER" --jq .state)
+          printf 'open=%s\n' "$([ "$state" = open ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+  preview:
+    needs: open
+    if: needs.open.outputs.open == 'true'
+    permissions:
+      contents: read
+      pull-requests: read
+      id-token: write
+    uses: RonanPresle/rpsi-common/.github/workflows/preview-deploy.yml@main
+    with:
+      app: hikers
+
+  # preview-deploy.yml succeeds without deploying on a docs-only PR: its outputs
+  # artifact is the sign that there is a stack to test.
+  deployed:
+    needs: preview
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    outputs:
+      deployed: ${{ steps.outputs-artifact.outputs.deployed }}
+    steps:
+      - id: outputs-artifact
+        name: Look for the deploy outputs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NAME: deploy-outputs-pr-${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          count=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=$NAME" --jq .total_count)
+          printf 'deployed=%s\n' "$([ "$count" -gt 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+  # The check's name is what merges are gated on: keep it. It also runs, and
+  # fails, when the preview did: a skipped check counts as passing.
+  e2e:
+    name: preview e2e
+    needs: [open, preview, deployed]
+    if: >-
+      always() && (needs.deployed.outputs.deployed == 'true' ||
+      contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled'))
+    runs-on: ubuntu-latest
+    environment:
+      name: preview
+      url: ${{ steps.e2e.outputs.url }}
+    permissions:
+      contents: read
+    steps:
+      - name: Require a deployed preview
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: |
+          echo '::error::The preview was not deployed: see the preview jobs.'
+          exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: e2e
+        uses: ./.github/actions/e2e
+        with:
+          stage: pr-${{ github.event.pull_request.number }}
+          user-email: ${{ secrets.E2E_USER_EMAIL }}
+          user-password: ${{ secrets.E2E_USER_PASSWORD }}

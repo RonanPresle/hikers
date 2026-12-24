@@ -107,6 +107,10 @@ describe('previewNaming', () => {
     })
   })
 
+  it('checks the preview bootstrap version, the only one the preview deploy role may read', () => {
+    expect(naming.synthesizer.bootstrapStackVersionSsmParameter).toBe('/dev/platform-infra/preview/bootstrap-version')
+  })
+
   it('reads the preview pool', () => {
     expect(naming.userPoolIdParameter).toBe('/dev/platform-infra/preview-auth/user-pool-id')
     expect(naming.domainParameter).toBe('/dev/platform-infra/preview-auth/domain')

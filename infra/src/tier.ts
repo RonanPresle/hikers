@@ -116,7 +116,11 @@ export function previewNaming(config: NamingConfig): TierNaming {
   return {
     tier: 'preview',
     stackName: `${config.env}-${config.app}`,
-    synthesizer: chainSynthesizer(chain, `${PLATFORM_ENV}-platform-infra-preview-assets`, config),
+    synthesizer: {
+      ...chainSynthesizer(chain, `${PLATFORM_ENV}-platform-infra-preview-assets`, config),
+      // The preview deploy role may read this parameter only, not the hnb659fds one.
+      bootstrapStackVersionSsmParameter: `/${PLATFORM_ENV}/platform-infra/preview/bootstrap-version`,
+    },
     rolePath: `/preview/${config.app}/${config.env}/`,
     boundaryName: `${chain}-boundary`,
     ...poolParameters('preview-auth'),

@@ -1,0 +1,66 @@
+name: E2E
+description: >-
+  Runs the Playwright suite against the deployed stack <stage>-hikers, reading
+  its AppUrl from the deploy-outputs-<stage> artifact of this run. The caller
+  checks out the repo and declares the GitHub Environment holding E2E_USER_*.
+
+inputs:
+  stage:
+    description: dev or pr-<n>.
+    required: true
+  user-email:
+    description: Email of the e2e user of the stage's Cognito pool.
+    required: true
+  user-password:
+    description: Password of the e2e user.
+    required: true
+
+outputs:
+  url:
+    description: AppUrl of the tested stack.
+    value: ${{ steps.app-url.outputs.url }}
+
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      with:
+        package_json_file: package.json
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version-file: .nvmrc
+        cache: pnpm
+        cache-dependency-path: pnpm-lock.yaml
+    - run: pnpm install --frozen-lockfile
+      shell: bash
+    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      with:
+        name: deploy-outputs-${{ inputs.stage }}
+        path: ${{ runner.temp }}
+    - id: app-url
+      name: Extract AppUrl
+      shell: bash
+      env:
+        STACK_NAME: ${{ inputs.stage }}-hikers
+      run: |
+        url=$(jq -er --arg s "$STACK_NAME" '.[$s].AppUrl' "$RUNNER_TEMP/cdk-outputs.json")
+        printf 'url=%s\n' "$url" >> "$GITHUB_OUTPUT"
+    - run: pnpm --filter e2e exec playwright install --with-deps chromium
+      shell: bash
+    - id: e2e
+      run: pnpm test:e2e
+      shell: bash
+      env:
+        BASE_URL: ${{ steps.app-url.outputs.url }}
+        E2E_USER_EMAIL: ${{ inputs.user-email }}
+        E2E_USER_PASSWORD: ${{ inputs.user-password }}
+    - if: failure() && steps.e2e.outcome == 'failure'
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: e2e-${{ inputs.stage }}-report
+        # Only the report, which the redacting reporter cleans: test-results holds page snapshots.
+        path: e2e/playwright-report
+        if-no-files-found: warn
+        retention-days: 7
+        # A rerun replaces the report of the previous attempt.
+        overwrite: true

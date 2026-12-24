@@ -61,6 +61,8 @@ export class HikersStack extends Stack {
       synthesizer: new DefaultStackSynthesizer(naming.synthesizer),
       env: { account: props.config.account, region: props.config.region },
       tags,
+      // The preview Guard Hook refuses AWS::CDK::Metadata, like every type outside the repo's allowlist.
+      ...(naming.tier === 'preview' && { analyticsReporting: false }),
     })
     this.config = props.config
     this.naming = naming

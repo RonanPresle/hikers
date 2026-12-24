@@ -10,7 +10,6 @@ import { HttpLambdaIntegration } from 'aws-cdk-lib/aws-apigatewayv2-integrations
 import { HttpJwtAuthorizer } from 'aws-cdk-lib/aws-apigatewayv2-authorizers'
 import {
   CfnManagedLoginBranding,
-  CfnUserPoolClient,
   OAuthScope,
   UserPool,
   UserPoolClientIdentityProvider,
@@ -119,12 +118,6 @@ export class HikersStack extends Stack {
       refreshTokenRotationGracePeriod: Duration.seconds(30),
       preventUserExistenceErrors: true,
     })
-    if (naming.tier === 'preview') {
-      // The preview Guard Hook reads the pool from the template text: a dynamic reference names it there.
-      const client = userPoolClient.node.defaultChild
-      if (!(client instanceof CfnUserPoolClient)) throw new Error('WebClient has no CfnUserPoolClient')
-      client.userPoolId = `{{resolve:ssm:${naming.userPoolIdParameter}}}`
-    }
     new CfnManagedLoginBranding(this, 'WebClientBranding', {
       useCognitoProvidedValues: true,
       userPoolId,

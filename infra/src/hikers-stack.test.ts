@@ -262,12 +262,6 @@ describe('HikersStack', () => {
     t.hasParameter('*', { Type: 'AWS::SSM::Parameter::Value<String>', Default: '/dev/platform-infra/preview-auth/domain' })
   })
 
-  it('names the preview pool of the web app client by SSM dynamic reference, which the preview Guard Hook reads', () => {
-    template({ env: 'pr-1' }).hasResourceProperties('AWS::Cognito::UserPoolClient', {
-      UserPoolId: '{{resolve:ssm:/dev/platform-infra/preview-auth/user-pool-id}}',
-    })
-  })
-
   it('creates a web app client named <env>-hikers-web-client on the CD user pool', () => {
     const t = template()
     t.hasResourceProperties('AWS::Cognito::UserPoolClient', {

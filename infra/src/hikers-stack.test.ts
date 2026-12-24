@@ -614,8 +614,6 @@ describe('preview stack', () => {
     const app = new App({ context: { ...context, 'aws:cdk:bundling-stacks': [] }, analyticsReporting: true })
     const stack = new HikersStack(app, 'Test', { config: { ...config, env: 'pr-1' }, webAssetPath })
 
-    const resources = app.synth().getStackByName(stack.stackName).template.Resources as Record<string, { Type: string }>
-
-    expect(Object.values(resources).map((r) => r.Type)).not.toContain('AWS::CDK::Metadata')
+    Template.fromStack(stack).resourceCountIs('AWS::CDK::Metadata', 0)
   })
 })

@@ -8,14 +8,32 @@ on:
 permissions:
   contents: read
 
-# Queue whole runs, so a new push never redeploys the stack under a running e2e.
-# Not `preview-pr-<n>`: preview-deploy.yml holds that group itself.
-concurrency:
-  group: preview-run-${{ github.event.pull_request.number }}
-  cancel-in-progress: false
-
+# No concurrency group here: preview-deploy.yml and preview-destroy.yml share
+# `preview-pr-<n>`, which queues and never cancels. Setting it here too would
+# deadlock, and a second group would hold a run back until after the destroy.
 jobs:
+  # A run can start, or be rerun, after its PR closed: it must not bring the
+  # destroyed stack back.
+  open:
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    outputs:
+      open: ${{ steps.state.outputs.open }}
+    steps:
+      - id: state
+        name: Check that the PR is still open
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          state=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$NUMBER" --jq .state)
+          printf 'open=%s\n' "$([ "$state" = open ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
   preview:
+    needs: open
+    if: needs.open.outputs.open == 'true'
     permissions:
       contents: read
       pull-requests: read
@@ -48,7 +66,7 @@ jobs:
   # fails, when the preview did: a skipped check counts as passing.
   e2e:
     name: preview e2e
-    needs: [preview, deployed]
+    needs: [open, preview, deployed]
     if: >-
       always() && (needs.deployed.outputs.deployed == 'true' ||
       contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled'))

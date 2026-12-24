@@ -607,3 +607,15 @@ describe.each([
     expect(retained).toBe(!disposable)
   })
 })
+
+describe('preview stack', () => {
+  // The preview Guard Hook refuses every type that is not on the repo's allowlist.
+  it('holds no CDK metadata resource, even when the CLI turns version reporting on', () => {
+    const app = new App({ context: { ...context, 'aws:cdk:bundling-stacks': [] }, analyticsReporting: true })
+    const stack = new HikersStack(app, 'Test', { config: { ...config, env: 'pr-1' }, webAssetPath })
+
+    const resources = app.synth().getStackByName(stack.stackName).template.Resources as Record<string, { Type: string }>
+
+    expect(Object.values(resources).map((r) => r.Type)).not.toContain('AWS::CDK::Metadata')
+  })
+})
